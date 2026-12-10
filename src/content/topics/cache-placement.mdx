@@ -1,0 +1,141 @@
+---
+title: "Where to put a cache: browser, CDN, app memory, or Redis"
+description: "The places a cached copy can live between your user and your database, what each is good at, and how a wrong header can show one user's data to another."
+keywords: ["where to cache data", "types of caching in backend", "in-memory cache vs redis", "cdn caching explained", "cache-control headers explained", "s-maxage vs max-age", "cache hit ratio", "browser cache", "distributed cache", "stale-while-revalidate", "etag 304"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## Where do you keep the milk?
+
+You could drive to the dairy farm every time you want tea. Nobody does, because there's milk at a warehouse in the city, at the shop on your street, and in your own fridge. Each stop is closer than the last, holds less, and is a little more likely to have something that's gone off.
+
+Caching works the same way. The real data lives in your database, and copies of it can sit at several stops on the way to the user. The closer the copy, the faster the answer.
+
+<Visual id="cache-layers-path" />
+
+So why not keep everything in the closest place? Because the closer a copy is to the user, the less control you have over it. You can delete something from Redis in a moment. You can't reach into ten thousand phones and delete what's already saved on them.
+
+## The browser: the fridge
+
+When the browser already has a copy, nothing goes over the network at all. You decide how long it keeps things with a header on your response:
+
+```
+Cache-Control: public, max-age=31536000, immutable
+```
+
+That says "keep this for a year, don't even ask me about it." It's perfect for files like `app.3f9c1b.js`, where the name changes every time the content does. The old file never goes stale, because nobody asks for it again.
+
+For a normal page, where the address stays the same but the content changes, use this instead:
+
+```
+Cache-Control: no-cache
+ETag: "v42-a81f"
+```
+
+The name `no-cache` is confusing. It *does* let the browser save a copy, but the browser has to check with you before using it. If nothing changed, you reply with a tiny "still good" message (a `304`) instead of sending the whole page again. If you really want nothing saved, the word is `no-store`.
+
+## The CDN: the shop on your street
+
+A CDN is a company with servers all over the world that keep copies of your pages. The first person in Mumbai to open a page has to wait for your server. Everyone there after them gets the copy from nearby.
+
+```
+Cache-Control: public, max-age=60, s-maxage=600, stale-while-revalidate=30
+```
+
+Here `max-age` is for browsers and `s-maxage` is for the CDN - so browsers keep the page for a minute, and the CDN keeps it for ten. That's a useful split, because if something is wrong you can tell the CDN to throw its copy away, which you can't do with a browser. The last part lets the CDN hand out a slightly old copy while it fetches a new one, if your CDN supports it.
+
+<Callout>
+The worst caching bug there is happens right here. Mark someone's account page as `public`, and the CDN may save it and show it to the next person who asks. Anything personal should go out with `Cache-Control: private, no-store`, and it's safest to make that the default for every page behind a login.
+</Callout>
+
+## Your app's own memory: a note in your pocket
+
+The simplest cache on your server is just a variable:
+
+```js
+const cache = new Map();
+
+async function getCountries() {
+  const entry = cache.get("countries");
+  if (entry && entry.expiresAt > Date.now()) return entry.value;
+
+  const value = await loadCountriesFromDb();
+  cache.set("countries", { value, expiresAt: Date.now() + 60_000 });
+  return value;
+}
+```
+
+Nothing on the server side is faster than this, since the data is already inside your program. The trouble starts when you run ten copies of your app. Each one has its own note in its own pocket, so a user can refresh the page twice and see two different answers. And when the data changes, there's no easy way to tell all ten.
+
+Use it for small things that hardly ever change, like a list of countries or your settings. Put a limit on its size too, because a `Map` that only ever grows will slowly eat all your memory. An [LRU cache](/topics/lru-cache) does that for you.
+
+## Redis: the shared whiteboard
+
+Redis sits next to your servers, and all of them read from the same place. Delete something once and it's gone for everybody. It's still there after you deploy a new version, too.
+
+You do pay for a short trip over the network each time. It's usually under a millisecond, so it's slower than your app's own memory and still much quicker than a heavy query. It's also one more thing that can break, so decide now what your app does when Redis isn't there.
+
+## Your database is already doing this
+
+Before you add any of it, remember that your database keeps recently used data in memory too. A simple lookup with a good index is probably coming straight from there, and putting Redis in front of it may gain you almost nothing.
+
+Caching helps the most with things that are hard work to *produce* - big reports, totals, whole pages, slow answers from somebody else's API. If a query is slow because it's missing [an index](/topics/database-indexing), add the index first.
+
+## How much does it really help?
+
+The number to look at is your hit ratio, which is how often the cache already has the answer. The surprising part is how much the last few percent matter:
+
+<Simulator
+  title="10,000 requests per second with a cache in front"
+  description="Calculated: database load is the requests that miss. Assumes each miss costs exactly one query."
+  label="Cache hit ratio"
+  steps={[
+    {
+      value: "0%",
+      readouts: [
+        { label: "Served by cache", value: "0/s", status: "bad" },
+        { label: "Database queries", value: "10,000/s", status: "bad" },
+        { label: "Compared with no cache", value: "Same load", status: "bad" },
+      ],
+      note: "This is also what a cold start looks like: just after the cache restarts, every request falls through to the database at once.",
+    },
+    {
+      value: "80%",
+      readouts: [
+        { label: "Served by cache", value: "8,000/s", status: "good" },
+        { label: "Database queries", value: "2,000/s", status: "warn" },
+        { label: "Compared with no cache", value: "5x less", status: "warn" },
+      ],
+      note: "80% sounds excellent. The database is still doing a fifth of the original work.",
+    },
+    {
+      value: "95%",
+      readouts: [
+        { label: "Served by cache", value: "9,500/s", status: "good" },
+        { label: "Database queries", value: "500/s", status: "good" },
+        { label: "Compared with no cache", value: "20x less", status: "good" },
+      ],
+      note: "Going from 80% to 95% cut database load by four times. That last stretch did more than it looks like on a chart.",
+    },
+    {
+      value: "99%",
+      readouts: [
+        { label: "Served by cache", value: "9,900/s", status: "good" },
+        { label: "Database queries", value: "100/s", status: "good" },
+        { label: "Compared with no cache", value: "100x less", status: "good" },
+      ],
+      note: "Impressive, and fragile. Slip from 99% to 98% and the database's load doubles. If it was sized for 100 queries a second, losing the cache means a hundred times that, all at once.",
+    },
+  ]}
+/>
+
+Look at that last step again. Once your system can't survive without the cache, it has stopped being a nice extra. It needs the same care as your database, because losing it means losing everything behind it.
+
+## Start with one
+
+Files with changing names go in the browser and the CDN. Public pages go in the CDN. Things that take work to calculate go in Redis. Small settings can stay in your app's memory, and personal pages stay out of shared caches completely.
+
+You don't need all of these on day one. Pick the one that saves you the most work and stop there, because every extra stop is one more place for an old copy to hide. When someone says "I changed the price but it still shows the old one," you'll have to check each of them.
+
+Next, let's look at [how your app should read from a cache and write to it](/topics/cache-patterns).

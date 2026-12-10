@@ -1,0 +1,144 @@
+---
+title: "MongoDB and document databases: when one document beats five tables"
+description: "How MongoDB stores data, how to decide between embedding and referencing, and the mistakes that turn a flexible schema into a slow one."
+keywords: ["mongodb explained", "document database explained", "mongodb vs postgres", "mongodb embed vs reference", "mongodb aggregation pipeline example", "mongodb compound index ESR rule", "BSON", "mongodb schema design", "mongodb transactions", "COLLSCAN vs IXSCAN", "nosql document store"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## One folder instead of five drawers
+
+Picture an office that keeps every order on paper. One way is to split it up - customer details in one drawer, items in another, addresses in a third - and walk around collecting pieces whenever someone asks about an order. The other way is to put everything about that order into one folder, so you pull out one thing and you're done.
+
+Relational databases like Postgres are the drawers. MongoDB is the folder. It calls that folder a document, and an order looks like this:
+
+```js
+{
+  _id: ObjectId("66b0f3a2c4e5d6f7a8b9c0d1"),
+  userId: 42,
+  status: "paid",
+  createdAt: ISODate("2026-03-14T09:30:00Z"),
+  shippingAddress: { city: "Pune", pin: "411001" },
+  items: [
+    { sku: "KB-01", name: "Keyboard", qty: 1, unitPrice: 4999 },
+    { sku: "MS-07", name: "Mouse", qty: 2, unitPrice: 1299 }
+  ]
+}
+```
+
+One read gives you everything the order page needs, with nothing to join. Documents live together in a collection, which is roughly what a table is, except that two documents in the same collection don't have to have the same fields.
+
+It looks like JSON, but it's saved in a format called BSON, which adds a few things JSON doesn't have, like real dates and exact decimal numbers. One document can be at most 16 MB.
+
+## Put it inside, or keep it separate?
+
+This is the question you'll ask over and over with MongoDB, and getting it right matters more than anything else on this page. When two things are related, does one go *inside* the other, or does it get its own collection?
+
+<Visual id="embed-vs-reference" />
+
+Order items belong inside the order. There are only a few of them, you always show them together, and nobody ever asks for an order item by itself.
+
+Comments on a popular post don't. There could be fifty thousand, and no page shows them all at once. If you keep pushing them into a list inside the post, the post gets heavier with every comment, and every time someone opens it the database has to carry all of them. One day it hits 16 MB and stops accepting new ones. A list that never stops growing is the most common MongoDB mistake there is.
+
+You can also do a bit of both - keep the latest three comments inside the post for the preview, and all of them in their own collection.
+
+<Callout>
+Look at `unitPrice` in that order. The price is also stored on the product, so it looks like a pointless copy. It isn't. It's what the customer paid that day, and it should stay the same even when the product gets more expensive next week.
+</Callout>
+
+## "No schema" doesn't mean no rules
+
+MongoDB will let you save one order with `userId: 42` and the next with `userId: "42"`. One is a number and the other is text, so a search for the number will never find the second order, and nothing will warn you.
+
+Your data always has a shape that your code expects. If the database isn't checking it, then your code has to, everywhere, every time. The good news is that you can ask MongoDB to check the important parts:
+
+```js
+db.createCollection("orders", {
+  validator: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: ["userId", "status", "createdAt"],
+      properties: {
+        userId: { bsonType: "int" },
+        status: { enum: ["pending", "paid", "shipped", "cancelled"] },
+        createdAt: { bsonType: "date" }
+      }
+    }
+  }
+});
+```
+
+Now a bad order is rejected right away, and you can still add extra fields whenever you need them.
+
+## Indexes work the same way here
+
+Without an index, MongoDB opens every document in the collection to find yours. With one, it jumps to the right place, just like [any other database](/topics/database-indexing).
+
+When an index has several fields, their order matters. MongoDB's docs suggest a simple one to remember: the fields you match exactly go first, then the field you sort by, then the field you use as a range.
+
+```js
+// Find a user's recent large orders, newest first
+db.orders.find({ userId: 42, total: { $gt: 1000 } }).sort({ createdAt: -1 });
+
+// Equality (userId), Sort (createdAt), Range (total)
+db.orders.createIndex({ userId: 1, createdAt: -1, total: 1 });
+```
+
+To check whether it's being used, add `.explain("executionStats")` to your query. If you see `COLLSCAN`, it read the whole collection. If you see `IXSCAN`, it used an index.
+
+## Asking bigger questions
+
+For totals and reports, you build a pipeline. It works like an assembly line - documents go in at the top, each step does one small thing to them, and passes the result to the next step.
+
+<CodeWalkthrough
+  title="Top ten products by revenue this year"
+  language="js"
+  code={`db.orders.aggregate([
+  { $match: {
+      status: "paid",
+      createdAt: { $gte: ISODate("2026-01-01") }
+  } },
+  { $unwind: "$items" },
+  { $group: {
+      _id: "$items.sku",
+      unitsSold: { $sum: "$items.qty" },
+      revenue: { $sum: { $multiply: ["$items.qty", "$items.unitPrice"] } }
+  } },
+  { $sort: { revenue: -1 } },
+  { $limit: 10 }
+]);`}
+  steps={[
+    {
+      lines: "2-5",
+      title: "Filter first",
+      detail: "$match at the very start can use an index, and it shrinks the work for every stage after it. Put it later and the stages before it process orders you were about to throw away.",
+    },
+    {
+      lines: "6",
+      title: "One document per item",
+      detail: "$unwind splits an order with three items into three documents, each carrying a single item. Now there's something to group by product.",
+    },
+    {
+      lines: "7-11",
+      title: "Group and add up",
+      detail: "The same job as GROUP BY in SQL. _id is the thing being grouped on, and each $sum builds up a total for that product.",
+    },
+    {
+      lines: "12-13",
+      title: "Keep the top ten",
+      detail: "Sorting happens on one row per product, not one per order. With $limit right after $sort, MongoDB only has to keep track of the best ten as it goes.",
+    },
+  ]}
+/>
+
+## What about transactions?
+
+Changing one document is always all-or-nothing, no matter how many fields you touch. So if things that change together live in the same document, you get the safety of a transaction without writing one.
+
+When you do need to change several documents together, MongoDB has real transactions too. But if you find yourself needing them all the time, it's a sign that your data has a lot of relationships in it, and a relational database would probably make your life easier.
+
+## MongoDB or Postgres?
+
+Go with MongoDB when you mostly read and write whole things at once, and when those things don't all look alike - a shop that sells both laptops and shoes, where the two have almost no details in common. It also comes with a built-in way to spread data over many machines, if you get that far.
+
+Go with Postgres when everything is connected to everything else, when the database needs to enforce rules across records, or when people keep asking for new reports nobody planned for. Postgres can also store JSON documents in a `jsonb` column, so if only one small part of your data is messy, you may not need a second database at all.

@@ -139,6 +139,16 @@ const publishedTopicSlugs = new Set([
   "tries",
   "priority-queues-and-heaps",
   "merkle-trees",
+  "acid-transactions",
+  "isolation-levels",
+  "database-indexing",
+  "connection-pooling",
+  "mongodb",
+  "redis",
+  "wide-column-stores",
+  "cache-placement",
+  "cache-patterns",
+  "cache-invalidation",
 ]);
 
 export const topicGroups: TopicGroup[] = [
@@ -1537,83 +1547,204 @@ export const topicGroups: TopicGroup[] = [
     keywords: ["PostgreSQL", "Redis", "caching", "replication"],
     topics: [
       {
-        slug: "acidity",
-        title: "ACID guarantees",
+        slug: "acid-transactions",
+        title: "ACID transactions: what your database actually promises",
         description:
-          "The four promises a database makes when you save important information.",
-        keywords: ["ACID", "transactions", "durability"],
+          "Atomicity, consistency, isolation, and durability, explained through one bank transfer and everything that can go wrong halfway through it.",
+        keywords: ["ACID transactions explained", "what is ACID in databases", "database transaction example", "atomicity consistency isolation durability", "database transactions node.js", "ACID", "atomicity", "durability", "write-ahead log", "BEGIN COMMIT ROLLBACK", "postgres transactions"],
         phase: "Phase 4",
+        visuals: [
+          {
+            id: "acid-transfer-steps",
+            type: "timeline",
+            title: "One transfer, step by step",
+            description: "Step through it and ask at each point: if the server died right now, what would be left?",
+            steps: [
+              { label: "BEGIN", detail: "You have 2,000 and your friend has 300. Nothing has changed yet, so a crash here costs nothing." },
+              { label: "Take 500 from you", detail: "Inside the transaction you have 1,500. Everyone else still sees 2,000. If the server dies now, this step is thrown away on restart. That's atomicity." },
+              { label: "Check the rules", detail: "Your balance is still above zero, so the rule holds. If it didn't, this step would fail and nothing would be saved. That's consistency." },
+              { label: "Give 500 to your friend", detail: "Your friend has 800, but only inside this transaction. A report running right now still sees both old balances, never half of the change. That's isolation." },
+              { label: "COMMIT", detail: "The note in the log reaches the disk, and only then does the database say yes. From here on, both changes survive a power cut. That's durability." },
+            ],
+          },
+        ],
       },
       {
         slug: "isolation-levels",
-        title: "Transaction isolation levels",
+        title: "Transaction isolation levels: what other transactions can see",
         description:
-          "What can go wrong when many people read and change the same data at the same time.",
-        keywords: ["isolation levels", "phantom reads", "Serializable"],
+          "Why two correct transactions can produce a wrong result together, which isolation level stops which bug, and what Postgres and MySQL do by default.",
+        keywords: ["transaction isolation levels explained", "read committed vs repeatable read", "serializable isolation", "lost update problem", "write skew example", "phantom read", "dirty read", "non-repeatable read", "postgres default isolation level", "mysql default isolation level", "SELECT FOR UPDATE", "optimistic locking"],
+        phase: "Phase 4",
+        visuals: [
+          {
+            id: "lost-update-steps",
+            type: "timeline",
+            title: "How one seat gets sold twice",
+            description: "Two buyers, one ticket left, and a database doing exactly what it was told.",
+            steps: [
+              { label: "Asha reads", detail: "Asha's transaction runs the SELECT and gets sold = 99, capacity = 100. There's one seat left." },
+              { label: "Ravi reads", detail: "Ravi's transaction runs the same SELECT and also gets 99. Nothing has been written yet, so this is a correct answer." },
+              { label: "Asha writes", detail: "99 is less than 100, so Asha's code sets sold = 100 and commits. Asha has a ticket." },
+              { label: "Ravi writes", detail: "Ravi's code already made its decision using the old value. It also sets sold = 100 and commits. The database sees an ordinary UPDATE and has no reason to object at this level." },
+              { label: "The result", detail: "Two tickets sold, and the counter moved by one. The row looks perfectly healthy, so you find out at the venue." },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "database-indexing",
+        title: "Database indexing: why one query is slow and how to prove it",
+        description:
+          "How an index turns a full table scan into a short lookup, why column order matters, and how to read EXPLAIN ANALYZE without guessing.",
+        keywords: ["database indexing explained", "how do database indexes work", "composite index column order", "explain analyze postgres", "sequential scan vs index scan", "why is my sql query slow", "covering index", "GIN index", "index not being used", "leftmost prefix rule", "postgres index types"],
         phase: "Phase 4",
       },
       {
-        slug: "indexing-mechanics",
-        title: "Indexing mechanics",
+        slug: "connection-pooling",
+        title: "Connection pooling: why your app hangs while the database is idle",
         description:
-          "How databases find rows quickly, and how to check whether a query is doing too much work.",
-        keywords: ["B-tree", "GIN", "GiST", "EXPLAIN ANALYZE"],
-        phase: "Phase 4",
-      },
-      {
-        slug: "connection-management",
-        title: "Connection management",
-        description:
-          "How to share database connections safely instead of opening a new one for every request.",
-        keywords: ["connection pool", "pgBouncer", "database connections"],
+          "What a database connection costs, how to size a pool with simple arithmetic, and why a bigger pool is usually the wrong fix.",
+        keywords: ["connection pooling explained", "database connection pool size", "too many clients already postgres", "pgbouncer transaction mode", "connection pool exhausted", "node postgres pool", "max_connections postgres", "pgbouncer", "database connections", "connection leak", "serverless database connections"],
         phase: "Phase 4",
       },
       {
         slug: "mongodb",
-        title: "MongoDB document stores",
+        title: "MongoDB and document databases: when one document beats five tables",
         description:
-          "How MongoDB stores flexible documents and helps you search or group them.",
-        keywords: ["MongoDB", "BSON", "aggregation"],
+          "How MongoDB stores data, how to decide between embedding and referencing, and the mistakes that turn a flexible schema into a slow one.",
+        keywords: ["mongodb explained", "document database explained", "mongodb vs postgres", "mongodb embed vs reference", "mongodb aggregation pipeline example", "mongodb compound index ESR rule", "BSON", "mongodb schema design", "mongodb transactions", "COLLSCAN vs IXSCAN", "nosql document store"],
         phase: "Phase 4",
+        visuals: [
+          {
+            id: "embed-vs-reference",
+            type: "comparison",
+            title: "Inside the document, or next to it?",
+            description: "The same relationship can be modelled both ways. Which one is right depends on how you read it and how much it grows.",
+            left: {
+              label: "Embed",
+              summary: "Put the related data inside the parent document. An order contains its items.",
+              points: [
+                "One read returns everything.",
+                "One write updates everything atomically, with no transaction.",
+                "Best when there's a limited number and you always load them together.",
+                "Goes wrong when the array keeps growing, because every read carries all of it.",
+              ],
+            },
+            right: {
+              label: "Reference",
+              summary: "Keep it in its own collection and store an id. A comment holds the id of its post.",
+              points: [
+                "Takes a second query, or a $lookup stage, to bring them together.",
+                "The parent stays small however many related items exist.",
+                "Best when there could be thousands, or when the data is used on its own.",
+                "Goes wrong when every page needs five lookups, and you've rebuilt joins by hand.",
+              ],
+            },
+          },
+        ],
       },
       {
         slug: "redis",
-        title: "Redis in-memory data structures",
+        title: "Redis data structures: more than a key-value cache",
         description:
-          "The useful ways Redis can hold data when you need answers very quickly.",
-        keywords: ["Redis", "sorted sets", "HyperLogLog"],
+          "Which Redis type fits which problem, from rate limiters to leaderboards, plus the slow commands and memory settings that cause real outages.",
+        keywords: ["redis data structures explained", "what is redis used for", "redis sorted set leaderboard", "redis hash vs string", "redis hyperloglog", "why is redis fast", "redis persistence RDB vs AOF", "redis distributed lock", "redis KEYS vs SCAN", "redis eviction policy", "redis bitmap"],
         phase: "Phase 4",
+        visuals: [
+          {
+            id: "redis-json-vs-hash",
+            type: "comparison",
+            title: "Storing a user: JSON string or hash?",
+            description: "Both are common. The difference shows up when two servers change the same user at once.",
+            left: {
+              label: "JSON string",
+              summary: "SET user:42 with the whole object turned into text.",
+              points: [
+                "Always read and written as a whole.",
+                "Handles nested objects and arrays naturally.",
+                "Changing one field means read, edit, write back, and two servers doing that together can erase each other's change.",
+                "Good for cached API responses that you replace and never edit.",
+              ],
+            },
+            right: {
+              label: "Hash",
+              summary: "HSET user:42 with each field stored separately.",
+              points: [
+                "Read or change a single field without touching the others.",
+                "HINCRBY updates a number atomically, with no read first.",
+                "Flat only: values are strings or numbers, with no nesting.",
+                "Good for counters, sessions, and objects that change a piece at a time.",
+              ],
+            },
+          },
+        ],
       },
       {
-        slug: "wide-column",
-        title: "Wide-column and time-series stores",
+        slug: "wide-column-stores",
+        title: "Wide-column and time-series databases: designing around the query",
         description:
-          "How databases built for huge amounts of data organise writes and find the right slice later.",
-        keywords: ["Cassandra", "TimescaleDB", "LSM tree"],
+          "How Cassandra's partition and clustering keys decide where data lives, why you design tables from queries backwards, and when TimescaleDB is the easier choice.",
+        keywords: ["cassandra partition key vs clustering key", "wide-column database explained", "cassandra data modeling", "time-series database explained", "timescaledb vs cassandra", "cassandra explained", "hot partition", "ALLOW FILTERING", "cassandra tombstones", "cassandra quorum", "wide-column vs columnar", "hypertable"],
         phase: "Phase 4",
       },
       {
         slug: "cache-placement",
-        title: "Cache placement patterns",
+        title: "Where to put a cache: browser, CDN, app memory, or Redis",
         description:
-          "Where a cache can live, from inside your app to servers close to your users.",
-        keywords: ["cache", "CDN", "Redis cache"],
+          "The places a cached copy can live between your user and your database, what each is good at, and how a wrong header can show one user's data to another.",
+        keywords: ["where to cache data", "types of caching in backend", "in-memory cache vs redis", "cdn caching explained", "cache-control headers explained", "s-maxage vs max-age", "cache hit ratio", "browser cache", "distributed cache", "stale-while-revalidate", "etag 304"],
         phase: "Phase 4",
+        visuals: [
+          {
+            id: "cache-layers-path",
+            type: "request-flow",
+            title: "How far does a request have to go?",
+            description: "The dot shows a CDN hit: the request turns around early. Hover to see what happens when every cache misses.",
+            sourceId: "user",
+            nodes: [
+              { id: "user", label: "User", x: 24, y: 96 },
+              { id: "cdn", label: "CDN", x: 97, y: 50 },
+              { id: "app", label: "App", x: 170, y: 96, emphasis: true },
+              { id: "redis", label: "Redis", x: 243, y: 50 },
+              { id: "db", label: "DB", x: 316, y: 96 },
+            ],
+            defaultPath: ["user", "cdn", "user"],
+            activePath: ["user", "cdn", "app", "redis", "app", "db", "app", "cdn", "user"],
+            hint: "hover for a full miss",
+            detail: "On a hit at the CDN, your servers never know the request happened. On a full miss, the app checks Redis, then goes to the database, and the answer is saved in both caches on its way back so the next person gets the short trip.",
+          },
+        ],
       },
       {
         slug: "cache-patterns",
-        title: "Caching design patterns",
+        title: "Caching patterns: cache-aside, write-through, and write-behind",
         description:
-          "The common ways an app can read from and write to a cache.",
-        keywords: ["cache-aside", "write-through", "write-back"],
+          "The common ways an app can read and write through a cache, why you should delete a key instead of updating it, and the race that leaves old data behind.",
+        keywords: ["caching patterns explained", "cache-aside pattern", "write-through vs write-behind cache", "cache-aside vs read-through", "write-around cache", "lazy loading cache", "redis cache-aside node.js", "cache consistency", "cache race condition", "write-back cache", "delete vs update cache"],
         phase: "Phase 4",
+        visuals: [
+          {
+            id: "cache-aside-race",
+            type: "timeline",
+            title: "How an old price gets stuck",
+            description: "One reader, one writer, and a cache that starts out empty.",
+            steps: [
+              { label: "Reader misses", detail: "Someone opens the product page. The key isn't in the cache, so the app queries the database." },
+              { label: "Reader gets the old price", detail: "The database returns 100. The reader is holding that value but hasn't saved it to the cache yet. Maybe the process paused for a moment." },
+              { label: "Writer updates", detail: "An admin changes the price to 120. The database now says 120." },
+              { label: "Writer deletes the key", detail: "The writer did everything correctly. But the cache was already empty, so the delete removes nothing." },
+              { label: "Reader saves 100", detail: "The reader wakes up and writes 100 into the cache. Everyone now sees the old price until the key expires or the product is updated again." },
+            ],
+          },
+        ],
       },
       {
         slug: "cache-invalidation",
-        title: "Cache eviction and invalidation",
+        title: "Cache invalidation: TTLs, eviction, and the cache stampede",
         description:
-          "How caches decide what to forget, and how to avoid a rush of requests when data disappears.",
-        keywords: ["LRU", "LFU", "TTL", "cache stampede"],
+          "How cached data goes away, on purpose or not, and how to stop one expired key from taking down your database.",
+        keywords: ["cache invalidation explained", "cache stampede", "thundering herd problem", "cache avalanche vs cache penetration", "redis eviction policies", "LRU vs LFU", "cache TTL best practices", "single flight pattern", "negative caching", "stale-while-revalidate", "allkeys-lru vs volatile-lru"],
         phase: "Phase 4",
       },
     ],

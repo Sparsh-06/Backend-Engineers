@@ -13,11 +13,12 @@ Most backend content assumes you already know the fundamentals and jumps straigh
 
 Nothing on this list is a placeholder page. If it's linked in the nav, it has real content behind it.
 
-- **[Topics](https://www.backendengineer.in/topics)** - 42 published lessons across 4 live curriculum groups, each with plain-English explanations, real code, and at least one interactive visual (a request-flow diagram, a side-by-side comparison, a step-through timeline, or a memory map).
+- **[Topics](https://www.backendengineer.in/topics)** - 52 published lessons across 5 live curriculum groups, each with plain-English explanations, real code, and at least one interactive visual (a request-flow diagram, a side-by-side comparison, a step-through timeline, or a memory map).
   - **Backend fundamentals** (14 lessons) - what a server is, the client-server model, HTTP basics, statelessness, APIs, idempotency, middleware, and more.
   - **Language runtimes** (8 lessons) - the Node.js event loop, async I/O, worker threads vs. cluster, streams, garbage collection, modules, error handling, and how the HTTP server actually works underneath.
   - **Protocols & APIs** (10 lessons) - TCP/TLS, HTTP/1.1 vs. 2 vs. 3, REST & OpenAPI, GraphQL, gRPC & Protobuf, real-time communication (WebSockets/SSE/long-polling), proxies, API gateways, auth (JWT/OAuth/OIDC), and rate limiting.
   - **Data structures and algorithms, in context** (10 lessons) - hash tables, LRU caches, consistent hashing, B-trees, LSM-trees, bloom filters, skip lists, tries, priority queues, and Merkle trees - each grounded in the specific backend problem it actually solves, not a generic interview-prep drill.
+  - **Data storage and caching** (10 lessons) - ACID transactions, isolation levels, indexing, connection pooling, MongoDB, Redis, wide-column and time-series stores, cache placement, caching patterns, and cache invalidation.
 - **[Build It](https://www.backendengineer.in/build)** - guided, from-scratch projects with real working code and the specific problems that only show up once you build the thing yourself: a token-bucket rate limiter, a URL shortener, a real-time chat server with Redis pub/sub for scaling across instances.
 - **[Architecture](https://www.backendengineer.in/architecture)** - how Netflix, Uber, Discord, Stripe, Airbnb, and Spotify actually scale, with named tech stacks and plain-language explanations of what each piece does. Includes deep dives grounded in real published engineering blog posts (Netflix's real-time graph, Uber's gRPC migration) - explained in our own words, properly credited, not copied.
 - **[Canvas](https://www.backendengineer.in/canvas)** - an interactive system design tool. Drag components onto a canvas, wire them into a system, and run a load simulation that shows exactly where it breaks and why - a load balancer, cache, or database becoming a bottleneck or a single point of failure.
@@ -106,9 +107,8 @@ pnpm lint    # eslint
 
 ## Curriculum roadmap
 
-42 lessons are live. The full planned curriculum is larger - these groups are scaffolded in `src/data/topics.ts` (title, description, keywords already written) but don't have lesson content yet, so they're not published:
+52 lessons are live. The full planned curriculum is larger - these groups are scaffolded in `src/data/topics.ts` (title, description, keywords already written) but don't have lesson content yet, so they're not published:
 
-- **Data storage** - ACID, isolation levels, indexing, connection pooling, MongoDB, Redis, wide-column stores, caching patterns
 - **Distributed architecture** - scaling, load balancing, queues vs. streams, delivery semantics, fault tolerance, consensus
 - **Cloud & platform** - containers, Kubernetes, serverless, CDNs, VPCs, observability
 - **Production scenarios** - end-to-end system design walkthroughs

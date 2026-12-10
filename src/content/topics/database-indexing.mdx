@@ -1,0 +1,136 @@
+---
+title: "Database indexing: why one query is slow and how to prove it"
+description: "How an index turns a full table scan into a short lookup, why column order matters, and how to read EXPLAIN ANALYZE without guessing."
+keywords: ["database indexing explained", "how do database indexes work", "composite index column order", "explain analyze postgres", "sequential scan vs index scan", "why is my sql query slow", "covering index", "GIN index", "index not being used", "leftmost prefix rule", "postgres index types"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## Finding a word in a book
+
+Open a 900-page book and find every mention of "recursion." You could start at page one and read the whole thing, or you could flip to the back, look up the word in the index, and go straight to the right pages. Same book, same answer, wildly different amount of work.
+
+A database has exactly this choice every time you ask it for something. Take an orders page that runs this query:
+
+```sql
+SELECT id, total, created_at
+FROM orders
+WHERE user_id = 42
+ORDER BY created_at DESC
+LIMIT 20;
+```
+
+Without an index, the database reads every order from every customer, keeps the ones that belong to user 42, and throws the rest away. With a thousand orders you'd never notice. A year later there are two million, nobody has touched the code, and the page takes seconds to load.
+
+## What an index actually is
+
+An index is a small, sorted copy of one or more columns, and each entry points back to the full row it came from. Because it's sorted, the database can jump to the right spot instead of reading everything.
+
+Most indexes are stored as a B+ tree, which has [its own lesson](/topics/b-trees) if you want to see inside one. The only thing you need here is how slowly it grows. Drag this along and compare the two numbers:
+
+<Simulator
+  title="Finding one row as the table grows"
+  description="Calculated, not measured. Assumes each index page holds 300 keys, a round number for a small integer key. Real page counts depend on key size."
+  label="Rows in the table"
+  steps={[
+    {
+      value: "1,000",
+      readouts: [
+        { label: "Rows read by full scan", value: "1,000", status: "good" },
+        { label: "Index levels to walk", value: "2", status: "good" },
+        { label: "Does it matter?", value: "Barely", status: "good" },
+      ],
+      note: "The whole table may be a handful of pages. The planner can reasonably ignore your index and just read everything, so don't panic when EXPLAIN shows a sequential scan on your small local database.",
+    },
+    {
+      value: "100,000",
+      readouts: [
+        { label: "Rows read by full scan", value: "100,000", status: "warn" },
+        { label: "Index levels to walk", value: "3", status: "good" },
+        { label: "Does it matter?", value: "Under load", status: "warn" },
+      ],
+      note: "One scan is still tolerable. Hundreds of them a second are not, and this is often the size where a missing index first shows up as high database CPU.",
+    },
+    {
+      value: "10 million",
+      readouts: [
+        { label: "Rows read by full scan", value: "10,000,000", status: "bad" },
+        { label: "Index levels to walk", value: "3", status: "good" },
+        { label: "Does it matter?", value: "Yes", status: "bad" },
+      ],
+      note: "A hundred times more rows than the last step, and the index is no deeper. The full scan got a hundred times worse.",
+    },
+    {
+      value: "1 billion",
+      readouts: [
+        { label: "Rows read by full scan", value: "1,000,000,000", status: "bad" },
+        { label: "Index levels to walk", value: "4", status: "good" },
+        { label: "Does it matter?", value: "It's everything", status: "bad" },
+      ],
+      note: "One extra level. The top levels are almost always already in memory too, so the real disk cost of the lookup is smaller still.",
+    },
+  ]}
+/>
+
+## Don't guess, ask the database
+
+When a query is slow, put `EXPLAIN ANALYZE` in front of it. Postgres will run it and then tell you what it did. For the slow version of our query, the answer looks something like this (shortened, with example numbers):
+
+```
+Limit  (actual rows=20 loops=1)
+  ->  Sort  (actual rows=20 loops=1)
+        Sort Key: created_at DESC
+        ->  Seq Scan on orders  (actual rows=48 loops=1)
+              Filter: (user_id = 42)
+              Rows Removed by Filter: 1999952
+```
+
+It looks scary at first, but you only need two things from it. `Seq Scan` means it read the whole table from start to finish. And `Rows Removed by Filter` says it looked at almost two million rows just to throw them away and keep 48.
+
+Now give it an index that fits the question:
+
+```sql
+CREATE INDEX orders_user_created_idx
+  ON orders (user_id, created_at DESC);
+```
+
+```
+Limit  (actual rows=20 loops=1)
+  ->  Index Scan using orders_user_created_idx on orders  (actual rows=20 loops=1)
+        Index Cond: (user_id = 42)
+```
+
+The full read is gone. So is the sorting step, because inside user 42 the index already keeps orders in date order - the database reads the first 20 and stops.
+
+<Callout>
+`EXPLAIN ANALYZE` really runs your query. Put it in front of a `DELETE` and those rows are really deleted. For anything that changes data, use plain `EXPLAIN`, which only shows the plan, or wrap it in a transaction and roll it back.
+</Callout>
+
+## The order of columns matters
+
+Think of the contacts on your phone, sorted by last name and then by first name. Finding everyone called Sharma is easy, because they're all next to each other. Finding everyone called Priya means scrolling through the entire list, because the Priyas are spread all over it.
+
+An index on `(user_id, created_at)` works the same way. It's great for "orders from user 42," and for "orders from user 42 since January." It's very little help for "all orders since January," because those dates are scattered across every user.
+
+A good rule when you build one: put the columns you match exactly first, then the one you sort by or use as a range. And if you already have an index on `(user_id, created_at)`, you rarely need another one on just `user_id` - the first one already covers it.
+
+## Why your index is being ignored
+
+Sometimes you add the index and nothing changes. It's nearly always one of these:
+
+- You wrapped the column in a function. `WHERE lower(email) = 'a@b.com'` can't use an index on `email`, because the index stores the original text. Make one on `lower(email)` instead.
+- You searched for the middle of some text. `LIKE '%phone%'` has no starting point to jump to, the same way a book's index can't help you find words that merely *contain* "curs."
+- Your query wants most of the table anyway. If 90% of your orders are `completed`, reading straight through is faster than jumping back and forth, and the database knows that.
+- The database has old information. It decides using estimates about your data, and after a huge import those can be way off. Running `ANALYZE orders` refreshes them.
+
+## Not everything fits a B-tree
+
+The default type handles equals, greater than, less than, and sorting, which is most of what you'll ever need. For other kinds of questions, Postgres has other kinds of indexes. GIN is for looking *inside* things - a word inside a document, a tag inside a list, a key inside `jsonb`. GiST is for things that overlap or sit near each other, like bookings that clash or the closest restaurants.
+
+## Why not index everything, then?
+
+Because every index is one more thing to keep up to date. Add an order, and the database has to update the table and then every index on it. Ten indexes make every insert noticeably more work, and they all take up disk and memory too.
+
+So add one when a real query needs it. Every now and then, check for ones nobody uses - Postgres counts this for you in `pg_stat_user_indexes`. And when you add one to a live table, use `CREATE INDEX CONCURRENTLY`, because the plain version blocks writes to that table until it's finished.
+
+One last thing that surprises a lot of people: Postgres doesn't create an index for your foreign keys. If `orders.user_id` points at `users` and you never added one yourself, you already have the slow query from the top of this page.

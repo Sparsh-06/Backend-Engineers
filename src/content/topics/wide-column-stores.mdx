@@ -1,0 +1,134 @@
+---
+title: "Wide-column and time-series databases: designing around the query"
+description: "How Cassandra's partition and clustering keys decide where data lives, why you design tables from queries backwards, and when TimescaleDB is the easier choice."
+keywords: ["cassandra partition key vs clustering key", "wide-column database explained", "cassandra data modeling", "time-series database explained", "timescaledb vs cassandra", "cassandra explained", "hot partition", "ALLOW FILTERING", "cassandra tombstones", "cassandra quorum", "wide-column vs columnar", "hypertable"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## Ten thousand sensors that never stop talking
+
+Say you're collecting temperatures from ten thousand sensors, and each one sends a reading every second. That's 864 million new rows a day. You almost never change an old reading, and the question people ask is nearly always the same one: "show me this sensor, for this stretch of time."
+
+A normal database on one machine starts to struggle with that much writing. Cassandra and ScyllaDB were built for it. They spread the data over many machines, they take in writes very quickly (the [LSM trees lesson](/topics/lsm-trees) explains how), and they keep going when one of the machines dies. What they ask for in return is that you know your questions before you create your tables.
+
+<Callout>
+These are called wide-column databases, and they're easy to confuse with *columnar* ones like ClickHouse or BigQuery. They do opposite jobs. Cassandra is good at quickly fetching one small slice of data. ClickHouse is good at reading billions of rows to work out an average.
+</Callout>
+
+## One notebook per sensor, per day
+
+Imagine writing all those readings down on paper. If everything went into one giant notebook, finding Tuesday's readings from one pump would take forever. So you keep a separate notebook for each sensor and each day, and inside it you write the readings in order of time. Now you know exactly which notebook to grab, and the page is easy to find.
+
+That's how you design a table in Cassandra:
+
+```sql
+CREATE TABLE readings (
+  sensor_id   text,
+  day         date,
+  recorded_at timestamp,
+  temperature double,
+  PRIMARY KEY ((sensor_id, day), recorded_at)
+) WITH CLUSTERING ORDER BY (recorded_at DESC);
+```
+
+It looks like SQL, but the `PRIMARY KEY` line is doing two jobs. The part in the inner brackets, `(sensor_id, day)`, is called the partition key, and it's the label on the notebook. It decides which machines the data lives on. The part after it, `recorded_at`, is the clustering key - the order of the pages inside.
+
+So this question is quick. Cassandra knows which notebook you mean, goes to a machine that has it, and reads a few pages in a row:
+
+```sql
+SELECT recorded_at, temperature FROM readings
+WHERE sensor_id = 'pump-17' AND day = '2026-03-14'
+  AND recorded_at >= '2026-03-14 09:00:00+0000';
+```
+
+And this one gets refused:
+
+```sql
+SELECT * FROM readings WHERE temperature > 90;
+```
+
+You didn't say which notebook, so it would have to open every single one on every machine. Cassandra will suggest adding `ALLOW FILTERING` to do it anyway. In your app's code, that's almost always a bad idea - the real message is that this table wasn't built for that question.
+
+## Start with the question, then make the table
+
+With Postgres, you usually design your tables first and work out the queries later. Here you go the other way round. You write down the questions your app will ask, and make one table for each.
+
+If you need readings by sensor, and also the hottest sensors in each building, that's two tables with a lot of the same data in both, and your app writes to both of them. If you've been taught never to store things twice, this feels wrong. Here it's the normal way to work, because disk is cheap and asking every machine a question isn't.
+
+## How big should one notebook be?
+
+You might wonder why the day is part of the label at all. If you leave it out, each sensor has one notebook that grows forever. Try a few sizes:
+
+<Simulator
+  title="One sensor, one reading per second"
+  description="Calculated from the row count. Size assumes 100 bytes per row, a round number for illustration."
+  label="How much time one partition covers"
+  steps={[
+    {
+      value: "1 hour",
+      readouts: [
+        { label: "Rows per partition", value: "3,600", status: "good" },
+        { label: "Approximate size", value: "0.36 MB", status: "good" },
+        { label: "Partitions for a 7-day read", value: "About 168", status: "bad" },
+      ],
+      note: "Tiny partitions, but a weekly chart now needs around 168 separate lookups. Too small is a real problem too, just a less famous one.",
+    },
+    {
+      value: "1 day",
+      readouts: [
+        { label: "Rows per partition", value: "86,400", status: "good" },
+        { label: "Approximate size", value: "8.6 MB", status: "good" },
+        { label: "Partitions for a 7-day read", value: "7 or 8", status: "good" },
+      ],
+      note: "A comfortable size, and a week of data is a handful of lookups the app can run in parallel. This is the bucket the table above uses.",
+    },
+    {
+      value: "30 days",
+      readouts: [
+        { label: "Rows per partition", value: "2.6 million", status: "warn" },
+        { label: "Approximate size", value: "259 MB", status: "warn" },
+        { label: "Partitions for a 7-day read", value: "1 or 2", status: "good" },
+      ],
+      note: "Reads look simpler, but this is past the 100 MB or so that's commonly recommended as an upper limit. Compaction and repair have to work through partitions this size.",
+    },
+    {
+      value: "1 year",
+      readouts: [
+        { label: "Rows per partition", value: "31.5 million", status: "bad" },
+        { label: "Approximate size", value: "3.2 GB", status: "bad" },
+        { label: "Partitions for a 7-day read", value: "1 or 2", status: "good" },
+      ],
+      note: "Trouble. All of this must fit on every machine holding a copy of the partition, and it can't be split any further. Adding more servers doesn't help, because a partition never spans machines.",
+    },
+  ]}
+/>
+
+There's a second way to get this wrong. If the label was *only* the day, all ten thousand sensors would be writing in the same notebook at once, while every other machine sits there with nothing to do. That's called a hot partition. Discord had this problem with its busiest channels, and it's part of the story of [how they moved trillions of messages](/architecture/discord/cassandra-to-scylladb).
+
+## A few things that will surprise you
+
+Inserting the same key twice doesn't give you an error. The new row just replaces the old one, because checking first would mean a read before every write, and that would ruin the whole point.
+
+Deleting doesn't remove anything straight away, either. It writes a little note saying "this is gone," called a tombstone, and keeps that note for 10 days by default so every copy has time to hear about it. Delete a lot and your reads have to step over piles of these notes, which is why a table like this makes a poor queue.
+
+And since your data is kept in several copies, you get to choose how many must answer before you trust the result. Ask one copy and it's fast, but it might be slightly behind. Ask for a majority on both your writes and your reads, and you'll always reach at least one copy that has the latest value.
+
+## You might not need any of this
+
+Running a group of Cassandra machines is real work, and it's easy to sign up for it long before you have to. If your data still fits on one good machine, look at TimescaleDB first. It's an add-on for Postgres, so you keep normal SQL and everything else you already know:
+
+```sql
+CREATE TABLE readings (
+  recorded_at timestamptz NOT NULL,
+  sensor_id   text NOT NULL,
+  temperature double precision
+);
+
+SELECT create_hypertable('readings', by_range('recorded_at'));
+SELECT add_retention_policy('readings', INTERVAL '90 days');
+```
+
+To you it looks like one table. Behind the scenes it's split into many small ones, each holding a slice of time, so asking about yesterday only touches yesterday's slice. The last line there deletes anything older than 90 days, and it's quick because it drops whole slices instead of picking out rows one by one.
+
+Move to Cassandra when one machine really can't keep up with the writes, and you know the handful of questions you'll be asking. Until then, the simpler choice is usually the better one.

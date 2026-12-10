@@ -1,0 +1,147 @@
+---
+title: "ACID transactions: what your database actually promises"
+description: "Atomicity, consistency, isolation, and durability, explained through one bank transfer and everything that can go wrong halfway through it."
+keywords: ["ACID transactions explained", "what is ACID in databases", "database transaction example", "atomicity consistency isolation durability", "database transactions node.js", "ACID", "atomicity", "durability", "write-ahead log", "BEGIN COMMIT ROLLBACK", "postgres transactions"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## Sending money is two steps, not one
+
+You send 500 rupees to a friend. On your phone it's one tap, so it feels like one thing happening. Inside the database it's two separate writes - take 500 out of your account, then put 500 into theirs:
+
+```sql
+UPDATE accounts SET balance = balance - 500 WHERE id = 1;
+UPDATE accounts SET balance = balance + 500 WHERE id = 2;
+```
+
+Now imagine the server loses power right between those two lines. Your money has left your account, your friend never got it, and there's no error anywhere telling you it happened. The 500 is just gone.
+
+A transaction is how you tell the database "these belong together, treat them as one." You wrap the writes between `BEGIN` and `COMMIT`:
+
+```sql
+BEGIN;
+UPDATE accounts SET balance = balance - 500 WHERE id = 1;
+UPDATE accounts SET balance = balance + 500 WHERE id = 2;
+COMMIT;
+```
+
+In return, the database makes you four promises. Their first letters spell ACID, and each one is an answer to a different way this transfer could go wrong.
+
+<Visual id="acid-transfer-steps" />
+
+## Atomicity: it all happens, or none of it does
+
+If the server crashes after the first `UPDATE`, the database comes back up and acts as if the transfer never started. Your 500 is still in your account. There's no halfway state to clean up, because the database never lets a halfway state survive.
+
+You can also ask for this yourself. If your code notices a problem partway through, it runs `ROLLBACK`, and everything since `BEGIN` is thrown away.
+
+## Consistency: your rules always hold
+
+You can give the database rules about your data, and it will refuse to commit anything that breaks them. For example, a balance should never go below zero:
+
+```sql
+ALTER TABLE accounts
+  ADD CONSTRAINT balance_not_negative CHECK (balance >= 0);
+```
+
+With that in place, a transfer that would overdraw an account fails, no matter which service or script tried it. Foreign keys, `UNIQUE`, and `NOT NULL` are the same idea - rules that live with the data instead of in everyone's memory.
+
+The database can only check the rules you gave it, though. If your code adds money to both accounts by mistake, no rule is broken, and the database will happily save it.
+
+<Callout>
+If you've heard of the CAP theorem, its C also stands for consistency, but it means something else. In ACID, it means your data's rules always hold. In CAP, it means every machine in a distributed system gives you the same, latest answer. Same word, two different ideas.
+</Callout>
+
+## Isolation: nobody sees your unfinished work
+
+Say the bank runs a report that adds up every balance, and it runs at the exact moment your transfer is halfway done. If it could see your account after the 500 left and your friend's before the 500 arrived, the bank would look 500 short for no reason.
+
+Isolation is what stops that. Other people either see the world before your transfer or after it, never the messy middle. How strict this gets is actually a setting, and most databases don't start on the strictest one - which is a big enough surprise that it gets [its own lesson](/topics/isolation-levels).
+
+## Durability: once it says yes, it's saved
+
+When the database answers "committed," your data is safe even if someone pulls the plug a second later.
+
+It does this with a diary. Before touching the real table files, the database writes down what it's about to change in a file called the write-ahead log, and makes sure that note is on the disk. Adding a line to the end of one file is quick, so commits stay fast, and the real tables get updated a little later. If there's a crash in between, the database reads its diary on startup and finishes whatever was left.
+
+## The mistake almost everyone makes once
+
+A transaction belongs to one database connection. Most apps use a pool, which is a small group of connections shared by every request, and that's where this goes wrong:
+
+```js
+// Broken: each query may run on a different connection
+await pool.query("BEGIN");
+await pool.query("UPDATE accounts SET balance = balance - 500 WHERE id = 1");
+await pool.query("UPDATE accounts SET balance = balance + 500 WHERE id = 2");
+await pool.query("COMMIT");
+```
+
+It looks right, but `pool.query` picks any free connection each time you call it. Your `BEGIN` might go out on one connection and your updates on another, where each one saves by itself straight away. On your laptop it usually works, because you're the only user and the same connection keeps getting picked. Then real traffic arrives and it quietly stops being a transaction.
+
+The fix is to borrow one connection and use it for the whole thing:
+
+<CodeWalkthrough
+  title="A transfer that's actually a transaction"
+  language="js"
+  code={`async function transfer(pool, fromId, toId, amount) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const debit = await client.query(
+      "UPDATE accounts SET balance = balance - $1 WHERE id = $2 AND balance >= $1",
+      [amount, fromId]
+    );
+    if (debit.rowCount !== 1) throw new Error("Insufficient funds");
+
+    const credit = await client.query(
+      "UPDATE accounts SET balance = balance + $1 WHERE id = $2",
+      [amount, toId]
+    );
+    if (credit.rowCount !== 1) throw new Error("Unknown recipient");
+
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}`}
+  steps={[
+    {
+      lines: "2",
+      title: "One connection for the whole transaction",
+      detail: "pool.connect() reserves a single client. Every query below uses that client and not the pool, so they all land in the same transaction.",
+    },
+    {
+      lines: "6-10",
+      title: "Check and debit in one statement",
+      detail: "The balance check lives inside the UPDATE. Reading the balance first and deciding in JavaScript would leave a gap where another transfer could spend the same money.",
+    },
+    {
+      lines: "12-16",
+      title: "Check that the credit landed",
+      detail: "An UPDATE that matches zero rows isn't an error in SQL. Without this check, a wrong recipient id would debit the sender, credit nobody, and commit happily.",
+    },
+    {
+      lines: "19-21",
+      title: "Undo everything on any failure",
+      detail: "Either thrown error lands here. ROLLBACK discards the debit, then the error is rethrown so the caller knows the transfer didn't happen.",
+    },
+    {
+      lines: "22-24",
+      title: "Always give the connection back",
+      detail: "finally runs on success and on failure. Skip it and each failed transfer leaks a connection until the pool is empty and the whole app hangs.",
+    },
+  ]}
+/>
+
+## What a transaction can't take back
+
+`ROLLBACK` only undoes things inside the database. If your code sent an email or charged a card in the middle, that already happened, and no database command can un-send it.
+
+Calling another service in the middle has a second problem - the transaction stays open the whole time you wait, holding its connection and keeping the rows it touched locked for everyone else. So keep transactions short. Do the slow things before or after, and leave only the database writes in between.
+
+And one last case worth knowing about: if the network drops right as you send `COMMIT`, you can't tell whether it went through. Trying again might send the money twice, which is exactly the problem [idempotency](/topics/idempotency) exists to solve.

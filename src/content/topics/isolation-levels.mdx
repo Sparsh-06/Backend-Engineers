@@ -1,0 +1,120 @@
+---
+title: "Transaction isolation levels: what other transactions can see"
+description: "Why two correct transactions can produce a wrong result together, which isolation level stops which bug, and what Postgres and MySQL do by default."
+keywords: ["transaction isolation levels explained", "read committed vs repeatable read", "serializable isolation", "lost update problem", "write skew example", "phantom read", "dirty read", "non-repeatable read", "postgres default isolation level", "mysql default isolation level", "SELECT FOR UPDATE", "optimistic locking"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## Two people, one last ticket
+
+A concert has one ticket left, and two people tap "buy" at the same moment. Your server handles both requests at once, and each one runs this code inside a transaction:
+
+```js
+const { rows } = await client.query("SELECT sold, capacity FROM events WHERE id = 7");
+if (rows[0].sold < rows[0].capacity) {
+  await client.query("UPDATE events SET sold = $1 WHERE id = 7", [rows[0].sold + 1]);
+}
+```
+
+Both requests read the same number - 99 sold out of 100. Both decide there's room for one more. Both write 100. Now two people are holding a ticket for the same seat, and the counter in your database looks completely normal.
+
+Neither request did anything wrong on its own. The bug only exists because they overlapped, which is why you'll never see it while testing alone on your laptop.
+
+<Visual id="lost-update-steps" />
+
+## The ways overlapping can go wrong
+
+What happened above is called a **lost update** - the second write covered up the first one as if it never happened. There are a few other classic ones, and they're easier to remember as little stories than as definitions.
+
+A **dirty read** is reading something another transaction hasn't finished saving. If that transaction then cancels, you just made a decision based on something that never really happened.
+
+A **non-repeatable read** is when you read the same row twice and get two different answers, because somebody changed it in between. A **phantom read** is the same surprise, but with a search: you look for all orders over 1,000, look again a moment later, and a new one has appeared.
+
+**Write skew** is the sneaky one. Say a team must always have at least one admin, and right now it has two. Both of them decide to step down at the same moment. Each request checks, sees two admins, and thinks "fine, there's still one left." A second later there are none. Nobody overwrote anybody here - they each changed their own row - so the database sees nothing suspicious.
+
+## Four levels of protection
+
+An isolation level is how much of this you want the database to protect you from. The more protection you pick, the more work the database has to do, and the more often someone has to wait or try again. The SQL standard describes four:
+
+| Level | What can still go wrong |
+|---|---|
+| Read Uncommitted | Dirty, non-repeatable, and phantom reads |
+| Read Committed | Non-repeatable and phantom reads |
+| Repeatable Read | Phantom reads |
+| Serializable | None of these |
+
+Serializable is the only one that stops everything, including lost updates and write skew. Its promise is easy to say: the result will be the same as if the transactions had run one after another, with nobody overlapping at all.
+
+## Your database has its own opinion
+
+Here's the part that catches people out. The names are the same everywhere, but what they do isn't.
+
+PostgreSQL starts you on Read Committed. Each query sees whatever was saved at the moment that query began, so two queries in the same transaction can disagree with each other. If you switch to Repeatable Read, Postgres gives your whole transaction one frozen picture of the data. Try to change a row that somebody else changed after that picture was taken, and it stops you:
+
+```
+ERROR:  could not serialize access due to concurrent update
+```
+
+MySQL starts you on Repeatable Read, which sounds safer. It also reads from a frozen picture, but it doesn't raise that error - so the ticket code above still sells the seat twice.
+
+<Callout>
+"We use Repeatable Read" doesn't tell you much until you also know which database. The same name can let through different bugs.
+</Callout>
+
+## Fixing the ticket bug
+
+You usually don't need a stricter level for this. The simplest fix is to stop reading first and writing later, and let one statement do both:
+
+```sql
+UPDATE events SET sold = sold + 1
+WHERE id = 7 AND sold < capacity;
+```
+
+On Postgres's default level, the second buyer's `UPDATE` waits for the first one to finish, checks the condition again with the new number, and finds nothing to update. Zero rows changed means sold out. There's no gap left for anyone to slip into.
+
+Sometimes the decision is too complicated to fit into a `WHERE`. In that case you can lock the row while you think, and anyone else who wants to lock or change it has to wait their turn:
+
+```sql
+BEGIN;
+SELECT sold, capacity FROM events WHERE id = 7 FOR UPDATE;
+-- decide in application code
+UPDATE events SET sold = sold + 1 WHERE id = 7;
+COMMIT;
+```
+
+The third option is for slow things, like a person editing a document for five minutes. Locking a row that long would be silly, so you keep a version number on it instead and only save if the number hasn't changed:
+
+```sql
+UPDATE documents SET body = 'new text', version = version + 1
+WHERE id = 12 AND version = 5;
+```
+
+If zero rows were updated, somebody else saved first, and you can tell the user. This is called optimistic locking - you assume nobody will get in the way, and check at the end.
+
+The two admins from earlier need a bit more care, since each of them changes a different row. There you lock something they both share, like the team's own row, before you count. Or you use Serializable.
+
+## If you use Serializable, be ready to try again
+
+In Postgres, Serializable doesn't make everybody queue up. It lets transactions run side by side, watches for trouble, and cancels one of them if they clash. The cancelled one did nothing wrong, it just has to go again - and running it again is your code's job:
+
+```js
+async function withRetry(runTransaction, maxAttempts = 5) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await runTransaction();
+    } catch (err) {
+      // 40001 is the SQLSTATE for a serialization failure
+      if (err.code !== "40001" || attempt === maxAttempts) throw err;
+    }
+  }
+}
+```
+
+The important part is that `runTransaction` starts over from `BEGIN` and reads everything fresh. If you only repeat the last write, you're still using the old values that caused the clash. In a real app you'd also wait a short, random moment before each retry.
+
+## So which one should you pick?
+
+Stay on your database's default, and fix the specific places where two people can collide - one careful `UPDATE` or a row lock is usually all it takes. Move to Repeatable Read for something like a long report, where every number needs to come from the same moment.
+
+Keep Serializable for rules that stretch across several rows, when there's no single row you can lock. It's the safest level, as long as you've written the retry.

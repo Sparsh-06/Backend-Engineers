@@ -1,0 +1,122 @@
+---
+title: "Caching patterns: cache-aside, write-through, and write-behind"
+description: "The common ways an app can read and write through a cache, why you should delete a key instead of updating it, and the race that leaves old data behind."
+keywords: ["caching patterns explained", "cache-aside pattern", "write-through vs write-behind cache", "cache-aside vs read-through", "write-around cache", "lazy loading cache", "redis cache-aside node.js", "cache consistency", "cache race condition", "write-back cache", "delete vs update cache"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## The sticky note on your monitor
+
+You keep looking up the same phone number, so you write it on a sticky note and put it on your monitor. Now you save a minute every time you call. Then one day the number changes. Your contact list gets updated, the note doesn't, and you spend the morning calling a stranger.
+
+That's caching in one picture. Your database is the contact list, and it's always right. The cache is the sticky note - quick to read, and only *probably* right. Every caching pattern is a different answer to two questions: who writes the note, and what happens to it when the number changes?
+
+## Cache-aside: the one you'll use most
+
+Your app checks the cache first. If the answer is there, great. If it isn't, the app asks the database, saves a copy in the cache for next time, and carries on.
+
+<CodeWalkthrough
+  title="Reading a product with cache-aside"
+  language="js"
+  code={`async function getProduct(id) {
+  const key = \`product:\${id}\`;
+
+  const cached = await redis.get(key);
+  if (cached !== null) return JSON.parse(cached);
+
+  const { rows } = await db.query(
+    "SELECT id, name, price FROM products WHERE id = $1",
+    [id]
+  );
+  const product = rows[0] ?? null;
+
+  if (product) {
+    await redis.set(key, JSON.stringify(product), { EX: 300 });
+  }
+  return product;
+}`}
+  steps={[
+    {
+      lines: "2",
+      title: "A predictable key",
+      detail: "The type, then the id. Whatever code updates this product has to build the exact same key to remove it, so keep key-building in one shared place.",
+    },
+    {
+      lines: "4-5",
+      title: "Try the cache",
+      detail: "On a hit the function ends here and the database never hears about it. Comparing with null matters, because a cached empty string is still a hit.",
+    },
+    {
+      lines: "7-11",
+      title: "Fall back to the database",
+      detail: "The first reader pays full price. That's why this is also called lazy loading: nothing gets cached until somebody wants it.",
+    },
+    {
+      lines: "13-15",
+      title: "Save it, with an expiry",
+      detail: "EX: 300 removes the key after five minutes. Even if every other cleanup step fails, the old value can't live longer than that.",
+    },
+  ]}
+/>
+
+People like this one because it's simple, and because only things that someone really asked for end up in the cache. It can also survive losing the cache completely, since your app still knows how to ask the database.
+
+The code above doesn't quite do that yet, though. If Redis is down, `redis.get` throws an error and the whole request fails with it. In a real app, catch that error and treat it as "not in the cache."
+
+## When the data changes, throw the note away
+
+The price of a product changes. Your first thought is probably to update the copy in the cache too. It's safer to just delete it:
+
+```js
+async function updatePrice(id, price) {
+  await db.query("UPDATE products SET price = $1 WHERE id = $2", [price, id]);
+  await redis.del(`product:${id}`);
+}
+```
+
+Here's why. Say two people change the price at almost the same time, first to 100 and then to 120. The database ends up with 120. But the two messages to the cache travel separately, and the second one can arrive first - so the cache ends up with 100 and stays wrong. If both messages only say "delete it," the order doesn't matter. The cache is empty either way, and the next reader gets the right price from the database.
+
+The order of the two lines matters as well. Change the database first, then delete from the cache. If you delete first, someone can come along before your change is saved, find the cache empty, read the old price, and put it right back.
+
+## The small gap that's left
+
+Even when you do it all correctly, there's one unlucky moment where an old value can sneak in:
+
+<Visual id="cache-aside-race" />
+
+It's rare, but with enough traffic, rare things happen every day. This is why you should always give cached data an expiry time, even if you also delete it by hand. If something goes wrong, it fixes itself in a few minutes.
+
+For most things that's good enough. For the few places where it isn't, like the final price at checkout, skip the cache and read straight from the database.
+
+## Read-through: the cache goes and gets it
+
+This is the same idea, except your app only ever talks to the cache. When something is missing, the cache fetches it from the database by itself. Your code gets simpler, because the "check, then fetch, then save" steps aren't repeated all over the place.
+
+Redis doesn't do this on its own, but many caching libraries do. A CDN is a good everyday example - you ask it for a page, and if it doesn't have one, it goes and gets it from your server.
+
+## Write-through: update both before you answer
+
+When something changes, you write it to the cache and the database, and only say "done" once both have it. Whatever you just saved is ready to be read.
+
+Saving gets a bit slower, and you also fill the cache with things nobody may ever look at. It's a nice fit when people read something right after changing it, like their own profile.
+
+## Write-behind: answer now, save later
+
+Here you write to the cache and say "done" immediately, and something in the background saves it to the database a little later. It's very quick. A thousand people viewing a video can become a single "add 1,000 views" in the database.
+
+<Callout>
+For a short while, the cache is the only place that data exists. If it crashes before saving, the data is gone, even though you already told the user it was saved. That's fine for view counts. Never do it with orders or payments.
+</Callout>
+
+## Write-around: don't bother the cache
+
+You write straight to the database and leave the cache out of it. If someone reads the data later, it gets cached then. This suits things you save all the time and hardly ever look at, like logs.
+
+Just be careful if the thing you're changing might already be in the cache. Then you need to delete the old copy, and you're back to cache-aside.
+
+## Which one should you use?
+
+Start with cache-aside. Delete on every change, always set an expiry, and you'll be fine for a long time. The others are worth it once you can point at the exact problem they solve for you - slow writes, or the same fetching code copied into twenty functions.
+
+There's one thing none of these handle: a very popular item disappears from the cache, and a thousand people ask for it in the same second. That's [the next lesson](/topics/cache-invalidation).
