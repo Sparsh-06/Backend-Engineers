@@ -1,0 +1,124 @@
+---
+title: "Connection pooling: why your app hangs while the database is idle"
+description: "What a database connection costs, how to size a pool with simple arithmetic, and why a bigger pool is usually the wrong fix."
+keywords: ["connection pooling explained", "database connection pool size", "too many clients already postgres", "pgbouncer transaction mode", "connection pool exhausted", "node postgres pool", "max_connections postgres", "pgbouncer", "database connections", "connection leak", "serverless database connections"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## Hanging up after every question
+
+Imagine calling a friend who has all the answers. You dial, wait for it to ring, say hello, ask one question, and hang up. Then you think of a second question, so you dial again, wait again, say hello again. Most of your time goes into making calls, and very little into asking questions.
+
+That's what an app does when it opens a new database connection for every query. The two sides have to find each other, set up encryption, and log in before a single row moves. A connection pool is just the decision to stop hanging up - open a few connections once, and let requests take turns using them.
+
+```js
+import pg from "pg";
+
+const pool = new pg.Pool({
+  max: 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 2_000,
+});
+
+const { rows } = await pool.query("SELECT name FROM users WHERE id = $1", [42]);
+```
+
+A request borrows a connection, runs its query, and hands it back for the next one. Make the pool once, when your app starts. If you create it inside a request handler, you're back to dialing every time.
+
+## Why you can't just open thousands
+
+Each connection costs the database something too. Postgres starts a whole separate process for every one of them, so it sets a limit, and by default that limit is 100. Go past it and the next one gets turned away at the door:
+
+```
+FATAL:  sorry, too many clients already
+```
+
+## How many do you really need?
+
+Fewer than most people guess. If you get 500 requests a second and each one holds a connection for 20 milliseconds, then at any moment only about 10 are busy. The sum is just 500 × 0.02.
+
+The number that gets people into trouble is the second one. Here, traffic never changes and the pool never changes - only how long each request holds on:
+
+<Simulator
+  title="500 requests per second, 20 connections"
+  description="Calculated from the formula above, not measured. Traffic and pool size never change. Only the time each request holds a connection does."
+  label="Time each request holds a connection"
+  steps={[
+    {
+      value: "5 ms",
+      readouts: [
+        { label: "Connections busy", value: "2.5 of 20", status: "good" },
+        { label: "Most it can serve", value: "4,000/s", status: "good" },
+        { label: "Queue", value: "Empty", status: "good" },
+      ],
+      note: "A quick indexed lookup. Most of the pool is sitting idle, which is exactly what you want to see.",
+    },
+    {
+      value: "20 ms",
+      readouts: [
+        { label: "Connections busy", value: "10 of 20", status: "good" },
+        { label: "Most it can serve", value: "1,000/s", status: "good" },
+        { label: "Queue", value: "Empty", status: "good" },
+      ],
+      note: "Half the pool in use, with room for a burst of double the traffic.",
+    },
+    {
+      value: "36 ms",
+      readouts: [
+        { label: "Connections busy", value: "18 of 20", status: "warn" },
+        { label: "Most it can serve", value: "555/s", status: "warn" },
+        { label: "Queue", value: "During bursts", status: "warn" },
+      ],
+      note: "Fine on average, but real traffic isn't even. Any small spike now waits in line, so your slowest requests get slower while the average still looks healthy.",
+    },
+    {
+      value: "100 ms",
+      readouts: [
+        { label: "Connections busy", value: "20 of 20", status: "bad" },
+        { label: "Most it can serve", value: "200/s", status: "bad" },
+        { label: "Queue", value: "+300 every second", status: "bad" },
+      ],
+      note: "500 requests arrive each second and only 200 can be served. The queue grows until requests time out. If those 100 ms were spent waiting on another service, the database's own CPU would look almost idle the whole time.",
+    },
+  ]}
+/>
+
+## Why "make the pool bigger" usually doesn't help
+
+When the pool runs out, the obvious fix is to raise the limit. Sometimes that's right. Most of the time you've only moved the queue from your app into the database, where it does more harm.
+
+A database with 8 CPU cores can only really work on about 8 things at once. Send it 200 queries together and it keeps switching between them, and all of them get slower. The Postgres wiki suggests starting at around twice your number of cores, plus one or so per disk, which is about 17 for that machine. That sounds tiny, but start there and test before going higher.
+
+Remember that every copy of your app has its own pool, too. Twenty copies with ten connections each is 200 connections - already double what Postgres allows by default. It often shows up during a deploy, when the old copies and the new ones are running side by side for a minute.
+
+## What actually uses them all up
+
+The most common reason is doing something slow while holding one:
+
+```js
+await client.query("BEGIN");
+await client.query("INSERT INTO orders (user_id, total) VALUES ($1, $2)", [userId, total]);
+await fetch("https://fraud-check.example.com/verify"); // connection sits idle here
+await client.query("COMMIT");
+```
+
+The insert takes a few milliseconds. The call to the fraud service might take 300, and for all of that time the connection sits there doing nothing while other requests wait for it. Move the call to before `BEGIN` or after `COMMIT`.
+
+The next one is forgetting to give a connection back. If your code takes one with `pool.connect()`, then hits an error and never reaches `client.release()`, that connection is gone for good. Lose one every few minutes and the app runs fine all morning, then freezes after lunch. If restarting always fixes it, look here first, and put the release inside a `finally` block so it runs no matter what.
+
+<Callout>
+Set a limit on how long a request can wait for a connection. In node-postgres that's `connectionTimeoutMillis`, and it defaults to 0, which means wait forever. With a limit you get a clear error in your logs. Without one, requests just hang, and you're left staring at a healthy database wondering what's wrong.
+</Callout>
+
+## When you have too many apps for one database
+
+At some point you have hundreds of copies of your app, or serverless functions popping up all the time, and even tiny pools add up to too many. That's when people put PgBouncer in the middle. It's a small program that accepts thousands of connections from your apps and shares a few real ones between them.
+
+It's usually set to transaction mode, which means you only get a real connection for as long as your transaction lasts. That's where the big saving comes from, but there's a catch - your next transaction might land on a different connection. So anything that depends on staying on the same one, like a plain `SET` or `LISTEN`, stops working the way you'd expect.
+
+## The one number to watch
+
+Keep an eye on how many requests are waiting for a connection. In node-postgres that's `pool.waitingCount`, and it should be zero nearly all the time. It starts climbing before anything else looks broken.
+
+When it does climb, look at the database. If the database is busy, you have slow queries or you've outgrown the machine. If it's sitting idle while your app is stuck waiting, something is holding on to connections without using them - and now you know the two places to look.

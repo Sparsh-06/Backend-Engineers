@@ -1,0 +1,151 @@
+---
+title: "Cache invalidation: TTLs, eviction, and the cache stampede"
+description: "How cached data goes away, on purpose or not, and how to stop one expired key from taking down your database."
+keywords: ["cache invalidation explained", "cache stampede", "thundering herd problem", "cache avalanche vs cache penetration", "redis eviction policies", "LRU vs LFU", "cache TTL best practices", "single flight pattern", "negative caching", "stale-while-revalidate", "allkeys-lru vs volatile-lru"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## Cached things go away in three ways
+
+Think about the food in your fridge. Some of it reaches its date and you throw it out. Some you throw out early, because you know it's gone bad. And sometimes the fridge is just full, and something has to go to make room.
+
+A cache works the same way. When the date runs out, that's **expiration**. When you remove something because the real data changed, that's **invalidation**. When the cache runs out of space and picks something to drop, that's **eviction** - and that's the one that surprises people, because you didn't choose when it happens.
+
+## How long should you keep something?
+
+The time you give a cached item is called its TTL, short for time to live. Picking it comes down to one question: how long can this be wrong before somebody minds?
+
+A list of trending posts can be ten minutes old and nobody will ever know. A price that's ten minutes old can end in an argument at checkout. If you're not sure, ask the person who'd get the complaint.
+
+Set a TTL even on things you plan to delete yourself. Someday a delete will get lost, or somebody will write new code and forget about the cache. With a TTL, the mistake cleans itself up.
+
+## Removing things when the data changes
+
+The simple way is to delete the cached copy whenever the real data changes, and [the last lesson](/topics/cache-patterns) covers how to do that in the right order.
+
+It gets harder when one change touches many copies. Rename a product, and its old name might be sitting in its own page, three category pages, and a dozen searches. Keeping a list of all those places never works for long. A neat trick is to put a version number in the name of every key:
+
+```js
+const version = (await redis.get("catalog:version")) ?? "0";
+const key = `catalog:v${version}:category:${categoryId}`;
+```
+
+When anything in the catalog changes, you add one to that version. Your app starts asking for `v8` instead of `v7`, so all the old copies are ignored at once and expire on their own. You'll throw away some copies that were still fine, but you never have to hunt for the bad ones.
+
+## When the cache is full
+
+Redis lets you choose what happens when it runs out of memory, with a setting called `maxmemory-policy`. The default is `noeviction`, which means it removes nothing and refuses new writes instead. For a cache, that's rarely what you want.
+
+The usual pick is `allkeys-lru`, which removes things that haven't been used for a while (there's [a whole lesson on LRU](/topics/lru-cache)). It has one weak spot. If a nightly job reads every product once, they all suddenly look "recently used," and the things your users really want get pushed out. `allkeys-lfu` handles that better, because it looks at how *often* something is used instead of how recently.
+
+<Callout>
+Watch out for the policies that start with `volatile-`. They only remove keys that have a TTL. If none of your keys have one, there's nothing to remove, and Redis goes back to refusing writes.
+</Callout>
+
+## When everyone rushes in at once
+
+This is the problem that takes down real websites. Say your homepage needs a list that takes 200 milliseconds to build, so you cache it. A thousand people a second are loading the page, and everything is fine, until the cached copy expires.
+
+The first person finds nothing and starts building the list again. But it takes 200 milliseconds, and in that time another 200 people arrive, also find nothing, and *also* start building it. Your database was doing nothing a moment ago, and now it's doing the same heavy job 200 times. This is called a cache stampede.
+
+<Simulator
+  title="One key expires, and rebuilding it takes 200 ms"
+  description="Calculated: requests per second × 0.2 seconds. Assumes the rebuild doesn't slow down under load, which is generous."
+  label="Requests per second for that one key"
+  steps={[
+    {
+      value: "10/s",
+      readouts: [
+        { label: "Rebuilds, no protection", value: "2", status: "good" },
+        { label: "Rebuilds, with the fix", value: "1", status: "good" },
+        { label: "Risk", value: "None", status: "good" },
+      ],
+      note: "Two requests do the same work. You'd never notice, which is why this bug stays hidden while you're small.",
+    },
+    {
+      value: "100/s",
+      readouts: [
+        { label: "Rebuilds, no protection", value: "20", status: "warn" },
+        { label: "Rebuilds, with the fix", value: "1", status: "good" },
+        { label: "Risk", value: "Small spikes", status: "warn" },
+      ],
+      note: "Twenty copies of one heavy query is enough to fill a typical connection pool for a moment. It shows up as an odd latency spike that repeats every few minutes, right on the TTL.",
+    },
+    {
+      value: "1,000/s",
+      readouts: [
+        { label: "Rebuilds, no protection", value: "200", status: "bad" },
+        { label: "Rebuilds, with the fix", value: "1", status: "good" },
+        { label: "Risk", value: "Outage", status: "bad" },
+      ],
+      note: "200 heavy queries at once won't finish in 200 ms. The rebuild slows down, the window gets wider, and the pile grows. The assumption in this simulator has stopped being true, and reality is worse.",
+    },
+    {
+      value: "10,000/s",
+      readouts: [
+        { label: "Rebuilds, no protection", value: "2,000", status: "bad" },
+        { label: "Rebuilds, with the fix", value: "1", status: "good" },
+        { label: "Risk", value: "Outage", status: "bad" },
+      ],
+      note: "With protection it's still one rebuild for each app instance, or exactly one if the instances share a lock. The other 9,999 wait for that answer or get the old one.",
+    },
+  ]}
+/>
+
+### Let one person do the work
+
+If somebody is already building the list, everyone else should wait for that answer instead of starting their own. This is called single flight, and it's only a few lines:
+
+```js
+const inFlight = new Map();
+
+function loadOnce(key, load) {
+  const existing = inFlight.get(key);
+  if (existing) return existing;
+
+  const promise = load().finally(() => inFlight.delete(key));
+  inFlight.set(key, promise);
+  return promise;
+}
+
+// 200 simultaneous misses, one query
+const products = await loadOnce("home:products", () => loadHomeProducts());
+```
+
+It works inside one copy of your app, so ten copies can still build the list ten times. That's a lot better than 200, and for most apps it's enough.
+
+### Or show the old one while you wait
+
+You can also refresh the list a little *before* it expires. One request quietly rebuilds it in the background, and everyone else keeps getting the old copy until the new one is ready. Nobody waits at all. If being a few seconds out of date is fine, this is the nicest option for your users.
+
+## When everything expires together
+
+Say you fill the cache right after a deploy and give everything a TTL of one hour. Exactly one hour later, all of it disappears in the same moment, and your database gets hit by everything at once. This one is called a cache avalanche, and the fix is almost funny - add a bit of randomness:
+
+```js
+const ttl = 3600 + Math.floor(Math.random() * 600); // 60 to 70 minutes
+```
+
+Now things expire a few at a time, spread over ten minutes. It won't help if the cache server itself restarts and comes back empty, so it's good to know how much traffic your database can take without it.
+
+## When people ask for things that don't exist
+
+Someone keeps asking for product 999999, and there's no such product. You can't find it in the cache, so you ask the database, which doesn't have it either. Nothing gets saved, so the next request does it all over again. A bot trying random numbers can hit your database every single time, as if the cache weren't there. This is called cache penetration.
+
+The answer is to remember the "no" as well:
+
+```js
+if (!product) {
+  await redis.set(key, "null", { EX: 30 });
+  return null;
+}
+```
+
+The reading code doesn't need to change, because `JSON.parse("null")` simply gives you `null`. Keep the time short, and delete the key when you create a new product, or it'll look like it's missing for the first 30 seconds.
+
+## Telling them apart when something's on fire
+
+If the same query shows up again and again at regular times, it's a stampede. If lots of different queries hit the database all at once, it's an avalanche. If you see a steady stream of requests for things that don't exist, it's penetration. And if your hit ratio is slowly sinking while evictions go up, nothing is broken - your cache is just too small.
+
+Put three lines on one graph: how often the cache has the answer, how many things are being evicted, and how many queries reach the database. Most cache problems are easy to spot when you can see all three together.

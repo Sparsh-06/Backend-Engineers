@@ -1,0 +1,126 @@
+---
+title: "Redis data structures: more than a key-value cache"
+description: "Which Redis type fits which problem, from rate limiters to leaderboards, plus the slow commands and memory settings that cause real outages."
+keywords: ["redis data structures explained", "what is redis used for", "redis sorted set leaderboard", "redis hash vs string", "redis hyperloglog", "why is redis fast", "redis persistence RDB vs AOF", "redis distributed lock", "redis KEYS vs SCAN", "redis eviction policy", "redis bitmap"]
+phase: "Phase 4"
+group: "data-storage"
+---
+
+## The whiteboard next to your desk
+
+Your database is like a storeroom full of neatly labelled boxes. Everything is in there and nothing gets lost, but each time you need something you have to get up and walk over. Redis is the whiteboard next to your desk. It holds much less, but you can read it without standing up.
+
+It's fast because it keeps everything in memory, so there's no disk to wait for. It also does one thing at a time - commands line up and run one after another. That sounds slow, but each one is so quick that it rarely matters, and it means no two commands can ever trip over each other.
+
+Most people first meet Redis as a cache, where you save some text under a name and read it back later. It can do a lot more than that. Redis gives you several different kinds of containers, and picking the right one often turns a hard problem into a single command.
+
+## Strings, for values and counters
+
+The simplest one. You store something under a key, and you can ask for it to disappear by itself after a while:
+
+```
+SET session:9f2c "user:42" EX 3600
+INCR page:home:views
+SET lock:invoice:881 "worker-3" NX PX 30000
+```
+
+The first line keeps a login session for an hour. The second adds one to a page counter, and it's safe even if a thousand servers do it at the same moment - nobody's count gets lost. The third one only works if the key doesn't exist yet, which is how people build a simple "someone is already doing this" lock.
+
+## Hashes, for things with fields
+
+A hash holds several fields under one key, so you can change one without touching the rest:
+
+```
+HSET user:42 name "Asha" plan "pro" logins 17
+HINCRBY user:42 logins 1
+HGET user:42 plan
+```
+
+<Visual id="redis-json-vs-hash" />
+
+## Lists, for a simple queue
+
+One part of your app adds jobs at one end, and a worker takes them from the other:
+
+```
+LPUSH jobs "resize:img-204"
+BRPOP jobs 5
+```
+
+`BRPOP` waits up to 5 seconds for a job to show up, so the worker doesn't have to keep asking. One thing to know before you rely on it: the job is gone from Redis the moment a worker takes it. If that worker crashes, the job goes with it. When you can't afford to lose any, use Redis Streams, which remember a job until the worker says it's finished.
+
+## Sets, for "have we seen this before?"
+
+A set never holds the same thing twice. Like a post ten times and you're still in there once:
+
+```
+SADD post:88:likes 42
+SISMEMBER post:88:likes 42
+SINTER user:42:follows user:57:follows
+```
+
+The last line finds everyone that both users follow, in one command.
+
+## Sorted sets, for anything with a ranking
+
+This is the one people end up loving. Every member has a score, and Redis keeps them in order for you. Here's a whole game leaderboard:
+
+```
+ZINCRBY leaderboard 50 "asha"
+ZRANGE leaderboard 0 9 REV WITHSCORES
+ZREVRANK leaderboard "asha"
+```
+
+Add points to a player, get the top ten, and find one player's position. That last one is surprisingly hard work for a normal database, because it has to count everyone who's ahead. Redis stays quick even with millions of players, thanks to the [skip list](/topics/skip-lists) it uses inside.
+
+The score doesn't have to be points, either. Use a time as the score and you've got a list of jobs to run later.
+
+## Counting huge numbers of people
+
+Two more are worth knowing, because they do something that feels like cheating. A bitmap uses a single bit per user, so "who was active today?" for ten million users fits in a bit over 1 MB, as long as your user IDs are ordinary counting numbers.
+
+HyperLogLog counts *different* visitors and never uses more than about 12 KB, even for a billion of them. It's off by a little - around 1% - and it can only tell you how many there were, never who. For a visitor count on a dashboard, that's a great deal.
+
+## Where it goes wrong: two commands in a row
+
+One command can't be interrupted. Two commands can. This code is supposed to allow a user a certain number of requests per minute:
+
+```js
+const count = await redis.incr(key);
+if (count === 1) await redis.expire(key, 60);
+```
+
+If your app crashes between those two lines, the counter never gets its time limit. It stays there forever, and that user stays blocked until someone deletes it by hand. The fix is to send both steps as one small script, which Redis runs without letting anything else in between:
+
+```js
+const script = `
+  local count = redis.call('INCR', KEYS[1])
+  if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+  return count
+`;
+const count = await redis.eval(script, { keys: [key], arguments: ["60"] });
+```
+
+The [rate limiter project](/build/rate-limiter) builds on this idea until you have a real one.
+
+## One slow command makes everyone wait
+
+This is the flip side of doing one thing at a time. If a command has to look at ten million keys, every other request stands in line behind it.
+
+<Callout>
+The famous one is `KEYS *`. It's handy on your laptop, and on a busy production server it freezes everything until it's done. Use `SCAN` instead, which gives you a small batch at a time and lets other commands run in between.
+</Callout>
+
+The same goes for reading an entire huge list or set in one go. If Redis suddenly feels slow and you don't know why, run `SLOWLOG GET 10` and it'll show you recent commands that took too long.
+
+## What if it restarts, or fills up?
+
+Memory is wiped when the power goes out, so Redis can also save to disk. It can take a snapshot every so often, which is simple but loses whatever happened since the last one. Or it can write down every change as it goes, which usually means losing about a second at most. For a cache you may not need either. For anything you'd be sad to lose, check which one is turned on before you need it.
+
+Filling up is the other surprise. If you've set a memory limit, the default is that Redis doesn't delete anything to make room - it just starts refusing new writes:
+
+```
+OOM command not allowed when used memory > 'maxmemory'.
+```
+
+For a cache, you'd want it to throw out old things instead, and that's one setting. [Cache invalidation](/topics/cache-invalidation) covers which one to pick. It's also a good reason not to keep your cache and your important data in the same Redis, since one of them wants old things deleted and the other really doesn't.

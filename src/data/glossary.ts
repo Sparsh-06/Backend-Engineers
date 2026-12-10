@@ -72,6 +72,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     slug: "connection-pooling",
     definition:
       "Reusing a small set of already-open database connections across many requests, instead of opening and closing a new one every time - opening a connection is far more expensive than using one that's already there.",
+    relatedTopicSlug: "connection-pooling",
   },
   {
     term: "Consensus",
@@ -242,6 +243,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     slug: "write-ahead-log",
     definition:
       "A durability trick where a database writes down what it's about to do, in an append-only log, before actually changing anything - so after a crash it can replay the log and recover exactly where it left off.",
+    relatedTopicSlug: "acid-transactions",
   },
 ];
 

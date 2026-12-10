@@ -51,9 +51,9 @@ const faqs = [
   {
     question: "How much of the curriculum is live right now?",
     answer:
-      "42 lessons across four phases - fundamentals, runtimes, protocols and APIs, and data structures in backend context.",
+      "52 lessons across five phases - fundamentals, runtimes, protocols and APIs, data structures in backend context, and data storage.",
     schemaAnswer:
-      "Backend fundamentals, language runtimes, protocols and APIs, and data structures in backend context are live now - 42 lessons across four phases. Data storage, distributed systems, cloud infrastructure, and production engineering are planned but not yet published.",
+      "Backend fundamentals, language runtimes, protocols and APIs, data structures in backend context, and data storage are live now - 52 lessons across five phases. Distributed systems, cloud infrastructure, and production engineering are planned but not yet published.",
   },
   {
     question: "Is it just lessons, or is there anything hands-on?",
@@ -193,8 +193,8 @@ export default function Home() {
             ))}
           </div>
           <p className="mt-10 max-w-xl text-sm text-white/40">
-            Data storage, distributed systems, cloud infrastructure, and
-            production engineering are being written next.
+            Distributed systems, cloud infrastructure, and production
+            engineering are being written next.
           </p>
         </div>
       </section>
@@ -377,9 +377,9 @@ export default function Home() {
               forgets you - and builds up to real system design, visually.
             </p>
             <p className="text-white/45">
-              No paywall, on any of it. 42 lessons live across four phases -
-              fundamentals, runtimes, protocols and APIs, and data structures
-              in backend context - with data storage and distributed systems
+              No paywall, on any of it. 52 lessons live across five phases -
+              fundamentals, runtimes, protocols and APIs, data structures in
+              backend context, and data storage - with distributed systems
               being written next.
             </p>
           </div>
