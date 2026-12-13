@@ -79,6 +79,15 @@ export default function Navbar() {
             >
               Deep dives
             </Link>
+            <Link
+              href="/shelf"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-black/60 transition hover:text-black"
+            >
+              The Shelf
+              <span className="rounded-full bg-[#d9ff63] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
+                New
+              </span>
+            </Link>
             <LibraryMegaMenu />
           </nav>
 
@@ -187,6 +196,16 @@ export default function Navbar() {
                 className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black/80 hover:bg-black/5 cursor-pointer"
               >
                 Deep dives
+              </Link>
+              <Link
+                href="/shelf"
+                onClick={(e) => handleNavClick(e, "/shelf")}
+                className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-black/80 hover:bg-black/5 cursor-pointer"
+              >
+                The Shelf
+                <span className="rounded-full bg-[#d9ff63] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-black">
+                  New
+                </span>
               </Link>
 
               <button

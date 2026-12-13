@@ -134,6 +134,8 @@ This repository uses two licenses for two different things:
   Read it, learn from it, link to it - but it's not free to republish,
   repackage, or reuse commercially. The writing itself is the thing this
   project is actually protecting.
+- **The Shelf** (`public/shelf/`: handbooks, cheat sheets) - [CC BY-NC-ND 4.0](./public/shelf/LICENSE.txt).
+  Share the unmodified PDFs freely with credit; don't sell, edit or rebrand them.
 
 ---
 

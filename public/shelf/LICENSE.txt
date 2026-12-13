@@ -1,0 +1,27 @@
+The Shelf - license
+===================
+
+The downloadable references in this folder (the PDF handbooks and cheat
+sheets, plus their cover and preview images) are licensed under:
+
+  Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+  (CC BY-NC-ND 4.0)
+
+Full legal text: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+Human-readable summary: https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+In short, you are free to:
+
+  - Download, read, print and keep them.
+  - Share the unmodified PDF with anyone, for free, as long as you credit
+    Backend Engineer and link to https://www.backendengineer.in/shelf
+
+You may NOT, without explicit written permission:
+
+  - Sell them, bundle them into a paid product, or use them commercially.
+  - Edit, rebrand, translate or repackage them, or pass off any part as your
+    own.
+
+These files are not covered by the MIT license at the repository root.
+
+Questions about reuse: contact@backendengineer.in
