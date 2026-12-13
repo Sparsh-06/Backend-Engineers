@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
+import { ShelfBanner } from "@/modules/components/shelf/shelf-promo";
 import {
   GitHubIcon,
   InstagramIcon,
@@ -250,6 +251,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* The Shelf - handbook promo */}
+      <ShelfBanner placement="home" />
 
       {/* Rationale Section: Why Visuals? */}
       <section className="px-5 py-20 bg-white/20 sm:px-8 lg:px-12 lg:py-28 border-b border-black/5">

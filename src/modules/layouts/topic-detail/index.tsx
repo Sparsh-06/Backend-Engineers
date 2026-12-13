@@ -3,6 +3,7 @@ import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
 import SiteFooter from "@/modules/components/common/site-footer";
 import InteractiveVisual from "@/modules/components/topics/interactive-visual";
+import { LessonShelfCard } from "@/modules/components/shelf/shelf-promo";
 import type { TopicVisual } from "@/data/topics";
 import type { TocEntry } from "@/lib/markdown";
 import type { ReactNode } from "react";
@@ -351,6 +352,8 @@ export default function TopicDetail(props: TopicDetailProps) {
                 </Link>
               </div>
             )}
+
+            <LessonShelfCard topicSlug={slug} />
           </article>
 
           {/* Right sidebar - table of contents */}

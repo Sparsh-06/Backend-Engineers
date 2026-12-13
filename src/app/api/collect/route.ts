@@ -9,6 +9,7 @@ const ALLOWED_EVENT_TYPES = new Set([
   "embed_card_click",
   "deep_dive_opened",
   "interview_question_opened",
+  "shelf_download",
 ]);
 
 type CollectPayload = {

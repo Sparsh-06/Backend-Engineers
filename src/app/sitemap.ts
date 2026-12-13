@@ -6,6 +6,7 @@ import { architectureProfiles } from "@/data/architecture-profiles";
 import { architectureDeepDives } from "@/data/architecture-deep-dives";
 import { buildProjects } from "@/data/build-projects";
 import { howItWorksArticles } from "@/data/how-it-works";
+import { availableShelf } from "@/data/shelf";
 
 /**
  * Real file mtime for a piece of MDX content, falling back to `now` only if
@@ -67,6 +68,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/interview-prep",
 		"/deep-dives",
 		"/blog",
+		"/shelf",
 	];
 	const coreEntries = corePages.map((path, index) => ({
 		url: `${baseUrl}${path}`,
@@ -115,6 +117,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		priority: 0.65,
 	}));
 
+	const shelfEntries = availableShelf.map((item) => ({
+		url: `${baseUrl}/shelf/${item.slug}`,
+		lastModified: new Date(item.updatedAt),
+		changeFrequency: "monthly" as const,
+		priority: 0.8,
+	}));
+
 	return [
 		...coreEntries,
 		...topicEntries,
@@ -122,5 +131,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		...deepDiveEntries,
 		...buildEntries,
 		...howItWorksEntries,
+		...shelfEntries,
 	];
 }

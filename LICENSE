@@ -24,4 +24,5 @@ SOFTWARE.
 
 This license covers the code, components, and tooling in this repository.
 It does NOT cover the lesson content under `src/content/`, which is licensed
-separately - see `src/content/LICENSE`.
+separately - see `src/content/LICENSE`. It also does NOT cover the
+downloadable references under `public/shelf/` - see `public/shelf/LICENSE.txt`.

@@ -130,6 +130,50 @@ body {
   background-color: rgba(255, 77, 0, 0.4);
 }
 
+/*
+ * Thin horizontal rail scrollbar for sideways-scrolling rows (e.g. the
+ * Shelf's "Look inside" pages). A hairline track so it still reads as
+ * scrollable, a 4px pill thumb, and the accent colour on hover.
+ * Chrome/Safari use the ::-webkit-scrollbar rules for exact sizing; the
+ * standard properties are only applied where those aren't supported
+ * (Firefox), because Chrome ignores the webkit rules once they're set.
+ */
+.rail-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+.rail-scroll::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+}
+.rail-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.35);
+  border-radius: 999px;
+}
+.rail-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #ff4d00;
+}
+.rail-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+.rail-scroll-dark::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+}
+.rail-scroll-dark::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.35);
+}
+.rail-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background-color: #d9ff63;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .rail-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.35) transparent;
+  }
+  .rail-scroll-dark {
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+}
+
 .constellation-node {
   min-width: 92px;
   border: 1px solid rgba(0, 0, 0, 0.16);
