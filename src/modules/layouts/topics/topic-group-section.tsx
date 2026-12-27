@@ -62,7 +62,7 @@ export default function TopicGroupSection({
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-black/45">
                 {topic.phase}
               </p>
-              <h3 className="mt-4 text-2xl font-semibold leading-tight tracking-[-.04em]">
+              <h3 className="mt-4 text-2xl font-semibold leading-tight tracking-[-.03em]">
                 {topic.title}
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-black/60">

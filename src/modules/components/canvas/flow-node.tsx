@@ -73,7 +73,7 @@ export default function CanvasNode({ id, data, selected }: NodeProps<CanvasFlowN
             >
               <Icon />
             </span>
-            <span className="truncate font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-black/45">
+            <span className="truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-black/45">
               {def.shortLabel}
             </span>
           </div>
@@ -90,7 +90,7 @@ export default function CanvasNode({ id, data, selected }: NodeProps<CanvasFlowN
           {data.label || def.label}
         </p>
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-black/40">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[9px] uppercase tracking-[0.1em] text-black/40">
           <span>{TIER_LABELS[data.tier]}</span>
           {techDef && (
             <>
@@ -107,7 +107,7 @@ export default function CanvasNode({ id, data, selected }: NodeProps<CanvasFlowN
         </div>
 
         {sim && def.isCapacityBearing && (
-          <p className="mt-2 border-t border-black/10 pt-2 font-mono text-[10px] font-semibold tracking-tight">
+          <p className="mt-2 border-t border-black/10 pt-2 text-[10px] font-semibold tracking-tight">
             {Math.round(sim.utilization * 100)}% utilized
           </p>
         )}

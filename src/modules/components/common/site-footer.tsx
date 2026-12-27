@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import FooterWordmark from "./footer-wordmark";
 
 export const REPO_URL = "https://github.com/Sparsh-06/Backend-Engineers";
 export const INSTAGRAM_URL = "https://www.instagram.com/backendengineer.in/";
+// The maintainer's profile, as credited in the README.
+export const LINKEDIN_URL = "https://www.linkedin.com/in/sparshdev";
 
 export function GitHubIcon() {
   return (
@@ -39,6 +42,52 @@ export function InstagramIcon() {
   );
 }
 
+function LinkedInIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="currentColor"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+    </svg>
+  );
+}
+
+const socialLinks = [
+  { href: REPO_URL, label: "Backend Engineer on GitHub", icon: <GitHubIcon /> },
+  { href: LINKEDIN_URL, label: "Sparsh Sharma on LinkedIn", icon: <LinkedInIcon /> },
+  { href: INSTAGRAM_URL, label: "Backend Engineer on Instagram", icon: <InstagramIcon /> },
+];
+
+/**
+ * Icon row shared by both footers. Takes its color from the parent and only
+ * shifts opacity, so either can restyle it. Each link is a
+ * 44px target; the negative margin lines the first glyph up with the text.
+ */
+export function SocialLinks({ className = "" }: { className?: string }) {
+  return (
+    <ul className={`-ml-3 flex ${className}`}>
+      {socialLinks.map(({ href, label, icon }) => (
+        <li key={href}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={label}
+            className="grid h-11 w-11 place-items-center rounded-lg opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#ff4d00] [&_svg]:h-5 [&_svg]:w-5"
+          >
+            {icon}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 type Props = {
   note: ReactNode;
 };
@@ -48,35 +97,20 @@ type Props = {
  * its own richer dark footer. Each page still supplies its own `note` -
  * the disclaimer/tagline text genuinely differs per page (architecture's
  * non-affiliation notice, a deep-dive's per-company note, the generic
- * tagline elsewhere) - only the wrapper and the GitHub link are shared.
+ * tagline elsewhere) - only the wrapper, links and wordmark are shared.
  */
 export default function SiteFooter({ note }: Props) {
   return (
-    <footer className="border-t border-black/15 px-5 py-8 sm:px-8 lg:px-12">
-      <div className="mx-auto flex max-w-6xl flex-col flex-wrap items-start justify-between gap-4 text-xs font-medium text-black/55 sm:flex-row sm:items-center">
+    <footer className="bg-black px-5 pb-5 pt-8 sm:px-8 lg:px-12">
+      <div className="mx-auto flex max-w-6xl flex-col flex-wrap items-start justify-between gap-4 text-base font-medium text-white/75 sm:flex-row sm:items-center">
         <span>© {new Date().getFullYear()} Backend Engineer</span>
         <span>{note}</span>
-        <div className="flex items-center gap-4">
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-black/55 transition hover:text-black"
-          >
-            <GitHubIcon />
-            Contribute on GitHub
-          </a>
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Backend Engineer on Instagram"
-            className="text-black/55 transition hover:text-black"
-          >
-            <InstagramIcon />
-          </a>
+        <div className="flex items-center gap-5">
+          <h2 className="font-semibold text-white">Social</h2>
+          <SocialLinks className="-my-3 text-white sm:-mr-3" />
         </div>
       </div>
+      <FooterWordmark className="mt-12 text-white lg:mt-16" />
     </footer>
   );
 }

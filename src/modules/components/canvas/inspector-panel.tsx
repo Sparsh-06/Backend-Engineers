@@ -34,7 +34,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
   return (
     <div className="rounded-2xl border border-black/15 bg-white/85 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_20px_rgba(0,0,0,0.06)] backdrop-blur-md">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ff4d00]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ff4d00]">
           {def.label}
         </p>
         <button
@@ -47,7 +47,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
       </div>
 
       <label className="mt-3 block">
-        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
           Label
         </span>
         <input
@@ -61,7 +61,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
 
       {def.maxInstances > 1 && (
         <div className="mt-3">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
             Instances
           </span>
           <div className="mt-1 flex items-center gap-2">
@@ -89,7 +89,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
       )}
 
       <div className="mt-3">
-        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
           Tier
         </span>
         <div className="mt-1 flex gap-1.5">
@@ -108,7 +108,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
 
       {def.technologies.length > 0 && (
         <div className="mt-3">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
             Technology
           </span>
           <div className="mt-1 flex flex-wrap gap-1.5">
@@ -135,7 +135,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
 
       {selectedTechDef && (
         <div className="mt-3 rounded-lg bg-black/3 p-2.5">
-          <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em] text-black/40">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-black/40">
             {selectedTechDef.label} notes
           </p>
           <ul className="mt-1 space-y-1">
@@ -150,7 +150,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
 
       {def.supportsHitRatio && (
         <label className="mt-3 block">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
             Hit ratio - {Math.round((node.data.hitRatio ?? def.defaultHitRatio ?? 0) * 100)}%
           </span>
           <input

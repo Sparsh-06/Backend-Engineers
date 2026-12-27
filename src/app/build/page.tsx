@@ -92,7 +92,7 @@ export default function BuildPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
             Build it
           </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
+          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
             Stop reading about it. Build the thing.
           </h1>
           <p className="mt-7 max-w-2xl text-lg leading-relaxed text-black/60">
@@ -120,7 +120,7 @@ export default function BuildPage() {
                 </span>
                 <span className="text-xs font-semibold text-black/40">{project.timeEstimate}</span>
               </div>
-              <h2 className="mt-6 text-3xl font-semibold leading-[1.05] tracking-[-.045em]">
+              <h2 className="mt-6 text-3xl font-semibold leading-[1.05] tracking-[-.03em]">
                 {project.title}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[#ff4d00]">

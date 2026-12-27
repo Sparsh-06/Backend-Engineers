@@ -56,8 +56,8 @@ export default function ShelfPage() {
       <section className="px-5 pb-14 pt-36 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">The Shelf</p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
-            References worth <em className="font-serif font-normal text-[#ff4d00]">keeping.</em>
+          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
+            References worth <em className="font-normal text-[#ff4d00]">keeping.</em>
           </h1>
           <p className="mt-7 max-w-2xl text-lg leading-relaxed text-black/60">
             The lessons teach one idea at a time. The Shelf is what you keep around after that:
@@ -84,11 +84,11 @@ export default function ShelfPage() {
                   <ShelfCover src={item.cover} title={item.title} sizes="220px" priority />
                 </Link>
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-black/45">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-black/45">
                     <span className="text-[#ff4d00]">{catalogNumber(item)}</span> · {item.kind} · v
                     {item.version} · {item.pages} pages
                   </p>
-                  <h2 className="mt-3 text-3xl font-semibold leading-[1.05] tracking-[-.045em] sm:text-4xl">
+                  <h2 className="mt-3 text-3xl font-semibold leading-[1.05] tracking-[-.03em] sm:text-4xl">
                     <Link href={`/shelf/${item.slug}`} className="hover:underline">
                       {item.title}
                     </Link>
@@ -115,10 +115,10 @@ export default function ShelfPage() {
               </article>
             ) : (
               <article key={item.slug} className="rounded-4xl border border-dashed border-black/20 p-7 sm:p-10">
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-black/40">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-black/40">
                   {catalogNumber(item)} · {item.kind} · in the works
                 </p>
-                <h2 className="mt-3 text-2xl font-semibold tracking-[-.04em] text-black/60">{item.title}</h2>
+                <h2 className="mt-3 text-2xl font-semibold tracking-[-.03em] text-black/60">{item.title}</h2>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-black/50">{item.tagline}</p>
               </article>
             ),
@@ -126,7 +126,7 @@ export default function ShelfPage() {
 
           <div className="flex flex-col gap-4 rounded-4xl border border-dashed border-black/20 p-7 sm:flex-row sm:items-center sm:justify-between sm:p-10">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-black/40">{nextNumber}</p>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-black/40">{nextNumber}</p>
               <p className="mt-2 text-lg font-semibold tracking-tight">The next one is being written.</p>
               <p className="mt-1 text-sm text-black/55">
                 Follow along on Instagram or watch the repo to hear when it lands.

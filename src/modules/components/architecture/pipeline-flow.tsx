@@ -28,7 +28,7 @@ export default function PipelineFlow({ title, stages }: Props) {
                   : "border-black/15 bg-white text-black/70 hover:border-[#ff4d00]/60"
               }`}
             >
-              <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] opacity-60">
+              <span className="text-[9px] font-semibold uppercase tracking-[0.14em] opacity-60">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <span className="text-[11px] font-semibold leading-tight">{stage.label}</span>
@@ -36,7 +36,7 @@ export default function PipelineFlow({ title, stages }: Props) {
             {index < stages.length - 1 && (
               <span
                 aria-hidden="true"
-                className={`hidden shrink-0 font-mono text-xs sm:block ${
+                className={`hidden shrink-0 text-xs sm:block ${
                   index < activeIndex ? "text-[#ff4d00]" : "text-black/20"
                 }`}
               >
@@ -53,7 +53,7 @@ export default function PipelineFlow({ title, stages }: Props) {
             Stage {activeIndex + 1} of {stages.length} · {active.label}
           </p>
           {active.stat && (
-            <span className="rounded-full border border-black/15 bg-[#f7f3ee] px-2.5 py-1 font-mono text-[10px] font-semibold text-black/70">
+            <span className="rounded-full border border-black/15 bg-[#f7f3ee] px-2.5 py-1 text-[10px] font-semibold text-black/70">
               {active.stat}
             </span>
           )}

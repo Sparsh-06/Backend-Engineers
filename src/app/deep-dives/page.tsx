@@ -68,7 +68,7 @@ export default function DeepDivesPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
             Deep dives
           </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
+          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
             How everyday tech actually works.
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">

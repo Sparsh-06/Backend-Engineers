@@ -55,7 +55,7 @@ export default function StackMap({ company, techStack }: Props) {
       <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}>
         {lanes.map((lane, laneIndex) => (
           <div key={lane.label} className="relative flex flex-col gap-2">
-            <p className="text-center font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-black/40">
+            <p className="text-center text-[9px] font-semibold uppercase tracking-[0.14em] text-black/40">
               {lane.label}
             </p>
             <div className="flex flex-1 flex-col justify-center gap-2">
@@ -80,7 +80,7 @@ export default function StackMap({ company, techStack }: Props) {
             {laneIndex < lanes.length - 1 && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-2.25 top-1/2 hidden -translate-y-1/2 font-mono text-xs text-black/20 sm:block"
+                className="pointer-events-none absolute -right-2.25 top-1/2 hidden -translate-y-1/2 text-xs text-black/20 sm:block"
               >
                 →
               </span>
@@ -102,7 +102,7 @@ export default function StackMap({ company, techStack }: Props) {
         </div>
       )}
 
-      <p className="mt-4 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-black/30">
+      <p className="mt-4 text-center text-[9px] uppercase tracking-[0.14em] text-black/30">
         Click a piece of {company}&rsquo;s stack to see what it&rsquo;s for
       </p>
     </div>

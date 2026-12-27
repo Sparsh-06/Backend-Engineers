@@ -9,7 +9,7 @@ type Props = {
 export default function PresetsGallery({ onSelect }: Props) {
   return (
     <div className="rounded-2xl border border-black/15 bg-white/85 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_20px_rgba(0,0,0,0.06)] backdrop-blur-md">
-      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-black/45">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-black/45">
         Start from a preset
       </p>
       <div className="mt-3 grid gap-2.5">

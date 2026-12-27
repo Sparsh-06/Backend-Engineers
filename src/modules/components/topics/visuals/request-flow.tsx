@@ -39,7 +39,7 @@ export default function RequestFlow({ visual }: { visual: RequestFlowVisual }) {
             style={{ left: node.x, top: node.y }}
           >
             <div
-              className={`flex items-center justify-center rounded-full border font-mono text-[10px] font-semibold shadow-sm transition-colors ${
+              className={`flex items-center justify-center rounded-full border text-[10px] font-semibold shadow-sm transition-colors ${
                 node.emphasis
                   ? "h-11 w-11 border-black bg-black text-[#EEE9E3] shadow-md"
                   : "h-9 w-9 border-black/15 bg-white text-black/75 group-hover:border-[#ff4d00] group-focus-visible:border-[#ff4d00]"
@@ -47,7 +47,7 @@ export default function RequestFlow({ visual }: { visual: RequestFlowVisual }) {
             >
               {node.label.length > 6 ? node.label.slice(0, 3) : node.label}
             </div>
-            <span className="whitespace-nowrap font-mono text-[9px] uppercase tracking-wider text-black/55">
+            <span className="whitespace-nowrap text-[9px] uppercase tracking-wider text-black/55">
               {node.label}
             </span>
           </div>
@@ -56,10 +56,10 @@ export default function RequestFlow({ visual }: { visual: RequestFlowVisual }) {
 
       <div className="mt-6 border-t border-black/10 pt-4">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
+          <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
             How it works
           </span>
-          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-black/35">
+          <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-black/35">
             {visual.hint}
           </span>
         </div>

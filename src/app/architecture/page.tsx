@@ -61,7 +61,7 @@ export default function ArchitecturePage() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
             How they scaled it
           </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
+          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
             Pick a company. See what&rsquo;s actually running underneath it.
           </h1>
           <p className="mt-7 max-w-2xl text-lg leading-relaxed text-black/60">
@@ -97,7 +97,7 @@ export default function ArchitecturePage() {
                   />
                 </div>
               </div>
-              <h2 className="mt-6 text-3xl font-semibold leading-[1.05] tracking-[-.045em]">
+              <h2 className="mt-6 text-3xl font-semibold leading-[1.05] tracking-[-.03em]">
                 {profile.company}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[#ff4d00]">

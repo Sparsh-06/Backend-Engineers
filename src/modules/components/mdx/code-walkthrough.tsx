@@ -51,10 +51,10 @@ export default function CodeWalkthrough({ code, steps, language, title }: Props)
   return (
     <figure className="my-10 overflow-hidden rounded-2xl border border-black/15 bg-white/40">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 px-5 py-3">
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ff4d00]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ff4d00]">
           {title ?? "Code walkthrough"}
         </p>
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-black/35">
+        <span className="text-[10px] uppercase tracking-[0.14em] text-black/35">
           {language ?? "js"}
         </span>
       </figcaption>
@@ -81,7 +81,7 @@ export default function CodeWalkthrough({ code, steps, language, title }: Props)
                     {number}
                   </span>
                   <span
-                    className={`whitespace-pre font-mono ${
+                    className={`whitespace-pre ${
                       on ? "text-black" : "text-black/45"
                     }`}
                   >
@@ -105,7 +105,7 @@ export default function CodeWalkthrough({ code, steps, language, title }: Props)
                 aria-selected={i === active}
                 onClick={() => setActive(i)}
                 title={s.title}
-                className={`h-6 min-w-6 rounded-full border px-2 font-mono text-[10px] font-semibold transition ${
+                className={`h-6 min-w-6 rounded-full border px-2 text-[10px] font-semibold transition ${
                   i === active
                     ? "border-black bg-black text-[#EEE9E3]"
                     : "border-black/15 bg-white text-black/45 hover:border-black/40"
@@ -128,7 +128,7 @@ export default function CodeWalkthrough({ code, steps, language, title }: Props)
             >
               ← Previous
             </button>
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-black/35">
+            <span className="text-[10px] uppercase tracking-[0.14em] text-black/35">
               {active + 1} / {safeSteps.length}
             </span>
             <button

@@ -37,7 +37,7 @@ export default function DeepDiveDetail({ deepDive, companyName, companySlug, com
                 className="h-full w-full object-contain"
               />
             </div>
-            <h1 className="max-w-3xl text-balance text-3xl font-semibold leading-[1] tracking-[-.05em] sm:text-5xl">
+            <h1 className="max-w-3xl text-balance text-3xl font-semibold leading-[1] tracking-[-.03em] sm:text-5xl">
               {deepDive.title}
             </h1>
           </div>

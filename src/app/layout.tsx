@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
+import { Urbanist } from "next/font/google";
 import Script from "next/script";
 import AnalyticsBeacon from "@/modules/components/common/analytics-beacon";
 import "./globals.css";
+
+// Variable font, so every weight is covered. Italic is loaded as its own style
+// because the accent words in headings use it; without it browsers fake a slant.
+const urbanist = Urbanist({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-urbanist",
+});
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -159,7 +168,7 @@ export default function RootLayout({ children }: LayoutProps) {
     <html
       lang="en"
       suppressHydrationWarning
-      className="h-full antialiased"
+      className={`${urbanist.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">

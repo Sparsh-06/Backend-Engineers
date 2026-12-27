@@ -86,7 +86,7 @@ export default function BlogPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
             Field notes
           </p>
-          <h1 className="mt-5 max-w-3xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
+          <h1 className="mt-5 max-w-3xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
             Reactions, not summaries.
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">

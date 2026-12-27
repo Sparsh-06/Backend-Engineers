@@ -68,11 +68,11 @@ export function ShelfBanner({ placement }: { placement: string }) {
           className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#ff4d00]/20 blur-3xl"
         />
         <div className="relative">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#d9ff63]">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#d9ff63]">
             New on the Shelf · {catalogNumber(item)} · {item.kind}
           </p>
-          <h2 className="mt-5 max-w-xl text-balance text-4xl font-semibold leading-[1.02] tracking-[-.05em] sm:text-5xl">
-            The whole backend, <em className="font-serif font-normal text-[#ff8051]">in one book.</em>
+          <h2 className="mt-5 max-w-xl text-balance text-4xl font-semibold leading-[1.02] tracking-[-.03em] sm:text-5xl">
+            The whole backend, <em className="font-normal text-[#ff8051]">in one book.</em>
           </h2>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-white/65">
             {item.title} is {item.pages} illustrated pages, from how a packet finds a server

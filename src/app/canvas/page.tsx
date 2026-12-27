@@ -69,7 +69,7 @@ const canvasSchema = {
 
 export default function CanvasPage() {
   return (
-    <main className="relative min-h-screen xl:h-screen xl:overflow-hidden">
+    <main className="relative flex min-h-screen flex-col xl:block xl:h-screen xl:overflow-hidden">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(canvasSchema) }}
@@ -82,7 +82,7 @@ export default function CanvasPage() {
       <section className="px-5 pb-16 pt-32 sm:px-8 xl:hidden">
         <div className="mx-auto max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">Canvas</p>
-          <h1 className="mt-5 text-balance text-4xl font-semibold leading-[.98] tracking-[-.05em] sm:text-5xl">
+          <h1 className="mt-5 text-balance text-4xl font-semibold leading-[.98] tracking-[-.03em] sm:text-5xl">
             Build a system. Break it on purpose.
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-black/60">
@@ -111,7 +111,7 @@ export default function CanvasPage() {
           </div>
         </div>
       </section>
-      <div className="xl:hidden">
+      <div className="mt-auto xl:hidden">
         <SiteFooter note="Every capacity number here is illustrative - a teaching model, not a queueing-theory simulator." />
       </div>
 

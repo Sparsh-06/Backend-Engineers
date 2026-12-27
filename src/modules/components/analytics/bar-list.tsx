@@ -13,7 +13,7 @@ export default function BarList({ items }: { items: Item[] }) {
         <div key={item.label}>
           <div className="flex items-baseline justify-between gap-3 text-xs">
             <span className="truncate font-medium text-black/75">{item.label}</span>
-            <span className="shrink-0 font-mono tabular-nums text-black/50">
+            <span className="shrink-0 tabular-nums text-black/50">
               {item.value.toLocaleString()}
             </span>
           </div>

@@ -1,13 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
+import FooterWordmark from "@/modules/components/common/footer-wordmark";
 import { ShelfBanner } from "@/modules/components/shelf/shelf-promo";
-import {
-  GitHubIcon,
-  InstagramIcon,
-  INSTAGRAM_URL,
-  REPO_URL,
-} from "@/modules/components/common/site-footer";
+import { SocialLinks } from "@/modules/components/common/site-footer";
 import { visibleTopicGroups, topicGroupsFlat } from "@/data/topics";
 import { architectureProfiles } from "@/data/architecture-profiles";
 
@@ -84,17 +80,6 @@ export default function Home() {
       />
       <Navbar />
       <section className="relative overflow-hidden px-5 pb-16 pt-32 sm:px-8 lg:px-12 lg:pb-20 lg:pt-36">
-        {/* Blueprint sheet texture - fine dot grid, fills the flat cream areas */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle, rgba(0,0,0,0.19) 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }}
-        />
-
         <div className="relative mx-auto w-full max-w-5xl px-6 py-8 sm:px-10 sm:py-10">
           <CornerMark className="left-0 top-0 -translate-x-1/2 -translate-y-1/2" />
           <CornerMark className="right-0 top-0 translate-x-1/2 -translate-y-1/2" />
@@ -102,14 +87,14 @@ export default function Home() {
           <CornerMark className="bottom-0 right-0 translate-x-1/2 translate-y-1/2" />
 
           <div className="flex items-center justify-center">
-            <span className="text-center font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-black/55">
+            <span className="text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-black/55">
               Backend engineering — explained visually
             </span>
           </div>
 
-          <h1 className="mx-auto mt-12 max-w-4xl text-balance text-center font-medium text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.95] tracking-[-0.04em] text-black">
+          <h1 className="mx-auto mt-12 max-w-4xl text-balance text-center font-medium text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.95] tracking-[-.03em] text-black">
             Make the invisible{" "}
-            <em className="font-serif font-normal text-[#ff4d00]">
+            <em className="font-normal text-[#ff4d00]">
               click.
             </em>
           </h1>
@@ -160,7 +145,7 @@ export default function Home() {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8051]">
               Backend engineering topics, mapped
             </p>
-            <h2 className="max-w-3xl text-balance text-3xl font-medium leading-tight tracking-[-0.045em] sm:text-5xl">
+            <h2 className="max-w-3xl text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
               We skip the jargon. Let&rsquo;s form better technical instincts together.
             </h2>
           </div>
@@ -171,7 +156,7 @@ export default function Home() {
                 href={`/topics#${group.slug}`}
                 className="group grid min-h-60 grid-cols-[auto_1fr] gap-x-6 border-b border-white/15 py-8 transition hover:bg-white/4 md:px-7 md:odd:pl-0 md:even:border-l md:even:pl-7"
               >
-                <span className="font-mono text-xs text-[#ff8051]">
+                <span className="text-xs text-[#ff8051]">
                   0{index + 1}
                 </span>
                 <div className="flex flex-col">
@@ -369,7 +354,7 @@ export default function Home() {
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8051]">
               Why this exists
             </span>
-            <h2 className="mt-4 text-balance text-3xl font-medium leading-tight tracking-[-0.045em] sm:text-5xl">
+            <h2 className="mt-4 text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
               Built by one backend engineer, for the backend engineer he used to be.
             </h2>
           </div>
@@ -492,61 +477,62 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Newsletter signup section */}
-      <section className="bg-black px-5 py-20 text-[#EEE9E3] sm:px-8 lg:px-12 lg:py-24 border-t border-white/10">
-        <div className="mx-auto max-w-4xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8051]">
-            Join the community
-          </span>
-          <h2 className="mt-4 text-3xl font-medium tracking-tight sm:text-4xl text-white">
-            Get monthly visual system design breakdowns.
-          </h2>
-          <p className="mt-4 max-w-lg mx-auto text-sm text-white/60">
-            No spam, no fluff. Just a single monthly digest focusing on real-world backend engineering concepts and mental models.
-          </p>
-          <form className="mt-8 mx-auto max-w-md flex flex-col sm:flex-row gap-3">
-            <input 
-              type="email" 
-              placeholder="Your email address" 
-              className="flex-1 rounded-full bg-white/10 border border-white/10 px-5 py-3 text-sm text-white placeholder-white/40 focus:border-[#ff8051] focus:outline-none transition"
-              required
-            />
-            <button 
-              type="submit" 
-              className="rounded-full bg-[#ff8051] hover:bg-[#ff4d00] text-black hover:text-white px-6 py-3 text-sm font-semibold transition"
-            >
-              Subscribe
-            </button>
-          </form>
-          <span className="block mt-4 text-[10px] text-white/40 font-mono">
-            One email a month, easy to unsubscribe from. Sent from{" "}
-            <a href="mailto:promotions@backendengineer.in" className="underline decoration-white/25 hover:decoration-white">
-              promotions@backendengineer.in
-            </a>
-            .
-          </span>
-        </div>
-      </section>
-
       {/* Awesome Footer */}
-      <footer className="bg-[#111111] border-t border-white/10 text-white/60 px-5 py-16 sm:px-8 lg:px-12">
+      <footer className="bg-black text-white/75 px-5 pb-5 pt-16 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-6xl">
-          <div className="grid gap-10 md:grid-cols-4 border-b border-white/10 pb-12 mb-8">
-            <div className="md:col-span-2">
-              <span className="text-lg font-bold tracking-tight text-white">Backend<span className="text-[#ff8051]">·</span>Engineer</span>
-              <p className="mt-4 max-w-xs text-xs leading-relaxed">
-                A visual library built for curious software engineers. Demystifying systems architecture, database design, and cloud platform mechanics with visual-first guides.
+          <div className="grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_auto_auto] xl:gap-x-14 border-b border-white/10 pb-12 mb-8">
+            <div>
+              <h4 className="-mt-1.5 text-2xl font-semibold tracking-tight text-white">Let&apos;s get started today</h4>
+              <p className="mt-3 max-w-sm text-base leading-relaxed">
+                One visual system design breakdown a month. No spam, easy to unsubscribe.
               </p>
-              <a
-                href="mailto:contact@backendengineer.in"
-                className="mt-5 inline-block text-xs font-semibold text-white/75 underline decoration-white/25 underline-offset-4 hover:text-white hover:decoration-white"
-              >
-                contact@backendengineer.in
-              </a>
+              <form className="mt-5 flex max-w-sm flex-col sm:flex-row lg:flex-col xl:flex-row">
+                <div className="relative min-w-0 flex-none sm:flex-1 lg:flex-none xl:flex-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-white/60"
+                  >
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3.5 7 8.5 6 8.5-6" />
+                  </svg>
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    aria-label="Email address"
+                    placeholder="Your email"
+                    className="h-12 w-full rounded-none border border-white/25 bg-white/10 pl-12 pr-4 text-base text-white placeholder-white/60 transition focus:border-[#ff8051] focus:outline-none"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-none bg-[#ff8051] px-5 text-base font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  Subscribe
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.25"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="size-5 transition-transform duration-200 ease-out group-hover:rotate-45 group-focus-visible:rotate-45 motion-reduce:transition-none"
+                  >
+                    <path d="M7 17 17 7M8 7h9v9" />
+                  </svg>
+                </button>
+              </form>
             </div>
             <div>
-              <h4 className="text-xs uppercase font-semibold text-white tracking-widest mb-4">Learning paths</h4>
-              <ul className="space-y-2 text-xs">
+              <h4 className="text-sm uppercase font-semibold text-white tracking-widest mb-4">Learning paths</h4>
+              <ul className="space-y-3 text-sm">
                 {visibleTopicGroups.map((group) => (
                   <li key={group.slug}>
                     <Link href={`/topics#${group.slug}`} className="hover:text-white transition">
@@ -557,8 +543,8 @@ export default function Home() {
               </ul>
             </div>
             <div>
-              <h4 className="text-xs uppercase font-semibold text-white tracking-widest mb-4">Explore</h4>
-              <ul className="space-y-2 text-xs">
+              <h4 className="text-sm uppercase font-semibold text-white tracking-widest mb-4">Explore</h4>
+              <ul className="space-y-3 text-sm">
                 <li><Link href="/topics" className="hover:text-white transition">All topics</Link></li>
                 <li><Link href="/build" className="hover:text-white transition">Build it</Link></li>
                 <li><Link href="/canvas" className="hover:text-white transition">Canvas</Link></li>
@@ -569,64 +555,24 @@ export default function Home() {
                 <li><Link href="/deep-dives" className="hover:text-white transition">Deep dives</Link></li>
               </ul>
             </div>
-          </div>
-          <div className="flex flex-col md:flex-row justify-between gap-4 text-[11px] font-mono">
-            <span>© {new Date().getFullYear()} Backend Engineer. All rights reserved.</span>
-            <div className="flex flex-wrap items-center gap-4">
-              <a
-                href={REPO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 hover:text-white transition"
-              >
-                <GitHubIcon />
-                Contribute on GitHub
-              </a>
-              <a
-                href={INSTAGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 hover:text-white transition"
-              >
-                <InstagramIcon />
-                Instagram
-              </a>
-              <span className="hover:text-white cursor-pointer transition">Privacy Policy</span>
-              <span className="hover:text-white cursor-pointer transition">Terms of Service</span>
-              <a
-                href="https://www.producthunt.com/products/backend-engineer?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-backend-engineer"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1227185&theme=light&t=1787249936641"
-                  alt="Backend Engineer - Backend engineering, explained visually | Product Hunt"
-                  width={150}
-                  height={32}
-                  className="h-8 w-auto"
-                />
-              </a>
-              <a
-                href="https://launchbuff.com/products/backend-engineer-kwcqfv"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Featured on LaunchBuff"
-                className="shrink-0"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="https://launchbuff.com/badge-featured-light.svg"
-                  alt="Featured on LaunchBuff"
-                  width={256}
-                  height={80}
-                  className="h-8 w-auto"
-                />
+            <div>
+              <h4 className="text-sm uppercase font-semibold text-white tracking-widest mb-1">Social</h4>
+              <SocialLinks className="text-white" />
+              <h4 className="text-sm uppercase font-semibold text-white tracking-widest mt-6 mb-4">Contact</h4>
+              <a href="mailto:contact@backendengineer.in" className="block text-sm hover:text-white transition">
+                contact@backendengineer.in
               </a>
             </div>
           </div>
+          <div className="flex flex-col md:flex-row justify-between gap-4 text-sm">
+            <span>© {new Date().getFullYear()} Backend Engineer. All rights reserved.</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="hover:text-white cursor-pointer transition">Privacy Policy</span>
+              <Link href="/terms" className="hover:text-white transition">Terms of Service</Link>
+            </div>
+          </div>
         </div>
+        <FooterWordmark className="mt-16 text-white lg:mt-20" />
       </footer>
     </main>
   );

@@ -68,6 +68,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/interview-prep",
 		"/deep-dives",
 		"/blog",
+		"/terms",
 		"/shelf",
 	];
 	const coreEntries = corePages.map((path, index) => ({

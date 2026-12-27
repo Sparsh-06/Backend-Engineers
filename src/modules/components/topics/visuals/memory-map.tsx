@@ -37,7 +37,7 @@ export default function MemoryMap({ visual }: { visual: MemoryMapVisual }) {
           <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-black/45">
             Likely home
           </p>
-          <p className="mt-2 text-2xl font-semibold tracking-[-.04em]">
+          <p className="mt-2 text-2xl font-semibold tracking-[-.03em]">
             {active.location === "stack" ? "The stack" : "The heap"}
           </p>
           <p className="mt-3 text-sm leading-relaxed text-black/60">

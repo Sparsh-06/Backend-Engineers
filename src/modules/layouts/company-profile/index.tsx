@@ -35,7 +35,7 @@ export default function CompanyProfileDetail({ profile, otherProfiles, deepDives
                 className="h-full w-full object-contain"
               />
             </div>
-            <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-[.94] tracking-[-.065em] sm:text-6xl">
+            <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-[.94] tracking-[-.03em] sm:text-6xl">
               How {profile.company} scaled its backend
             </h1>
           </div>

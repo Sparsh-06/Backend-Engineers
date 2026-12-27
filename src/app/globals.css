@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: Arial, sans-serif;
+  --font-sans: var(--font-urbanist), sans-serif;
   --font-mono: "SFMono-Regular", Consolas, monospace;
 }
 * {
@@ -20,7 +20,7 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-urbanist), sans-serif;
 }
 ::selection {
   background: #ff4d00;
@@ -204,7 +204,7 @@ body {
 .article-copy { color: rgba(0, 0, 0, 0.68); font-size: 16px; line-height: 1.8; }
 .article-copy section + section { margin-top: 62px; }
 .article-copy p { margin: 0 0 1.35rem; }
-.article-copy h2 { margin: .45rem 0 1.2rem; color: #050505; font-size: clamp(1.65rem, 3vw, 2.25rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.08; }
+.article-copy h2 { margin: .45rem 0 1.2rem; color: #050505; font-size: clamp(1.65rem, 3vw, 2.25rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.08; }
 .article-copy .article-kicker { margin-bottom: .5rem; color: rgba(0, 0, 0, 0.45); font-size: 11px; font-weight: 700; letter-spacing: .18em; line-height: 1; text-transform: uppercase; }
 .article-copy ul, .article-copy ol { margin: 1.4rem 0 0; padding-left: 1.25rem; }
 .article-copy li { margin: .75rem 0; padding-left: .3rem; }
@@ -212,7 +212,7 @@ body {
 
 /* ── Prose article: styles for markdown-sourced HTML content ── */
 .prose-article { color: rgba(0, 0, 0, 0.68); font-size: 16px; line-height: 1.85; }
-.prose-article h2 { margin: 2.6rem 0 1rem; color: #050505; font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.1; }
+.prose-article h2 { margin: 2.6rem 0 1rem; color: #050505; font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
 .prose-article h3 { margin: 2rem 0 .75rem; color: #050505; font-size: clamp(1.1rem, 2vw, 1.35rem); font-weight: 600; letter-spacing: -.03em; line-height: 1.2; }
 .prose-article p { margin: 0 0 1.35rem; }
 .prose-article ul, .prose-article ol { margin: 0 0 1.5rem; padding-left: 1.35rem; }

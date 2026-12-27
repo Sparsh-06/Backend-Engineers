@@ -37,7 +37,7 @@ export default function Simulator({ title, description, label, steps }: Props) {
   return (
     <figure className="my-10 rounded-2xl border border-black/15 bg-white/40 p-6">
       <figcaption>
-        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ff4d00]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#ff4d00]">
           Try it
         </p>
         <p className="mt-1.5 text-lg font-semibold tracking-tight text-black">{title}</p>
@@ -50,11 +50,11 @@ export default function Simulator({ title, description, label, steps }: Props) {
         <div className="flex items-baseline justify-between gap-3">
           <label
             htmlFor={`sim-${title.replace(/\W+/g, "-").toLowerCase()}`}
-            className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45"
+            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black/45"
           >
             {label}
           </label>
-          <span className="font-mono text-sm font-semibold text-black">{step.value}</span>
+          <span className="text-sm font-semibold text-black">{step.value}</span>
         </div>
 
         <input
@@ -68,7 +68,7 @@ export default function Simulator({ title, description, label, steps }: Props) {
           className="mt-2 w-full accent-[#ff4d00]"
         />
 
-        <div className="flex justify-between font-mono text-[9px] uppercase tracking-[0.12em] text-black/30">
+        <div className="flex justify-between text-[9px] uppercase tracking-[0.12em] text-black/30">
           <span>{safeSteps[0].value}</span>
           <span>{safeSteps[max].value}</span>
         </div>
@@ -82,7 +82,7 @@ export default function Simulator({ title, description, label, steps }: Props) {
               STATUS_STYLES[readout.status ?? "good"]
             }`}
           >
-            <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] opacity-60">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] opacity-60">
               {readout.label}
             </p>
             <p className="mt-1 text-lg font-semibold tracking-tight">{readout.value}</p>
