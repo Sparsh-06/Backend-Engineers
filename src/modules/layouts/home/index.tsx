@@ -131,24 +131,24 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="bg-black px-5 py-20 text-[#EEE9E3] sm:px-8 lg:px-12 lg:py-28">
+      <section className="px-5 py-20 text-black sm:px-8 lg:px-12 lg:py-28">
         <div className="mx-auto max-w-6xl">
-          <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8051]">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
               Backend engineering topics, mapped
             </p>
-            <h2 className="max-w-3xl text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
+            <h2 className="mt-5 text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
               We skip the jargon. Let&rsquo;s form better technical instincts together.
             </h2>
           </div>
-          <div className="mt-16 grid border-t border-white/15 md:grid-cols-2">
+          <div className="mt-16 grid border-t border-black/15 md:grid-cols-2">
             {visibleTopicGroups.map((group, index) => (
               <Link
                 key={group.slug}
                 href={`/topics#${group.slug}`}
-                className="group grid min-h-60 grid-cols-[auto_1fr] gap-x-6 border-b border-white/15 py-8 transition hover:bg-white/4 md:px-7 md:odd:pl-0 md:even:border-l md:even:pl-7"
+                className="group grid min-h-60 grid-cols-[1.25rem_1fr] gap-x-5 border-b border-black/15 py-8 md:px-7 md:odd:pl-0 md:even:border-l md:even:pl-7"
               >
-                <span className="text-xs text-[#ff8051]">
+                <span className="text-xs font-semibold text-black/65">
                   0{index + 1}
                 </span>
                 <div className="flex flex-col">
@@ -156,21 +156,21 @@ export default function Home() {
                     <h3 className="text-2xl font-medium tracking-tight">
                       {group.title}
                     </h3>
-                    <span className="text-[#ff8051] transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">
+                    <span className="text-[#ff4d00] transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
                       <Arrow />
                     </span>
                   </div>
-                  <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/60">
+                  <p className="mt-4 max-w-sm text-sm leading-relaxed text-black/70">
                     {group.description}
                   </p>
-                  <span className="mt-auto pt-9 text-xs font-semibold uppercase tracking-wider text-white/75">
+                  <span className="mt-auto pt-9 text-xs font-semibold uppercase tracking-wider text-black/75">
                     {group.topics.length} lesson{group.topics.length === 1 ? "" : "s"} live
                   </span>
                 </div>
               </Link>
             ))}
           </div>
-          <p className="mt-10 max-w-xl text-sm text-white/40">
+          <p className="mt-10 max-w-xl text-sm text-black/65">
             Distributed systems, cloud infrastructure, and production
             engineering are being written next.
           </p>
@@ -233,7 +233,7 @@ export default function Home() {
       <ShelfBanner placement="home" />
 
       {/* Rationale Section: Why Visuals? */}
-      <section className="px-5 py-20 bg-white/20 sm:px-8 lg:px-12 lg:py-28 border-b border-black/5">
+      <section className="px-5 py-20 bg-white/20 sm:px-8 lg:px-12 lg:py-28">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-3xl">
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
@@ -340,7 +340,7 @@ export default function Home() {
       </section>
 
       {/* Why this exists */}
-      <section className="border-t border-black/10 bg-black px-5 py-20 text-[#EEE9E3] sm:px-8 lg:px-12 lg:py-28">
+      <section className="bg-black px-5 py-20 text-[#EEE9E3] sm:px-8 lg:px-12 lg:py-28">
         <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <div>
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8051]">
@@ -368,7 +368,7 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section className="border-t border-b border-black/10 bg-white/20 px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+      <section className="bg-white/20 px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-2xl">
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">

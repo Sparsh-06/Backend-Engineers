@@ -8,6 +8,7 @@ import {
   INSTAGRAM_URL,
 } from "@/modules/components/common/site-footer";
 import TurningArrow from "@/modules/components/common/turning-arrow";
+import CurriculumMenu from "./curriculum-menu";
 import MobileMenu from "./mobile-menu";
 import {
   FIRST_LESSON_HREF,
@@ -17,7 +18,7 @@ import {
   type MenuId,
 } from "./nav-data";
 import NavDropdown from "./nav-dropdown";
-import { focusRing, ItemList, NewBadge, PhaseList } from "./nav-parts";
+import { focusRing, ItemTiles, NewBadge, SoonLabel } from "./nav-parts";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -85,42 +86,15 @@ export default function Navbar() {
             <span>Engineer</span>
           </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main" className="relative hidden items-center gap-1 lg:flex">
             <NavDropdown
               id="menu-curriculum"
               label="Curriculum"
               active={isActivePath(pathname, "/topics")}
               open={openMenu === "curriculum"}
               onOpenChange={setCurriculum}
-              panelClassName="w-[46rem]"
             >
-              <div className="grid grid-cols-[1fr_13rem]">
-                <PhaseList
-                  pathname={pathname}
-                  onNavigate={closeMenus}
-                  className="grid grid-flow-col grid-cols-2 grid-rows-4 gap-x-2 gap-y-1 p-3"
-                />
-                <div className="flex flex-col items-start bg-black/[0.04] p-5">
-                  <p className="text-lg font-semibold leading-snug text-black">New to backend?</p>
-                  <p className="mt-2 text-[15px] leading-6 text-black/75">
-                    Begin at phase 0 and work up. Every lesson is free, no signup.
-                  </p>
-                  <Link
-                    href={FIRST_LESSON_HREF}
-                    onClick={closeMenus}
-                    className={`mt-4 rounded text-base font-semibold text-black underline decoration-[#ff4d00] decoration-2 underline-offset-4 hover:decoration-black ${focusRing}`}
-                  >
-                    Start lesson one
-                  </Link>
-                  <Link
-                    href="/topics"
-                    onClick={closeMenus}
-                    className={`mt-auto rounded text-base font-medium text-black/75 hover:text-black ${focusRing}`}
-                  >
-                    Browse all topics
-                  </Link>
-                </div>
-              </div>
+              <CurriculumMenu pathname={pathname} onNavigate={closeMenus} />
             </NavDropdown>
 
             <NavDropdown
@@ -129,10 +103,14 @@ export default function Navbar() {
               active={practiceItems.some((item) => isActivePath(pathname, item.href))}
               open={openMenu === "practice"}
               onOpenChange={setPractice}
-              panelClassName="w-80"
             >
               <div className="p-3">
-                <ItemList items={practiceItems} pathname={pathname} onNavigate={closeMenus} />
+                <ItemTiles
+                  items={practiceItems}
+                  pathname={pathname}
+                  onNavigate={closeMenus}
+                  className="grid-cols-3"
+                />
               </div>
             </NavDropdown>
 
@@ -142,20 +120,39 @@ export default function Navbar() {
               active={resourceItems.some((item) => isActivePath(pathname, item.href))}
               open={openMenu === "resources"}
               onOpenChange={setResources}
-              panelClassName="w-88"
             >
               <div className="p-3">
-                <ItemList items={resourceItems} pathname={pathname} onNavigate={closeMenus} />
+                <ItemTiles
+                  items={resourceItems.filter((item) => !item.soon)}
+                  pathname={pathname}
+                  onNavigate={closeMenus}
+                  className="grid-cols-4"
+                />
               </div>
-              <a
-                href={INSTAGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 bg-black/[0.04] px-5 py-3.5 text-[15px] font-medium text-black/75 transition-colors hover:text-black focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#ff4d00]"
-              >
-                <InstagramIcon />
-                Follow on Instagram
-              </a>
+              <div className="flex items-center justify-between gap-6 border-t border-black/10 px-5 py-2">
+                {resourceItems
+                  .filter((item) => item.soon)
+                  .map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={closeMenus}
+                      className={`flex h-11 items-center gap-2 rounded text-base font-semibold text-black/80 transition-colors hover:text-black ${focusRing}`}
+                    >
+                      {item.title}
+                      <SoonLabel />
+                    </Link>
+                  ))}
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`ml-auto flex h-11 items-center gap-2 rounded text-base font-semibold text-black/80 transition-colors hover:text-black ${focusRing}`}
+                >
+                  <InstagramIcon />
+                  Instagram
+                </a>
+              </div>
             </NavDropdown>
 
             <Link

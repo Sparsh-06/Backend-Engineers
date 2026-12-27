@@ -9,11 +9,13 @@ type Props = {
   active: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  panelClassName: string;
   children: ReactNode;
 };
 
 /**
+ * The panel is centred on the nearest positioned ancestor (the nav), so every
+ * menu opens in the same place.
+ *
  * Disclosure-style dropdown: opens on mouse hover, click, Enter or Space, and
  * closes on Escape, outside press, or when focus leaves it.
  */
@@ -23,7 +25,6 @@ export default function NavDropdown({
   active,
   open,
   onOpenChange,
-  panelClassName,
   children,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -63,7 +64,6 @@ export default function NavDropdown({
   return (
     <div
       ref={rootRef}
-      className="relative"
       onPointerEnter={(event) => {
         if (event.pointerType !== "mouse") return;
         cancelClose();
@@ -104,11 +104,11 @@ export default function NavDropdown({
       {/* pt-8 bridges the gap so the pointer can travel to the panel. */}
       <div
         id={id}
-        className={`absolute left-0 top-full pt-8 transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none ${panelClassName} ${
-          open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0"
+        className={`absolute left-1/2 top-full w-[54rem] max-w-[calc(100vw-3rem)] -translate-x-1/2 pt-8 transition-[opacity,translate,visibility] duration-300 ease-out motion-reduce:transition-none ${
+          open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-2 opacity-0"
         }`}
       >
-        <div className="overflow-hidden rounded-2xl bg-white shadow-[0_16px_48px_rgb(0_0_0/0.14),0_0_0_1px_rgb(0_0_0/0.06)]">
+        <div className="overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_rgb(0_0_0/0.16)]">
           {children}
         </div>
       </div>

@@ -1,23 +1,14 @@
 import { topicGroups, visibleTopicGroups } from "@/data/topics";
+import type { ArtName } from "./block-art";
 
 export type NavItem = {
   href: string;
   title: string;
   desc: string;
-  icon: NavIconName;
+  art: ArtName;
   /** Listed, but nothing to read there yet. */
   soon?: boolean;
 };
-
-export type NavIconName =
-  | "build"
-  | "interview"
-  | "canvas"
-  | "deepdive"
-  | "architecture"
-  | "concepts"
-  | "cloud"
-  | "notes";
 
 export type MenuId = "curriculum" | "practice" | "resources";
 
@@ -40,9 +31,8 @@ const liveLessonCounts = new Map(
 
 // lessons === 0 means the phase is planned but unpublished. /topics renders no
 // section for those, so the menu must not link to them.
-export const phases = topicGroups.map((group, index) => ({
+export const phases = topicGroups.map((group) => ({
   slug: group.slug,
-  number: index,
   title: shortPhaseTitles[group.slug] ?? group.title,
   lessons: liveLessonCounts.get(group.slug) ?? 0,
 }));
@@ -50,17 +40,17 @@ export const phases = topicGroups.map((group, index) => ({
 export const FIRST_LESSON_HREF = `/topics/${visibleTopicGroups[0].topics[0].slug}`;
 
 export const practiceItems: NavItem[] = [
-  { href: "/build", title: "Build it", desc: "Hands-on backend projects", icon: "build" },
-  { href: "/interview-prep", title: "Interview prep", desc: "Questions leveled by role", icon: "interview" },
-  { href: "/canvas", title: "System design canvas", desc: "Simulate architecture under load", icon: "canvas" },
+  { href: "/build", title: "Build it", desc: "Hands-on backend projects", art: "build" },
+  { href: "/interview-prep", title: "Interview prep", desc: "Questions leveled by role", art: "interview" },
+  { href: "/canvas", title: "System design canvas", desc: "Simulate architecture under load", art: "canvas" },
 ];
 
 export const resourceItems: NavItem[] = [
-  { href: "/deep-dives", title: "Deep dives", desc: "One system, taken all the way down", icon: "deepdive" },
-  { href: "/architecture", title: "Architecture", desc: "How real companies run", icon: "architecture" },
-  { href: "/concepts", title: "Concepts", desc: "Backend terms, defined", icon: "concepts" },
-  { href: "/cloud", title: "Cloud", desc: "AWS, GCP and Azure, mapped", icon: "cloud" },
-  { href: "/blog", title: "Field notes", desc: "Notes from production", icon: "notes", soon: true },
+  { href: "/deep-dives", title: "Deep dives", desc: "One system, taken all the way down", art: "deepdive" },
+  { href: "/architecture", title: "Architecture", desc: "How real companies run", art: "architecture" },
+  { href: "/concepts", title: "Concepts", desc: "Backend terms, defined", art: "concepts" },
+  { href: "/cloud", title: "Cloud", desc: "AWS, GCP and Azure, mapped", art: "cloud" },
+  { href: "/blog", title: "Field notes", desc: "Notes from production", art: "notes", soon: true },
 ];
 
 export function isActivePath(pathname: string, href: string) {
