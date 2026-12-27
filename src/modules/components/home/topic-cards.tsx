@@ -31,7 +31,7 @@ export default function TopicCards() {
                     </p>
                     <div className="grid grow place-items-center">{picture.visual}</div>
                   </div>
-                  <span className="absolute inset-0 m-auto flex h-12 w-fit translate-y-2 items-center gap-2 rounded-lg bg-white px-5 text-base font-semibold text-black opacity-0 transition-[opacity,translate] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
+                  <span className="absolute inset-0 m-auto flex h-12 w-fit translate-y-2 items-center gap-2 rounded-none bg-white px-5 text-base font-semibold text-black opacity-0 transition-[opacity,translate] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
                     See the lessons
                     <TurningArrow />
                   </span>

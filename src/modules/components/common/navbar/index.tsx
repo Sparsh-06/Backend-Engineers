@@ -158,7 +158,7 @@ export default function Navbar() {
             <Link
               href="/shelf"
               aria-current={shelfActive ? "page" : undefined}
-              className={`flex h-10 items-center gap-2 rounded-lg px-2.5 text-lg xl:px-3 font-semibold transition-colors hover:bg-black/5 hover:text-black ${focusRing} ${
+              className={`flex h-10 items-center gap-2 rounded-none px-2.5 text-lg xl:px-3 font-semibold transition-colors hover:bg-black/5 hover:text-black ${focusRing} ${
                 shelfActive ? "text-black" : "text-black/80"
               }`}
             >
@@ -170,7 +170,7 @@ export default function Navbar() {
           <div className="ml-auto flex items-center gap-2 justify-self-end">
             <Link
               href={FIRST_LESSON_HREF}
-              className={`group hidden h-12 items-center gap-2 rounded-lg bg-black px-6 text-base font-semibold text-white sm:flex ${focusRing}`}
+              className={`group hidden h-12 items-center gap-2 rounded-none bg-black px-6 text-base font-semibold text-white sm:flex ${focusRing}`}
             >
               Get started
               <TurningArrow />
@@ -182,7 +182,7 @@ export default function Navbar() {
               aria-expanded={mobileOpen}
               aria-controls="mobile-menu"
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
-              className={`-mr-2.5 grid h-11 w-11 place-items-center rounded-lg transition-colors hover:bg-black/5 lg:hidden ${focusRing}`}
+              className={`-mr-2.5 grid h-11 w-11 place-items-center rounded-none transition-colors hover:bg-black/5 lg:hidden ${focusRing}`}
             >
               <svg
                 viewBox="0 0 20 20"

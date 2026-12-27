@@ -137,7 +137,7 @@ export default function ShelfPage() {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-black/20 px-4 py-2 text-xs font-semibold text-black/70 transition hover:border-black hover:text-black"
+                className="rounded-none border border-black/20 px-4 py-2 text-xs font-semibold text-black/70 transition hover:border-black hover:text-black"
               >
                 Instagram ↗
               </a>
@@ -145,7 +145,7 @@ export default function ShelfPage() {
                 href={REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-black/20 px-4 py-2 text-xs font-semibold text-black/70 transition hover:border-black hover:text-black"
+                className="rounded-none border border-black/20 px-4 py-2 text-xs font-semibold text-black/70 transition hover:border-black hover:text-black"
               >
                 GitHub ↗
               </a>

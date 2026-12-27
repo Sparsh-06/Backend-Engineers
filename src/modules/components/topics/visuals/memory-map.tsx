@@ -16,7 +16,7 @@ export default function MemoryMap({ visual }: { visual: MemoryMapVisual }) {
           role="tab"
           aria-selected={activeIndex === index}
           onClick={() => setActiveIndex(index)}
-          className={`rounded-xl border px-4 py-3 text-left transition ${
+          className={`rounded-none border px-4 py-3 text-left transition ${
             activeIndex === index
               ? "border-black bg-black text-[#EEE9E3]"
               : "border-black/15 bg-white/35 hover:border-black/35"

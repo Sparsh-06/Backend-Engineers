@@ -7,18 +7,12 @@ import CaseStudyMap from "@/modules/components/home/case-study-map";
 import FaqList from "@/modules/components/home/faq-list";
 import HeroMotion from "@/modules/components/home/hero-motion";
 import LearnerStack from "@/modules/components/home/learner-stack";
+import ResourceCards from "@/modules/components/home/resource-cards";
 import ToolCards from "@/modules/components/home/tool-cards";
 import TopicCards from "@/modules/components/home/topic-cards";
-import { ShelfBanner } from "@/modules/components/shelf/shelf-promo";
 import { SocialLinks } from "@/modules/components/common/site-footer";
-import { visibleTopicGroups, topicGroupsFlat } from "@/data/topics";
+import { visibleTopicGroups } from "@/data/topics";
 import { homeCaseStudies } from "@/data/home-case-studies";
-
-const Arrow = () => (
-  <span aria-hidden="true" className="text-lg leading-none">
-    ↗
-  </span>
-);
 
 // Registration marks bounding the hero like an engineering drawing sheet -
 // positioned on the corners of whatever container renders them, centered on
@@ -114,7 +108,7 @@ export default function Home() {
               <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">
                 <Link
                   href="/topics"
-                  className="group inline-flex h-12 items-center gap-2 rounded-lg bg-black px-6 text-base font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  className="group inline-flex h-12 items-center gap-2 rounded-none bg-black px-6 text-base font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 >
                   Start exploring
                   <TurningArrow />
@@ -151,7 +145,7 @@ export default function Home() {
       </section>
 
       {/* Real company architecture case studies */}
-      <section className="px-5 pb-20 pt-8 sm:px-8 lg:px-12 lg:pb-28 lg:pt-10">
+      <section className="px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
@@ -167,11 +161,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* The Shelf - handbook promo */}
-      <ShelfBanner placement="home" />
-
       {/* More than lessons: the tools around the curriculum */}
-      <section className="px-5 pb-16 pt-8 text-black sm:px-8 lg:px-12 lg:pb-20 lg:pt-10">
+      <section className="px-5 py-8 text-black sm:px-8 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
@@ -185,36 +176,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Why this exists */}
-      <section className="bg-black px-5 py-20 text-[#EEE9E3] sm:px-8 lg:px-12 lg:py-28">
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff8051]">
-              Why this exists
-            </span>
-            <h2 className="mt-4 text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
-              Built by one backend engineer, for the backend engineer he used to be.
-            </h2>
-          </div>
-          <div className="flex flex-col gap-5 text-base leading-relaxed text-white/65 sm:text-lg">
-            <p>
-              Most backend resources are either academic papers or shallow
-              tutorials that skip the &ldquo;why.&rdquo; This site starts from
-              the parts nobody explains, like what a server actually is and why
-              HTTP forgets you, and builds up to real system design, visually.
-            </p>
-            <p className="text-white/45">
-              No paywall, on any of it. 52 lessons live across five phases:
-              fundamentals, runtimes, protocols and APIs, data structures in
-              backend context, and data storage. Distributed systems are being
-              written next.
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* FAQ */}
-      <section className="px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+      <section className="px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-4xl">
           <div className="text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
@@ -228,70 +191,18 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Start here - real published lessons */}
-      <section className="px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+      {/* Resources: the Shelf handbook and two parts of it worth opening directly */}
+      <section className="px-5 pb-16 pt-8 text-black sm:px-8 lg:px-12 lg:pb-20 lg:pt-10">
         <div className="mx-auto max-w-6xl">
-          <div className="flex flex-col justify-between gap-6 border-b border-black/15 pb-8 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-                Start here
-              </p>
-              <h2 className="mt-3 text-4xl font-semibold tracking-tighter sm:text-5xl">
-                Three lessons to begin with.
-              </h2>
-            </div>
-            <Link
-              href="/topics"
-              className="group text-sm font-semibold underline decoration-black/25 underline-offset-4 hover:decoration-black"
-            >
-              See every topic{" "}
-              <span className="inline-block transition-transform group-hover:translate-x-1">
-                →
-              </span>
-            </Link>
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
+              Resources
+            </p>
+            <h2 className="mt-5 text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
+              Take it all <em className="font-normal text-[#ff4d00]">with you.</em>
+            </h2>
           </div>
-
-          <div className="grid gap-6 pt-8 md:grid-cols-3">
-            {["what-is-a-server", "nodejs-event-loop", "lru-cache"].map(
-              (slug, index) => {
-                const topic = topicGroupsFlat.find((t) => t.slug === slug);
-                if (!topic) return null;
-                return (
-                  <Link
-                    key={slug}
-                    href={`/topics/${slug}`}
-                    className={`group rounded-4xl p-7 transition hover:-translate-y-1 sm:p-10 flex flex-col justify-between ${
-                      index === 0
-                        ? "bg-[#d9ff63]"
-                        : "border border-black/15 bg-white/35"
-                    }`}
-                  >
-                    <div>
-                      <p
-                        className={`text-xs font-semibold uppercase tracking-wider ${
-                          index === 0 ? "text-black/60" : "text-[#ff4d00]"
-                        }`}
-                      >
-                        {topic.phase} · {topic.groupTitle}
-                      </p>
-                      <h3 className="mt-8 text-2xl font-semibold leading-tight tracking-tight">
-                        {topic.title}
-                      </h3>
-                    </div>
-                    <div>
-                      <p className="mt-8 text-sm leading-relaxed text-black/65">
-                        {topic.description}
-                      </p>
-                      <div className="mt-6 flex items-center justify-between border-t border-black/10 pt-4 text-xs font-semibold">
-                        <span>Read lesson</span>
-                        <Arrow />
-                      </div>
-                    </div>
-                  </Link>
-                );
-              },
-            )}
-          </div>
+          <ResourceCards />
         </div>
       </section>
 

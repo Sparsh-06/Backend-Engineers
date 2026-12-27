@@ -239,7 +239,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
                                 <Link
                                   key={lesson.slug}
                                   href={`/topics/${lesson.slug}`}
-                                  className="rounded-full border border-black/12 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-black/70 transition hover:border-black hover:text-black"
+                                  className="rounded-none border border-black/12 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-black/70 transition hover:border-black hover:text-black"
                                 >
                                   {lesson.title}
                                 </Link>
@@ -274,7 +274,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
                 href={erratumUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full bg-black px-4 py-2 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+                className="rounded-none bg-black px-4 py-2 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
               >
                 Report a mistake ↗
               </a>
@@ -282,7 +282,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
                 href={releasesUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-black/20 px-4 py-2 text-xs font-semibold text-black/70 transition hover:border-black hover:text-black"
+                className="rounded-none border border-black/20 px-4 py-2 text-xs font-semibold text-black/70 transition hover:border-black hover:text-black"
               >
                 All versions ↗
               </a>

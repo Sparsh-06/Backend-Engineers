@@ -79,7 +79,7 @@ export function SocialLinks({ className = "" }: { className?: string }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={label}
-            className="grid h-11 w-11 place-items-center rounded-lg opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#ff4d00] [&_svg]:h-5 [&_svg]:w-5"
+            className="grid h-11 w-11 place-items-center rounded-none opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[#ff4d00] [&_svg]:h-5 [&_svg]:w-5"
           >
             {icon}
           </a>

@@ -31,7 +31,7 @@ export default function CanvasPalette({ onAdd }: Props) {
               }}
               onClick={() => onAdd(def.type)}
               title={def.description}
-              className="flex cursor-grab items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-2 text-left transition hover:border-black/15 hover:bg-black/5 active:cursor-grabbing"
+              className="flex cursor-grab items-center gap-2.5 rounded-none border border-transparent px-2.5 py-2 text-left transition hover:border-black/15 hover:bg-black/5 active:cursor-grabbing"
             >
               <span
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-lg"

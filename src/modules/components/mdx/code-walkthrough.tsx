@@ -105,7 +105,7 @@ export default function CodeWalkthrough({ code, steps, language, title }: Props)
                 aria-selected={i === active}
                 onClick={() => setActive(i)}
                 title={s.title}
-                className={`h-6 min-w-6 rounded-full border px-2 text-[10px] font-semibold transition ${
+                className={`h-6 min-w-6 rounded-none border px-2 text-[10px] font-semibold transition ${
                   i === active
                     ? "border-black bg-black text-[#EEE9E3]"
                     : "border-black/15 bg-white text-black/45 hover:border-black/40"

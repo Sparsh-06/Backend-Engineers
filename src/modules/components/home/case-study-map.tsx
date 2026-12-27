@@ -217,7 +217,7 @@ export default function CaseStudyMap({ studies }: { studies: CaseStudy[] }) {
               </ul>
               <Link
                 href={`/architecture/${study.slug}`}
-                className="group mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-black px-5 text-base font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                className="group mt-5 inline-flex h-11 items-center gap-2 rounded-none bg-black px-5 text-base font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               >
                 Read how {study.company} does it
                 <TurningArrow />

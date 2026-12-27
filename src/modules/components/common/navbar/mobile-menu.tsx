@@ -54,7 +54,7 @@ export default function MobileMenu({ open, pathname, onNavigate }: Props) {
                 aria-expanded={expanded}
                 aria-controls={`mobile-${id}`}
                 onClick={() => setSection(expanded ? null : id)}
-                className={`flex h-14 w-full items-center justify-between rounded-lg text-left text-lg font-semibold text-black ${focusRing}`}
+                className={`flex h-14 w-full items-center justify-between rounded-none text-left text-lg font-semibold text-black ${focusRing}`}
               >
                 {label}
                 <Chevron open={expanded} />
@@ -68,7 +68,7 @@ export default function MobileMenu({ open, pathname, onNavigate }: Props) {
         <Link
           href="/shelf"
           onClick={onNavigate}
-          className={`flex h-14 items-center gap-2 rounded-lg text-lg font-semibold text-black ${focusRing}`}
+          className={`flex h-14 items-center gap-2 rounded-none text-lg font-semibold text-black ${focusRing}`}
         >
           The Shelf
           <NewBadge />
@@ -79,7 +79,7 @@ export default function MobileMenu({ open, pathname, onNavigate }: Props) {
         <Link
           href={FIRST_LESSON_HREF}
           onClick={onNavigate}
-          className={`group flex h-12 items-center justify-center gap-2 rounded-xl bg-black text-base font-semibold text-white transition-colors active:bg-black/80 ${focusRing}`}
+          className={`group flex h-12 items-center justify-center gap-2 rounded-none bg-black text-base font-semibold text-white transition-colors active:bg-black/80 ${focusRing}`}
         >
           Get started
           <TurningArrow />
@@ -88,7 +88,7 @@ export default function MobileMenu({ open, pathname, onNavigate }: Props) {
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className={`mt-2 flex h-11 items-center justify-center gap-2 rounded-xl text-base font-medium text-black/80 transition-colors hover:bg-black/5 hover:text-black ${focusRing}`}
+          className={`mt-2 flex h-11 items-center justify-center gap-2 rounded-none text-base font-medium text-black/80 transition-colors hover:bg-black/5 hover:text-black ${focusRing}`}
         >
           <InstagramIcon />
           Instagram

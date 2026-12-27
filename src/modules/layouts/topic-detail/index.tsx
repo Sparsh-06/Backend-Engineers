@@ -134,7 +134,7 @@ export default function TopicDetail(props: TopicDetailProps) {
                   <Link
                     key={topic.slug}
                     href={`/topics/${topic.slug}`}
-                    className={`rounded-lg px-2.5 py-2 text-[13px] leading-snug transition ${
+                    className={`rounded-none px-2.5 py-2 text-[13px] leading-snug transition ${
                       topic.slug === slug
                         ? "bg-black text-[#EEE9E3]"
                         : "text-black/60 hover:bg-black/5 hover:text-black"
@@ -346,7 +346,7 @@ export default function TopicDetail(props: TopicDetailProps) {
                 </div>
                 <Link
                   href={`/interview-prep#${slug}`}
-                  className="shrink-0 rounded-full bg-black px-5 py-2.5 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+                  className="shrink-0 rounded-none bg-black px-5 py-2.5 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
                 >
                   See the questions →
                 </Link>

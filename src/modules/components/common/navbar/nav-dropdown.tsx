@@ -93,7 +93,7 @@ export default function NavDropdown({
           openedByHover.current = false;
           onOpenChange(keepOpen || !open);
         }}
-        className={`flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-lg font-semibold transition-colors hover:bg-black/5 hover:text-black xl:px-3 ${focusRing} ${
+        className={`flex h-10 items-center gap-1.5 rounded-none px-2.5 text-lg font-semibold transition-colors hover:bg-black/5 hover:text-black xl:px-3 ${focusRing} ${
           open ? "bg-black/5 text-black" : active ? "text-black" : "text-black/80"
         }`}
       >

@@ -7,13 +7,13 @@ type Props = {
 };
 
 const buttonClass =
-  "grid h-8 w-8 place-items-center rounded-full text-black/60 transition hover:bg-black/5 hover:text-black";
+  "grid h-8 w-8 place-items-center rounded-none text-black/60 transition hover:bg-black/5 hover:text-black";
 
 export default function CanvasControls({ onReset }: Props) {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
 
   return (
-    <div className="flex items-center gap-0.5 rounded-full border border-black/10 bg-[#EEE9E3]/90 p-1 shadow-sm backdrop-blur-xl">
+    <div className="flex items-center gap-0.5 rounded-none border border-black/10 bg-[#EEE9E3]/90 p-1 shadow-sm backdrop-blur-xl">
       <button type="button" onClick={() => zoomOut()} className={buttonClass} aria-label="Zoom out">
         <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
           <path d="M3 8h10" />

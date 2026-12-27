@@ -37,7 +37,7 @@ export default async function AnalyticsLoginPage({
         />
         <button
           type="submit"
-          className="mt-4 w-full rounded-full bg-black px-4 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+          className="mt-4 w-full rounded-none bg-black px-4 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
         >
           Enter
         </button>

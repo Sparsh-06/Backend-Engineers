@@ -18,7 +18,7 @@ export default function PresetsGallery({ onSelect }: Props) {
             key={preset.slug}
             type="button"
             onClick={() => onSelect(preset.slug)}
-            className="rounded-xl border border-black/15 bg-white/70 p-3 text-left transition hover:border-black/40 hover:bg-white"
+            className="rounded-none border border-black/15 bg-white/70 p-3 text-left transition hover:border-black/40 hover:bg-white"
           >
             <p className="text-[13px] font-semibold text-black">{preset.title}</p>
             <p className="mt-1 text-[12px] leading-relaxed text-black/55">{preset.tagline}</p>

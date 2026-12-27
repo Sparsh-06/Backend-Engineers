@@ -65,7 +65,7 @@ export default function StackMap({ company, techStack }: Props) {
                   type="button"
                   onClick={() => setActiveName(item.name)}
                   aria-pressed={active?.name === item.name}
-                  className={`rounded-lg border px-2.5 py-2 text-left transition ${
+                  className={`rounded-none border px-2.5 py-2 text-left transition ${
                     active?.name === item.name
                       ? "border-black bg-black text-[#EEE9E3] shadow-md"
                       : "border-black/15 bg-white text-black/75 hover:border-[#ff4d00]/60 hover:bg-white"

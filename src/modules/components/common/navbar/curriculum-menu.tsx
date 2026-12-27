@@ -42,7 +42,7 @@ export default function CurriculumMenu({ pathname, onNavigate }: Props) {
         <Link
           href={FIRST_LESSON_HREF}
           onClick={onNavigate}
-          className={`group mt-4 flex h-12 items-center justify-center gap-2 rounded-lg bg-black px-6 text-base font-semibold text-white ${focusRing}`}
+          className={`group mt-4 flex h-12 items-center justify-center gap-2 rounded-none bg-black px-6 text-base font-semibold text-white ${focusRing}`}
         >
           Start lesson one
           <TurningArrow />

@@ -43,7 +43,7 @@ export default function ShelfActions({
         href={file}
         download={downloadName}
         onClick={() => trackEvent("shelf_download", { slug, action: "download", placement })}
-        className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition ${primary}`}
+        className={`inline-flex items-center gap-2 rounded-none px-5 py-3 text-sm font-semibold transition ${primary}`}
       >
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <path
@@ -64,7 +64,7 @@ export default function ShelfActions({
           target="_blank"
           rel="noopener"
           onClick={() => trackEvent("shelf_download", { slug, action: "open", placement })}
-          className={`inline-flex items-center rounded-full border px-5 py-3 text-sm font-semibold transition ${secondary}`}
+          className={`inline-flex items-center rounded-none border px-5 py-3 text-sm font-semibold transition ${secondary}`}
         >
           Read in browser ↗
         </a>

@@ -14,7 +14,7 @@ type Props = {
 const TIERS: CanvasNodeTier[] = ["small", "medium", "large"];
 
 function pillClass(selected: boolean) {
-  return `rounded-lg border px-2.5 py-1.5 text-[12px] font-semibold transition ${
+  return `rounded-none border px-2.5 py-1.5 text-[12px] font-semibold transition ${
     selected ? "border-black bg-black text-[#EEE9E3]" : "border-black/15 text-black/55 hover:border-black/40"
   }`;
 }
@@ -68,7 +68,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
             <button
               type="button"
               onClick={() => onChange(node.id, { instances: Math.max(1, node.data.instances - 1) })}
-              className="grid h-7 w-7 place-items-center rounded-lg border border-black/15 text-black/60 transition hover:bg-black/5"
+              className="grid h-7 w-7 place-items-center rounded-none border border-black/15 text-black/60 transition hover:bg-black/5"
               aria-label="Decrease instances"
             >
               −
@@ -79,7 +79,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
               onClick={() =>
                 onChange(node.id, { instances: Math.min(def.maxInstances, node.data.instances + 1) })
               }
-              className="grid h-7 w-7 place-items-center rounded-lg border border-black/15 text-black/60 transition hover:bg-black/5"
+              className="grid h-7 w-7 place-items-center rounded-none border border-black/15 text-black/60 transition hover:bg-black/5"
               aria-label="Increase instances"
             >
               +

@@ -1,0 +1,218 @@
+/* Plain styles are the finished pictures, shown for reduced motion. */
+.book {
+  transform: perspective(900px) rotateY(-16deg);
+  transform-origin: bottom left;
+}
+.leaning {
+  transform: rotate(-9deg);
+  transform-origin: bottom left;
+}
+.sheet {
+  transform: rotate(var(--turn)) translateX(var(--slide));
+  transform-origin: 50% 110%;
+}
+.route {
+  stroke-dasharray: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .book {
+    animation: book 7s ease-in-out infinite;
+  }
+  .leaning {
+    animation: leaning 7s infinite;
+  }
+  .sheet {
+    animation: sheet 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .route {
+    animation: route 7s ease-in-out infinite;
+  }
+  .stop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: 7s infinite;
+  }
+  .stop:nth-of-type(1) {
+    animation-name: stop1;
+  }
+  .stop:nth-of-type(2) {
+    animation-name: stop2;
+  }
+  .stop:nth-of-type(3) {
+    animation-name: stop3;
+  }
+  .stop:nth-of-type(4) {
+    animation-name: stop4;
+  }
+  .stop:nth-of-type(5) {
+    animation-name: stop5;
+  }
+  .flag {
+    transform-box: fill-box;
+    transform-origin: bottom left;
+    animation: flag 7s infinite;
+  }
+}
+
+/* The handbook slides forward off the shelf and turns to face you. */
+@keyframes book {
+  0%,
+  18%,
+  92%,
+  100% {
+    transform: perspective(900px) rotateY(-16deg);
+  }
+  36%,
+  74% {
+    transform: perspective(900px) translateY(-10px) rotateY(0deg) scale(1.05);
+  }
+}
+/* The book beside it stands up straight, then falls back against its neighbour. */
+@keyframes leaning {
+  0%,
+  18% {
+    transform: rotate(-9deg);
+    animation-timing-function: ease-in-out;
+  }
+  32%,
+  78% {
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  86% {
+    transform: rotate(-9deg);
+    animation-timing-function: ease-out;
+  }
+  90% {
+    transform: rotate(-6.5deg);
+    animation-timing-function: ease-in;
+  }
+  94%,
+  100% {
+    transform: rotate(-9deg);
+  }
+}
+@keyframes sheet {
+  0%,
+  8%,
+  94%,
+  100% {
+    transform: none;
+  }
+  32%,
+  74% {
+    transform: rotate(var(--turn)) translateX(var(--slide));
+  }
+}
+@keyframes route {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  52%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes flag {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  57%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes stop1 {
+  0%,
+  1% {
+    opacity: 0;
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  7%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes stop2 {
+  0%,
+  13% {
+    opacity: 0;
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  19%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes stop3 {
+  0%,
+  26% {
+    opacity: 0;
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  32%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes stop4 {
+  0%,
+  39% {
+    opacity: 0;
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  45%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes stop5 {
+  0%,
+  51% {
+    opacity: 0;
+    transform: scale(0);
+    animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  57%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}

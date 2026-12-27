@@ -98,13 +98,13 @@ export default function CanvasPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/build"
-              className="rounded-full bg-black px-5 py-2.5 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+              className="rounded-none bg-black px-5 py-2.5 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
             >
               Explore Build it projects →
             </Link>
             <Link
               href="/topics"
-              className="rounded-full border border-black/15 px-5 py-2.5 text-xs font-semibold text-black/60 transition hover:border-black/40 hover:text-black"
+              className="rounded-none border border-black/15 px-5 py-2.5 text-xs font-semibold text-black/60 transition hover:border-black/40 hover:text-black"
             >
               Browse topics →
             </Link>

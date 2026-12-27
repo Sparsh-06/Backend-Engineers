@@ -66,7 +66,7 @@ export default function TopicsHub() {
               <a
                 key={group.slug}
                 href={`#${group.slug}`}
-                className="rounded-full border border-black/10 bg-white/50 px-4 py-2 transition hover:border-[#ff4d00]/40 hover:bg-white hover:text-black"
+                className="rounded-none border border-black/10 bg-white/50 px-4 py-2 transition hover:border-[#ff4d00]/40 hover:bg-white hover:text-black"
               >
                 {shortGroupLabels[group.slug] ?? group.title}
               </a>

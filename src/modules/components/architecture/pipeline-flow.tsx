@@ -22,7 +22,7 @@ export default function PipelineFlow({ title, stages }: Props) {
               role="tab"
               aria-selected={activeIndex === index}
               onClick={() => setActiveIndex(index)}
-              className={`flex min-w-[92px] flex-1 flex-col items-center gap-1 rounded-xl border px-3 py-3 text-center transition ${
+              className={`flex min-w-[92px] flex-1 flex-col items-center gap-1 rounded-none border px-3 py-3 text-center transition ${
                 activeIndex === index
                   ? "border-black bg-black text-[#EEE9E3] shadow-md"
                   : "border-black/15 bg-white text-black/70 hover:border-[#ff4d00]/60"
