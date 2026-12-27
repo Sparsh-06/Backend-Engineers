@@ -3,6 +3,7 @@ import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
 import FooterWordmark from "@/modules/components/common/footer-wordmark";
 import TurningArrow from "@/modules/components/common/turning-arrow";
+import HeroPortrait from "@/modules/components/home/hero-portrait";
 import { ShelfBanner } from "@/modules/components/shelf/shelf-promo";
 import { SocialLinks } from "@/modules/components/common/site-footer";
 import { visibleTopicGroups, topicGroupsFlat } from "@/data/topics";
@@ -81,61 +82,78 @@ export default function Home() {
       />
       <Navbar />
       <section className="relative overflow-hidden px-5 pb-16 pt-32 sm:px-8 lg:px-12 lg:pb-20 lg:pt-36">
-        <div className="relative mx-auto w-full max-w-5xl px-6 py-8 sm:px-10 sm:py-10">
+        <div className="relative mx-auto w-full max-w-6xl px-5 py-10 sm:px-10 lg:py-12">
           <CornerMark className="left-0 top-0 -translate-x-1/2 -translate-y-1/2" />
           <CornerMark className="right-0 top-0 translate-x-1/2 -translate-y-1/2" />
           <CornerMark className="bottom-0 left-0 -translate-x-1/2 translate-y-1/2" />
           <CornerMark className="bottom-0 right-0 translate-x-1/2 translate-y-1/2" />
 
-          <div className="flex items-center justify-center">
-            <span className="text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-black/55">
-              Backend engineering — explained visually
-            </span>
-          </div>
+          <div className="grid items-center gap-16 lg:grid-cols-[1.15fr_1fr] lg:gap-12 xl:gap-20">
+            <div>
+              <p className="text-sm font-semibold text-black/65">
+                Backend engineering, explained visually
+              </p>
 
-          <h1 className="mx-auto mt-12 max-w-4xl text-balance text-center font-medium text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.95] tracking-[-.03em] text-black">
-            Make the invisible{" "}
-            <em className="font-normal text-[#ff4d00]">
-              click.
-            </em>
-          </h1>
+              <h1 className="mt-5 text-balance text-[clamp(3rem,6.4vw,5.25rem)] font-medium leading-[0.98] tracking-[-.03em] text-black">
+                Make the invisible{" "}
+                <em className="font-normal text-[#ff4d00]">click.</em>
+              </h1>
 
-          <p className="mx-auto mt-8 max-w-2xl text-pretty text-center text-lg leading-relaxed text-black/60">
-            A backend engineer&rsquo;s library for learning backend engineering
-            and system design - from what a server actually is, to the
-            first request, to the last deployed container.
-          </p>
+              <p className="mt-7 max-w-xl text-pretty text-lg leading-relaxed text-black/70">
+                A backend engineer&rsquo;s library for learning backend
+                engineering and system design - from what a server actually is,
+                to the first request, to the last deployed container.
+              </p>
 
-          <div className="mt-11 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-8">
-            <Link
-              href="/topics"
-              className="rounded-full bg-black px-7 py-3.5 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
-            >
-              Start exploring <span className="ml-2">→</span>
-            </Link>
-            <Link
-              href="/architecture"
-              className="text-sm font-semibold text-black/70 underline decoration-black/25 underline-offset-[6px] transition hover:text-black hover:decoration-black"
-            >
-              See the maps
-            </Link>
-          </div>
-
-          <div className="mx-auto mt-16 grid max-w-3xl grid-cols-1 gap-y-8 border-t border-black/10 pt-10 sm:grid-cols-3 sm:gap-y-0">
-            {[
-              ["Visual", "mental models"],
-              ["No jargon", "by default"],
-              ["Always", "free"],
-            ].map(([stat, label]) => (
-              <div key={stat} className="text-center">
-                <div className="text-xl font-medium tracking-tight">
-                  {stat}
-                </div>
-                <div className="mt-1.5 text-[11px] uppercase tracking-[0.16em] text-black/50">
-                  {label}
-                </div>
+              <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-5">
+                <Link
+                  href="/topics"
+                  className="group inline-flex h-14 items-center gap-2 rounded-lg bg-black px-7 text-lg font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                >
+                  Start exploring
+                  <TurningArrow />
+                </Link>
+                <Link
+                  href="/architecture"
+                  className="text-lg font-semibold text-black/80 underline decoration-black/25 underline-offset-[6px] transition-colors hover:text-black hover:decoration-black"
+                >
+                  See the maps
+                </Link>
               </div>
-            ))}
+
+              <div className="mt-12">
+                <p className="text-base font-medium text-black/70">
+                  See how {architectureProfiles.length} real systems work
+                </p>
+                <ul className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-4">
+                  {architectureProfiles.map((profile) => (
+                    <li key={profile.slug}>
+                      <Link
+                        href={`/architecture/${profile.slug}`}
+                        className="block opacity-60 transition-opacity hover:opacity-100"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={profile.logo}
+                          alt={`${profile.company} architecture`}
+                          className="h-6 w-auto max-w-20 object-contain brightness-0"
+                        />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Photo: Arun Prakash, Unsplash License (unsplash.com/photos/qWxf9-fRsfo) */}
+            <HeroPortrait
+              photo={{
+                src: "/hero/student.webp",
+                width: 879,
+                height: 1200,
+                alt: "Smiling man in glasses holding a book",
+              }}
+            />
           </div>
         </div>
       </section>
