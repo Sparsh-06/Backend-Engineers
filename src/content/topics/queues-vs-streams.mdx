@@ -1,0 +1,68 @@
+---
+title: "Message queues versus event streams"
+description: "One hands out jobs, the other keeps a history. How to tell which one you need, without starting from the brand names."
+keywords: ["message queue vs event stream", "kafka vs rabbitmq", "when to use kafka", "SQS vs kafka", "consumer groups explained", "kafka partitions ordering", "consumer lag", "event streaming explained"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## A to-do list and a diary
+
+A to-do list on the fridge has jobs on it. You take one, do it, and cross it off. If two people share the list, each job still gets done once, and nobody cares about last week's list.
+
+A diary is different. You write down what happened, in order, and you don't erase it. Your sister can read it from the start, your friend can read only the last page, and neither of them changes it.
+
+A **message queue** is the to-do list. An **event stream** is the diary. RabbitMQ and Amazon SQS are queues. Kafka and Amazon Kinesis are streams. People compare them as if one were a newer version of the other, but they answer different questions.
+
+## A queue hands out work
+
+Someone signs up, and you want to send a welcome email and resize their photo. You don't want them to wait for that, so you put a job in the queue and answer right away. A worker picks it up a moment later.
+
+Each job goes to one worker. When the worker says it's done, the job is deleted. If the worker crashes halfway, the job comes back and somebody else takes it. When too many jobs pile up, you start more workers.
+
+```js
+await queue.send({ type: "welcome-email", userId: 42 });
+```
+
+You're giving an order: *do this*. One worker will, and then it's gone.
+
+## A stream keeps a record
+
+Now think about an order being paid. The warehouse wants to know. So does the email service, and the sales dashboard, and next month there'll be a fraud team that wants to know too.
+
+With a stream you write down one fact, `OrderPaid`, and everyone who cares reads it. Each reader keeps its own bookmark, called an **offset**. Reading doesn't remove anything, so a slow reader doesn't bother a fast one. Events stay for as long as you decide, often days or weeks.
+
+That last part is what makes streams special. If the dashboard had a bug on Tuesday, you fix it, move its bookmark back to Tuesday, and let it read again. If the fraud team shows up in March, they can start with everything the stream still holds. A queue can't do that, because the old messages are gone.
+
+## Order, and the thing people trip over
+
+You'd think a stream keeps everything in perfect order. It does, but only inside one **partition**. A busy stream is split into several partitions so that many readers can share the load, and there's no order between them.
+
+You choose what stays together by giving each event a key. Use the order's ID, and all events about that order land in the same partition, in the right order. `OrderPaid` never arrives before `OrderCreated` for the same order. For two different orders, you usually don't care.
+
+Partitions also set a limit. Inside one group of readers, each partition is read by one of them at a time. With six partitions, the seventh reader has nothing to do.
+
+<Simulator
+  title="600 events per second, 6 partitions"
+  description="Calculated. Each reader can handle 80 events per second, and events are spread evenly over the partitions."
+  label="Readers in the group"
+  steps={[
+    { value: "2", readouts: [ { label: "Can handle", value: "160/s", status: "bad" }, { label: "Falling behind", value: "440/s", status: "bad" } ], note: "Nothing is lost, but the bookmark drifts further from the end. After ten minutes you're 264,000 events behind." },
+    { value: "6", readouts: [ { label: "Can handle", value: "480/s", status: "warn" }, { label: "Falling behind", value: "120/s", status: "bad" } ], note: "One reader per partition, and still not enough." },
+    { value: "8", readouts: [ { label: "Can handle", value: "480/s", status: "warn" }, { label: "Falling behind", value: "120/s", status: "bad" } ], note: "Two more readers, and nothing changed. There are only six partitions, so two of them sit idle. You need more partitions, or faster readers." },
+  ]}
+/>
+
+The distance between the bookmark and the end is called **lag**. If you watch one number on a stream, watch that one.
+
+## So which one?
+
+Say your need out loud. If it sounds like "do this for me," you want a queue. If it sounds like "this happened," and more than one part of your system might care, you want a stream.
+
+Then think about the bill in effort. A managed queue takes ten minutes to set up and very little care. Running Kafka yourself is a job. If you have one team and some background work, start with a queue. You can even start with a table in the database you already have, and [our job queue project](/build/job-queue) shows how.
+
+<Callout>
+The line between them is blurring. RabbitMQ has a stream type, Redis has Streams, and Kafka has been adding queue-style sharing. The question stays the same even when the products overlap: does a message disappear when it's done, or does it stay on the record?
+</Callout>
+
+Whichever you choose, plan for the same message to arrive twice. That's not a bug, and [delivery semantics](/topics/delivery-semantics) explains why.

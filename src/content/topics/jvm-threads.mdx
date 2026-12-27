@@ -1,0 +1,102 @@
+---
+title: "Threading models in Java and Kotlin"
+description: "Why Java used thread pools for so long, what virtual threads changed in Java 21, and how Kotlin's coroutines compare."
+keywords: ["java virtual threads explained", "project loom", "platform threads vs virtual threads", "java 21 concurrency", "thread pool sizing java", "kotlin coroutines vs virtual threads", "thread pinning", "spring boot virtual threads"]
+phase: "Phase 1"
+group: "language-runtimes"
+---
+
+## One waiter per table
+
+Imagine a restaurant where each table gets its own waiter. The waiter takes your order, walks to the kitchen, and then stands there until your food is ready. Service is simple and easy to follow, but most of the staff is standing around. Hire more waiters and you run out of floor space long before you run out of customers.
+
+That's how Java servers worked for decades. Every request got its own thread, and the thread waited along with it.
+
+## Why threads were expensive
+
+A classic Java thread, now called a **platform thread**, is a real operating system thread. Each one reserves around 1 MB for its stack by default, and the operating system has to juggle them all. A few thousand is about where it stops being comfortable.
+
+So nobody created a thread per request directly. You kept a **pool** of, say, 200 and reused them. That puts a hard ceiling on your server, and you can work it out:
+
+<Simulator
+  title="A pool of 200 threads"
+  description="Calculated: 200 threads ÷ the time each request holds one. Assumes the CPU isn't the limit."
+  label="Time each request spends, mostly waiting"
+  steps={[
+    { value: "20 ms", readouts: [ { label: "Most it can serve", value: "10,000/s", status: "good" }, { label: "Threads doing nothing", value: "Most", status: "good" } ], note: "Fast answers give the thread back quickly, so 200 goes a long way." },
+    { value: "100 ms", readouts: [ { label: "Most it can serve", value: "2,000/s", status: "good" }, { label: "Threads doing nothing", value: "Most", status: "warn" } ], note: "A typical request with a couple of database calls. Still fine for most apps." },
+    { value: "1 s", readouts: [ { label: "Most it can serve", value: "200/s", status: "warn" }, { label: "Threads doing nothing", value: "Nearly all", status: "bad" } ], note: "One slow outside service, and the ceiling drops by ten times. The CPU is almost idle, but there's no waiter left to greet anyone." },
+    { value: "5 s", readouts: [ { label: "Most it can serve", value: "40/s", status: "bad" }, { label: "Threads doing nothing", value: "Nearly all", status: "bad" } ], note: "This is how a slow payment provider takes down a shop. Even pages that never touch payments can't get a thread." },
+  ]}
+/>
+
+For years the way around this was reactive code: chains of callbacks that never hold a thread while waiting. It works, but it's hard to read, and an error's stack trace tells you almost nothing.
+
+## Virtual threads
+
+Java 21 brought a better answer. A **virtual thread** looks and behaves like a normal thread, but it's managed by Java, not by the operating system. When it has to wait, Java lifts it off the real thread, keeps its small stack on the heap, and lets another virtual thread use the seat.
+
+Now the waiter walks away from the kitchen and serves someone else until the bell rings.
+
+```java
+import java.time.Duration;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
+
+public class Main {
+    public static void main(String[] args) {
+        long start = System.nanoTime();
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            IntStream.range(0, 10_000).forEach(i ->
+                executor.submit(() -> {
+                    Thread.sleep(Duration.ofMillis(100)); // pretend to wait
+                    return i;
+                }));
+        } // waits here until every task is done
+
+        System.out.println("10,000 tasks took " + (System.nanoTime() - start) / 1_000_000 + " ms");
+    }
+}
+```
+
+Ten thousand tasks that each wait 100 ms finish together in a fraction of a second. And the code inside is plain, boring, top to bottom Java, which is the best part. In Spring Boot 3.2 and later you can turn it on with one line, `spring.threads.virtual.enabled=true`.
+
+## What they don't do
+
+They don't make calculation faster. A virtual thread doing math holds its seat like any other, and you still only have as many cores as you have. They help when requests spend their time waiting.
+
+They also don't make your database bigger. With a pool of 200 threads, you could never send more than 200 queries at once, and that ceiling was quietly protecting things. Take it away and ten thousand requests can all reach for a connection at the same moment. If something needs a limit, give it one on purpose:
+
+```java
+private final Semaphore reports = new Semaphore(10);
+
+Report build(String id) throws InterruptedException {
+    reports.acquire();
+    try {
+        return client.fetchReport(id); // never more than 10 at once
+    } finally {
+        reports.release();
+    }
+}
+```
+
+<Callout>
+Don't pool virtual threads. They're cheap enough to make a new one for each task and throw it away. And if you're on Java 21, watch for slow I/O inside a `synchronized` block - it keeps the virtual thread stuck to its real thread. Use a `ReentrantLock` there. Java 24 removed that problem.
+</Callout>
+
+## And Kotlin?
+
+Kotlin reached the same place earlier by another road. Its **coroutines** are also light tasks that step aside while waiting, but the compiler does it, so functions that can wait must be marked with `suspend`.
+
+```kotlin
+suspend fun loadPage(id: String): Page = coroutineScope {
+    val user = async { loadUser(id) }
+    val orders = async { loadOrders(id) }
+    Page(user.await(), orders.await())
+}
+```
+
+What you get in return is structure. Both loads live inside `coroutineScope`. If one fails, the other is cancelled, and nothing keeps running after the function returns. With virtual threads you can call any old blocking library and it just works. With coroutines you need libraries that know how to suspend, or you have to move the blocking call to `Dispatchers.IO`.
+
+If you write Java, start with virtual threads. If you write Kotlin, coroutines are already the normal way, and both can live in the same app.

@@ -1,0 +1,570 @@
+---
+title: "Build a payment API"
+description: "A small shop, and a bank that sometimes loses its answers. You'll see how a double charge happens, and then make retries safe, even when a server dies halfway."
+keywords: ["idempotency key example", "prevent double charge", "payment api design", "idempotent post request", "build a payment api", "retry payment safely", "idempotency node js", "duplicate request handling", "payment timeout handling", "crash recovery payments"]
+difficulty: "Advanced"
+---
+
+## How it works
+
+You press "Pay," and the page hangs. Did it work? You press again. On a good website you pay once. On a bad one, you pay twice and write an angry email.
+
+The strange thing is that nobody did anything wrong. You couldn't know, your phone couldn't know, and the server saw two perfectly normal requests. This project is about that moment. You'll build a small shop with a bank that sometimes loses its answers, charge someone twice, and then make it impossible.
+
+<Flow items={["Phone", "Shop server", "Bank"]} note="The answer can get lost on either road. Both sides have to cope with silence." />
+
+<Step n={1} title="Build an unreliable bank" goal="A bank that takes the money and sometimes doesn't tell you">
+
+Real banks and payment providers are slow at times, and connections break at the worst moment. Ours does it on command.
+
+```bash title="Terminal 1"
+mkdir payments && cd payments
+```
+
+```js title="bank.mjs"
+import { createServer } from "node:http";
+
+const charges = [];
+let loseNextAnswer = false;
+
+createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+
+  if (req.url === "/lose-next-answer") {
+    loseNextAnswer = true;
+    return res.end("The next answer will get lost\n");
+  }
+  if (req.url === "/statement") {
+    for (const charge of charges) res.write(`${charge.customer} paid ${charge.amount}\n`);
+    return res.end(`Total: ${charges.length} charges\n`);
+  }
+
+  // Everything else is a charge
+  await new Promise((resolve) => setTimeout(resolve, 200)); // banks take their time
+  const { customer, amount } = JSON.parse(body);
+  charges.push({ customer, amount }); // the money has moved
+
+  if (loseNextAnswer) {
+    loseNextAnswer = false;
+    return res.destroy(); // and nobody hears about it
+  }
+  res.end(JSON.stringify({ chargeId: `ch_${charges.length}` }));
+}).listen(4000, () => console.log("Bank on port 4000"));
+```
+
+```bash title="Terminal 1" start
+node bank.mjs
+```
+
+```bash title="Terminal 2"
+curl -s localhost:4000/charge -d '{"customer":"Asha","amount":500}'; echo
+curl -s localhost:4000/statement
+```
+
+<Expect>
+
+```text
+{"chargeId":"ch_1"}
+Asha paid 500
+Total: 1 charges
+```
+
+</Expect>
+
+Leave the bank running. Whenever you want an empty statement, restart it.
+
+</Step>
+
+<Step n={2} title="Charge somebody twice" goal="See the bug with your own eyes">
+
+Now the shop, written the way most of us would write it first:
+
+```js title="shop.mjs"
+import { createServer } from "node:http";
+import { charge } from "./charge.mjs";
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data) + "\n");
+}
+
+createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+
+  try {
+    const { chargeId } = await charge(JSON.parse(body));
+    send(res, 200, { paid: true, chargeId });
+  } catch {
+    send(res, 502, { error: "The bank did not answer. Please try again." });
+  }
+}).listen(3000, () => console.log("Shop on http://localhost:3000"));
+```
+
+```js title="charge.mjs"
+export async function charge({ customer, amount }) {
+  const response = await fetch("http://localhost:4000/charge", {
+    method: "POST",
+    body: JSON.stringify({ customer, amount }),
+    signal: AbortSignal.timeout(5000),
+  });
+  return response.json();
+}
+```
+
+Restart the bank, start the shop in a second terminal, and use a third one to pay. The first answer gets lost, so we do what the message says and try again:
+
+```bash title="Terminal 1" start
+node bank.mjs
+```
+
+```bash title="Terminal 2" start2
+node shop.mjs
+```
+
+```bash title="Terminal 3"
+curl -s localhost:4000/lose-next-answer
+curl -s localhost:3000/pay -d '{"customer":"Asha","amount":500}'
+curl -s localhost:3000/pay -d '{"customer":"Asha","amount":500}'
+curl -s localhost:4000/statement
+```
+
+<Expect>
+
+```text
+The next answer will get lost
+{"error":"The bank did not answer. Please try again."}
+{"paid":true,"chargeId":"ch_2"}
+Asha paid 500
+Asha paid 500
+Total: 2 charges
+```
+
+</Expect>
+
+She bought one thing and paid 1,000. Our own error message told her to.
+
+Could the shop just refuse a second payment with the same name and amount? No, because maybe she really wants two. Only the phone knows whether this is a new payment or the same one again. So the phone has to tell us.
+
+</Step>
+
+<Step n={3} title="Give every payment a name" goal="The same payment, sent twice, counts once">
+
+The phone makes up a random ID when Asha presses the button, and sends the same one with every retry. It's called an **idempotency key**. The shop writes it down together with the result. If it sees the key again, it doesn't pay. It repeats the old answer.
+
+```js title="payments.mjs"
+import { DatabaseSync } from "node:sqlite";
+
+const db = new DatabaseSync("payments.db");
+db.exec(`
+  CREATE TABLE IF NOT EXISTS payments (
+    key       TEXT PRIMARY KEY,
+    request   TEXT NOT NULL,
+    status    TEXT NOT NULL,
+    charge_id TEXT
+  )
+`);
+
+const insert = db.prepare(
+  "INSERT INTO payments (key, request, status) VALUES (?, ?, 'pending') ON CONFLICT DO NOTHING",
+);
+const select = db.prepare("SELECT * FROM payments WHERE key = ?");
+const update = db.prepare("UPDATE payments SET status = 'paid', charge_id = ? WHERE key = ?");
+
+/** True if this key is new and now belongs to us. False if somebody was here before. */
+export const claim = (key, request) => insert.run(key, request).changes === 1;
+
+export const find = (key) => select.get(key);
+
+export const markPaid = (key, chargeId) => update.run(chargeId, key);
+```
+
+```js title="shop.mjs"
+import { createServer } from "node:http";
+import { charge } from "./charge.mjs";
+import { claim, find, markPaid } from "./payments.mjs";
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data) + "\n");
+}
+
+async function pay(req, res, body) {
+  const key = req.headers["idempotency-key"];
+  if (!key) return send(res, 400, { error: "Send an Idempotency-Key header" });
+
+  if (!claim(key, body)) {
+    const payment = find(key);
+    if (payment.request !== body) {
+      return send(res, 422, { error: "This key was used for a different payment" });
+    }
+    if (payment.status === "paid") {
+      return send(res, 200, { paid: true, chargeId: payment.charge_id });
+    }
+    return send(res, 409, { error: "This payment is still being worked on" });
+  }
+
+  const { chargeId } = await charge(JSON.parse(body));
+  markPaid(key, chargeId);
+  send(res, 200, { paid: true, chargeId });
+}
+
+createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  pay(req, res, body).catch(() => {
+    send(res, 502, { error: "The bank did not answer. Please try again." });
+  });
+}).listen(3000, () => console.log("Shop on http://localhost:3000"));
+```
+
+Watch the order. We write the key down *before* we call the bank. If we did it afterwards, two requests at the same moment would both find nothing, and both would pay.
+
+And we check that the request is the same. If somebody's app has a bug and uses one key for everything, we want to hear about it, and not quietly answer with an old receipt.
+
+```bash title="Terminal 1" start
+node bank.mjs
+```
+
+```bash title="Terminal 2" start2
+node --no-warnings shop.mjs
+```
+
+```bash title="Terminal 3"
+curl -s localhost:3000/pay -H "Idempotency-Key: asha-1" -d '{"customer":"Asha","amount":500}'
+curl -s localhost:3000/pay -H "Idempotency-Key: asha-1" -d '{"customer":"Asha","amount":500}'
+curl -s localhost:3000/pay -H "Idempotency-Key: asha-1" -d '{"customer":"Asha","amount":9000}'
+curl -s localhost:4000/statement
+```
+
+<Expect>
+
+```text
+{"paid":true,"chargeId":"ch_1"}
+{"paid":true,"chargeId":"ch_1"}
+{"error":"This key was used for a different payment"}
+Asha paid 500
+Total: 1 charges
+```
+
+</Expect>
+
+</Step>
+
+<Step n={4} title="Press the button very fast" goal="Twenty requests in the same moment, one charge">
+
+Let's be mean and send twenty at once:
+
+```js title="impatient.mjs"
+const key = process.argv[2];
+
+const presses = Array.from({ length: 20 }, () =>
+  fetch("http://localhost:3000/pay", {
+    method: "POST",
+    headers: { "Idempotency-Key": key },
+    body: JSON.stringify({ customer: "Ravi", amount: 700 }),
+  }),
+);
+
+const statuses = (await Promise.all(presses)).map((response) => response.status);
+console.log("Paid:", statuses.filter((status) => status === 200).length);
+console.log("Told to wait:", statuses.filter((status) => status === 409).length);
+```
+
+```bash title="Terminal 3"
+node impatient.mjs ravi-1
+curl -s localhost:4000/statement
+```
+
+<Expect>
+
+```text
+Paid: 1
+Told to wait: 19
+Asha paid 500
+Ravi paid 700
+Total: 2 charges
+```
+
+</Expect>
+
+The database lets only one of them write the key. The other nineteen see that somebody is on it.
+
+</Step>
+
+<Step n={5} title="The last hole" goal="Even when the bank goes silent, nobody pays twice">
+
+Try the first bug again, now with a key:
+
+```bash title="Terminal 3"
+curl -s localhost:4000/lose-next-answer
+curl -s localhost:3000/pay -H "Idempotency-Key: meera-1" -d '{"customer":"Meera","amount":300}'
+curl -s localhost:3000/pay -H "Idempotency-Key: meera-1" -d '{"customer":"Meera","amount":300}'
+```
+
+<Expect>
+
+```text
+The next answer will get lost
+{"error":"The bank did not answer. Please try again."}
+{"error":"This payment is still being worked on"}
+```
+
+</Expect>
+
+She isn't charged twice any more. But she's stuck. The payment says `pending`, and nobody is working on it. The shop is now in the same spot Asha's phone was in: it asked, and heard nothing.
+
+So it does the same thing. It gives the *bank* a key, and asks again with the same one. All serious payment providers accept a key like this. Ours has to learn it:
+
+```js title="bank.mjs"
+import { createServer } from "node:http";
+
+const charges = [];
+const byKey = new Map(); // key -> the answer we gave
+let loseNextAnswer = false;
+
+createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+
+  if (req.url === "/lose-next-answer") {
+    loseNextAnswer = true;
+    return res.end("The next answer will get lost\n");
+  }
+  if (req.url === "/statement") {
+    for (const charge of charges) res.write(`${charge.customer} paid ${charge.amount}\n`);
+    return res.end(`Total: ${charges.length} charges\n`);
+  }
+
+  // Everything else is a charge
+  await new Promise((resolve) => setTimeout(resolve, 200)); // banks take their time
+  const key = req.headers["idempotency-key"];
+  if (!byKey.has(key)) {
+    const { customer, amount } = JSON.parse(body);
+    charges.push({ customer, amount }); // the money has moved
+    byKey.set(key, { chargeId: `ch_${charges.length}` });
+  }
+
+  if (loseNextAnswer) {
+    loseNextAnswer = false;
+    return res.destroy(); // and nobody hears about it
+  }
+  res.end(JSON.stringify(byKey.get(key)));
+}).listen(4000, () => console.log("Bank on port 4000"));
+```
+
+```js title="charge.mjs"
+export async function charge({ customer, amount }, key) {
+  const response = await fetch("http://localhost:4000/charge", {
+    method: "POST",
+    headers: { "Idempotency-Key": key },
+    body: JSON.stringify({ customer, amount }),
+    signal: AbortSignal.timeout(5000),
+  });
+  return response.json();
+}
+```
+
+Now the shop may safely ask again. A payment that's `pending` isn't refused any more. We finish it:
+
+```js title="shop.mjs"
+import { createServer } from "node:http";
+import { charge } from "./charge.mjs";
+import { claim, find, markPaid } from "./payments.mjs";
+
+const working = new Map(); // key -> the payment that's running right now
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data) + "\n");
+}
+
+async function finish(key, request) {
+  const { chargeId } = await charge(JSON.parse(request), key);
+  markPaid(key, chargeId);
+  return chargeId;
+}
+
+/** If this payment is already running, wait for that one instead of starting another. */
+function finishOnce(key, request) {
+  if (!working.has(key)) {
+    working.set(key, finish(key, request).finally(() => working.delete(key)));
+  }
+  return working.get(key);
+}
+
+async function pay(req, res, body) {
+  const key = req.headers["idempotency-key"];
+  if (!key) return send(res, 400, { error: "Send an Idempotency-Key header" });
+
+  claim(key, body);
+  const payment = find(key);
+  if (payment.request !== body) {
+    return send(res, 422, { error: "This key was used for a different payment" });
+  }
+
+  const chargeId = payment.charge_id ?? (await finishOnce(key, body));
+  send(res, 200, { paid: true, chargeId });
+}
+
+createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  pay(req, res, body).catch(() => {
+    send(res, 502, { error: "The bank did not answer. Please try again." });
+  });
+}).listen(3000, () => console.log("Shop on http://localhost:3000"));
+```
+
+It got shorter, and it does more. There's one path now: write the payment down, and if it isn't finished, finish it. Start both again with an empty database, and run everything we have against it:
+
+```bash title="Terminal 3"
+rm -f payments.db
+```
+
+```bash title="Terminal 1" start
+node bank.mjs
+```
+
+```bash title="Terminal 2" start2
+node --no-warnings shop.mjs
+```
+
+```bash title="Terminal 3"
+curl -s localhost:4000/lose-next-answer
+curl -s localhost:3000/pay -H "Idempotency-Key: meera-2" -d '{"customer":"Meera","amount":300}'
+curl -s localhost:3000/pay -H "Idempotency-Key: meera-2" -d '{"customer":"Meera","amount":300}'
+node impatient.mjs ravi-2
+curl -s localhost:4000/statement
+```
+
+<Expect>
+
+```text
+The next answer will get lost
+{"error":"The bank did not answer. Please try again."}
+{"paid":true,"chargeId":"ch_1"}
+Paid: 20
+Told to wait: 0
+Meera paid 300
+Ravi paid 700
+Total: 2 charges
+```
+
+</Expect>
+
+Meera tried again and got her receipt. All twenty of Ravi's taps got the same good answer. And the bank moved the money exactly twice, once for each of them.
+
+</Step>
+
+<Step n={6} title="Clean up after a crash" goal="Payments get finished even if nobody asks again">
+
+One case is left. The shop crashes in the middle, and Meera closes the app and never comes back. The payment is still `pending`, and maybe the money has moved.
+
+So when the shop starts, it looks for unfinished payments and finishes them. Add this to the end of `payments.mjs`:
+
+```js title="payments.mjs" append
+export const unfinished = () => db.prepare("SELECT * FROM payments WHERE status = 'pending'").all();
+```
+
+Import it in `shop.mjs`:
+
+```js title="shop.mjs" replace-line="from \"./payments.mjs\";"
+import { claim, find, markPaid, unfinished } from "./payments.mjs";
+```
+
+And add this at the very end of the same file:
+
+```js title="shop.mjs" append
+for (const payment of unfinished()) {
+  finishOnce(payment.key, payment.request).then(
+    () => console.log(`Finished ${payment.key} from before`),
+    () => console.log(`Still no luck with ${payment.key}`),
+  );
+}
+```
+
+Now we need a crash at exactly the wrong moment. This starts a shop, pays, and kills it 100 milliseconds later, while the bank is still thinking:
+
+```js title="crash.mjs"
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const shop = spawn(process.execPath, ["--no-warnings", "shop.mjs"]);
+shop.stdout.pipe(process.stdout);
+await once(shop.stdout, "data"); // it's listening
+
+fetch("http://localhost:3000/pay", {
+  method: "POST",
+  headers: { "Idempotency-Key": "asha-9" },
+  body: JSON.stringify({ customer: "Asha", amount: 900 }),
+}).catch(() => console.log("Asha heard nothing back"));
+
+await wait(100);
+shop.kill("SIGKILL");
+console.log("Killed the shop in the middle of a payment");
+```
+
+Stop your shop with `Ctrl+C` first, and then run this in the same terminal:
+
+```bash title="Terminal 2"
+node crash.mjs
+```
+
+<Expect note="The last two lines can swap places.">
+
+```text
+Shop on http://localhost:3000
+Killed the shop in the middle of a payment
+Asha heard nothing back
+```
+
+</Expect>
+
+Start the shop again, and look at its terminal:
+
+```bash title="Terminal 2" start2
+node --no-warnings shop.mjs
+```
+
+<Expect wait="1">
+
+```text
+Shop on http://localhost:3000
+Finished asha-9 from before
+```
+
+</Expect>
+
+```bash title="Terminal 3"
+curl -s localhost:4000/statement | grep Asha
+```
+
+<Expect>
+
+```text
+Asha paid 900
+```
+
+</Expect>
+
+Once. Even though the shop died in the middle of it.
+
+</Step>
+
+## What you've really learned
+
+It fits in three sentences. Whoever starts something gives it a name. Write the name down before you do anything you can't undo. And when you hear nothing, ask again with the same name.
+
+That works for payments, and just as well for sending emails, creating orders and receiving webhooks. [The lesson on idempotency](/topics/idempotency) explains the idea on its own, and [the ledger design](/topics/financial-ledger) shows where the money goes next.
+
+<YourTurn>
+
+- Our bank never says no. Let it refuse amounts over 10,000. Should the shop remember a "no" as well?
+- Run two shops with the same database file. `working` only knows about its own shop. Is it still safe? Why?
+- Delete keys after 24 hours. What could go wrong if you deleted them after one minute?
+
+</YourTurn>

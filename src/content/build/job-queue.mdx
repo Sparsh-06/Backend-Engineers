@@ -1,0 +1,544 @@
+---
+title: "Build a job queue"
+description: "Your app writes a job down and answers right away, and a worker does the slow part. You'll add retries, survive a crash, and prove that two workers never grab the same job."
+keywords: ["build a job queue", "background jobs node js", "job queue in database", "sqlite job queue", "worker retry backoff", "dead letter queue example", "for update skip locked explained", "visibility timeout explained", "task queue from scratch", "crash recovery worker"]
+difficulty: "Intermediate"
+---
+
+## How it works
+
+You order a coffee. The person at the till doesn't make it while everyone behind you waits. They write your order on a cup, put it in a row, and take the next customer. Somebody else picks up the cups, one by one.
+
+A **job queue** is that row of cups. Your web server writes down "send a welcome email to Asha" and answers right away. A **worker**, a separate program, does the slow part.
+
+The row itself is easy. The interesting questions are the ones that come up on a bad day. What if two workers grab the same cup? What if one faints with a cup in their hand? By the end, you'll have an answer to both.
+
+<Flow items={["Your app adds a job", "The queue", "A worker does it"]} note="The app never waits for the work. It only waits until the job is written down." />
+
+We'll keep the jobs in **SQLite**, a database that comes with Node. Plenty of real companies keep their queue in the database they already have.
+
+<Step n={1} title="Write jobs down" goal="A list of work that survives a restart">
+
+```bash title="Terminal 1"
+mkdir job-queue && cd job-queue
+```
+
+```js title="queue.mjs"
+import { DatabaseSync } from "node:sqlite";
+
+const db = new DatabaseSync("jobs.db");
+db.exec("PRAGMA journal_mode = WAL"); // lets several programs use the file at once
+db.exec("PRAGMA busy_timeout = 5000"); // if somebody is writing, wait instead of failing
+db.exec(`
+  CREATE TABLE IF NOT EXISTS jobs (
+    id       INTEGER PRIMARY KEY,
+    type     TEXT NOT NULL,
+    data     TEXT NOT NULL,
+    status   TEXT NOT NULL DEFAULT 'waiting'
+  )
+`);
+
+const insert = db.prepare("INSERT INTO jobs (type, data) VALUES (?, ?)");
+
+export function add(type, data) {
+  return insert.run(type, JSON.stringify(data)).lastInsertRowid;
+}
+
+export function list() {
+  return db.prepare("SELECT * FROM jobs ORDER BY id").all().map((job) => ({ ...job }));
+}
+```
+
+And two tiny programs, one that adds jobs and one that shows them:
+
+```js title="add.mjs"
+import { add } from "./queue.mjs";
+
+const names = process.argv.slice(2);
+for (const name of names) add("welcome-email", { name });
+console.log(`Added ${names.length} jobs`);
+```
+
+```js title="list.mjs"
+import { list } from "./queue.mjs";
+
+console.table(list());
+```
+
+```bash title="Terminal 1"
+node --no-warnings add.mjs Asha Ravi
+node --no-warnings list.mjs
+```
+
+<Expect>
+
+```text
+Added 2 jobs
+┌─────────┬────┬─────────────────┬───────────────────┬───────────┐
+│ (index) │ id │ type            │ data              │ status    │
+├─────────┼────┼─────────────────┼───────────────────┼───────────┤
+│ 0       │ 1  │ 'welcome-email' │ '{"name":"Asha"}' │ 'waiting' │
+│ 1       │ 2  │ 'welcome-email' │ '{"name":"Ravi"}' │ 'waiting' │
+└─────────┴────┴─────────────────┴───────────────────┴───────────┘
+```
+
+</Expect>
+
+</Step>
+
+<Step n={2} title="Do the work" goal="A worker that takes jobs one by one">
+
+A worker repeats three things: take a job, do it, mark it as done. Taking is the delicate part, so look closely at `take`:
+
+```js title="queue.mjs"
+import { DatabaseSync } from "node:sqlite";
+
+const db = new DatabaseSync("jobs.db");
+db.exec("PRAGMA journal_mode = WAL"); // lets several programs use the file at once
+db.exec("PRAGMA busy_timeout = 5000"); // if somebody is writing, wait instead of failing
+db.exec(`
+  CREATE TABLE IF NOT EXISTS jobs (
+    id       INTEGER PRIMARY KEY,
+    type     TEXT NOT NULL,
+    data     TEXT NOT NULL,
+    status   TEXT NOT NULL DEFAULT 'waiting'
+  )
+`);
+
+const insert = db.prepare("INSERT INTO jobs (type, data) VALUES (?, ?)");
+const takeNext = db.prepare(`
+  UPDATE jobs SET status = 'working'
+  WHERE id = (SELECT id FROM jobs WHERE status = 'waiting' ORDER BY id LIMIT 1)
+  RETURNING id, type, data
+`);
+const markDone = db.prepare("UPDATE jobs SET status = 'done' WHERE id = ?");
+
+export function add(type, data) {
+  return insert.run(type, JSON.stringify(data)).lastInsertRowid;
+}
+
+/** Takes the oldest waiting job, or returns undefined if there's nothing to do. */
+export function take() {
+  const job = takeNext.get();
+  return job && { ...job, data: JSON.parse(job.data) };
+}
+
+export const finish = (job) => markDone.run(job.id);
+
+export function list() {
+  return db.prepare("SELECT * FROM jobs ORDER BY id").all().map((job) => ({ ...job }));
+}
+```
+
+You might have written it as two steps: find a waiting job, then mark it as mine. Between those two, another worker could find the same one. Here it's a single command. The database finds the job, marks it and hands it over in one move, and nobody can get in between.
+
+```js title="handlers.mjs"
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** What to do for each type of job. */
+export const handlers = {
+  async "welcome-email"({ name }) {
+    await wait(300); // pretend that sending takes a moment
+    console.log(`Sent an email to ${name}`);
+  },
+};
+```
+
+```js title="worker.mjs"
+import { finish, take } from "./queue.mjs";
+import { handlers } from "./handlers.mjs";
+
+console.log("Worker started");
+
+for (;;) {
+  const job = take();
+  if (!job) {
+    await new Promise((resolve) => setTimeout(resolve, 500)); // nothing to do, look again soon
+    continue;
+  }
+  await handlers[job.type](job.data);
+  finish(job);
+}
+```
+
+```bash title="Terminal 1" start
+node --no-warnings worker.mjs
+```
+
+It finds the two jobs from before right away. Keep it running, and add another one from a second terminal:
+
+```bash title="Terminal 2" show-server
+node --no-warnings add.mjs Meera
+```
+
+<Expect>
+
+```text
+Worker started
+Sent an email to Asha
+Sent an email to Ravi
+Sent an email to Meera
+```
+
+</Expect>
+
+</Step>
+
+<Step n={3} title="Hire more workers" goal="Three workers, and no job is done twice">
+
+Is our `take` really safe? Let's not believe it. Let's test it. This adds 300 jobs, starts three workers at once, and counts:
+
+```js title="race.mjs"
+import { spawn } from "node:child_process";
+import { add, list } from "./queue.mjs";
+
+for (let i = 1; i <= 300; i++) add("count", { i });
+
+const done = [];
+const workers = Array.from({ length: 3 }, () => {
+  const worker = spawn(process.execPath, ["--no-warnings", "worker.mjs"]);
+  worker.stdout.on("data", (text) => done.push(...(String(text).match(/job \d+/g) ?? [])));
+  return worker;
+});
+
+while (list().some((job) => job.status !== "done")) await new Promise((r) => setTimeout(r, 200));
+await new Promise((r) => setTimeout(r, 200));
+workers.forEach((worker) => worker.kill());
+
+console.log(`${done.length} jobs done, ${new Set(done).size} different ones`);
+```
+
+It needs a very quick kind of job, so add one to `handlers.mjs`:
+
+```js title="handlers.mjs"
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** What to do for each type of job. */
+export const handlers = {
+  async "welcome-email"({ name }) {
+    await wait(300); // pretend that sending takes a moment
+    console.log(`Sent an email to ${name}`);
+  },
+
+  async count({ i }) {
+    console.log(`job ${i}`);
+  },
+};
+```
+
+Stop your worker with `Ctrl+C` first, and then:
+
+```bash title="Terminal 1"
+node --no-warnings race.mjs
+```
+
+<Expect>
+
+```text
+300 jobs done, 300 different ones
+```
+
+</Expect>
+
+If both numbers are the same, no job was done twice. This is the first thing I'd check in any queue.
+
+</Step>
+
+<Step n={4} title="Try again when it fails" goal="A failed job waits a bit, then gets another chance">
+
+The email service has a bad minute, your handler throws an error, and right now the whole worker crashes. We want something kinder: put the job back, wait a little, try again, and wait longer each time. After four tries, stop.
+
+For that a job needs to remember three more things: how often it was tried, when it may run again, and what went wrong.
+
+```js title="queue.mjs"
+import { DatabaseSync } from "node:sqlite";
+
+const MAX_TRIES = 4;
+const FIRST_WAIT_MS = Number(process.env.FIRST_WAIT_MS ?? 1000);
+
+const db = new DatabaseSync("jobs.db");
+db.exec("PRAGMA journal_mode = WAL"); // lets several programs use the file at once
+db.exec("PRAGMA busy_timeout = 5000"); // if somebody is writing, wait instead of failing
+db.exec(`
+  CREATE TABLE IF NOT EXISTS jobs (
+    id       INTEGER PRIMARY KEY,
+    type     TEXT NOT NULL,
+    data     TEXT NOT NULL,
+    status   TEXT NOT NULL DEFAULT 'waiting',
+    tries    INTEGER NOT NULL DEFAULT 0,
+    run_at   INTEGER NOT NULL DEFAULT 0,
+    error    TEXT
+  )
+`);
+db.exec("CREATE INDEX IF NOT EXISTS next_job ON jobs (status, run_at)");
+
+const insert = db.prepare("INSERT INTO jobs (type, data) VALUES (?, ?)");
+const takeNext = db.prepare(`
+  UPDATE jobs SET status = 'working', tries = tries + 1
+  WHERE id = (
+    SELECT id FROM jobs WHERE status = 'waiting' AND run_at <= ? ORDER BY run_at, id LIMIT 1
+  )
+  RETURNING id, type, data, tries
+`);
+const markDone = db.prepare("UPDATE jobs SET status = 'done', error = NULL WHERE id = ?");
+const markFailed = db.prepare("UPDATE jobs SET status = ?, run_at = ?, error = ? WHERE id = ?");
+
+export function add(type, data) {
+  return insert.run(type, JSON.stringify(data)).lastInsertRowid;
+}
+
+/** Takes the next job that may run now, or returns undefined if there's nothing to do. */
+export function take() {
+  const job = takeNext.get(Date.now());
+  return job && { ...job, data: JSON.parse(job.data) };
+}
+
+export const finish = (job) => markDone.run(job.id);
+
+/** Puts the job back for later, or gives up on it. Returns the wait, or undefined. */
+export function fail(job, error) {
+  if (job.tries >= MAX_TRIES) {
+    markFailed.run("dead", 0, error.message, job.id);
+    return undefined;
+  }
+  const wait = FIRST_WAIT_MS * 2 ** (job.tries - 1); // 1s, 2s, 4s
+  markFailed.run("waiting", Date.now() + wait, error.message, job.id);
+  return wait;
+}
+
+export function list() {
+  return db.prepare("SELECT * FROM jobs ORDER BY id").all().map((job) => ({ ...job }));
+}
+```
+
+```js title="worker.mjs"
+import { fail, finish, take } from "./queue.mjs";
+import { handlers } from "./handlers.mjs";
+
+console.log("Worker started");
+
+for (;;) {
+  const job = take();
+  if (!job) {
+    await new Promise((resolve) => setTimeout(resolve, 100)); // nothing to do, look again soon
+    continue;
+  }
+
+  try {
+    await handlers[job.type](job.data);
+    finish(job);
+  } catch (error) {
+    const wait = fail(job, error);
+    console.log(
+      `Job ${job.id}, try ${job.tries}: ${error.message}.`,
+      wait ? `Again in ${wait / 1000}s` : "Giving up",
+    );
+  }
+}
+```
+
+Two handlers that fail, one for a while and one forever:
+
+```js title="handlers.mjs"
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let calls = 0;
+
+/** What to do for each type of job. */
+export const handlers = {
+  async "welcome-email"({ name }) {
+    await wait(300); // pretend that sending takes a moment
+    console.log(`Sent an email to ${name}`);
+  },
+
+  async count({ i }) {
+    console.log(`job ${i}`);
+  },
+
+  async "shaky-email"({ name }) {
+    if (++calls < 3) throw new Error("Email service is busy");
+    console.log(`Finally sent an email to ${name}`);
+  },
+
+  async "broken-email"() {
+    throw new Error("There is no address");
+  },
+};
+```
+
+The table has new columns, so delete the old file and start fresh:
+
+```bash title="Terminal 1"
+rm -f jobs.db*
+node --no-warnings -e 'import("./queue.mjs").then(({ add }) => { add("shaky-email", { name: "Asha" }); add("broken-email", {}); })'
+```
+
+```bash title="Terminal 1" start
+node --no-warnings worker.mjs
+```
+
+<Expect wait="9">
+
+```text
+Worker started
+Job 1, try 1: Email service is busy. Again in 1s
+Job 2, try 1: There is no address. Again in 1s
+Job 1, try 2: Email service is busy. Again in 2s
+Job 2, try 2: There is no address. Again in 2s
+Finally sent an email to Asha
+Job 2, try 3: There is no address. Again in 4s
+Job 2, try 4: There is no address. Giving up
+```
+
+</Expect>
+
+Asha got her email, and nobody had to do anything. Job 2 can never work, so we stopped wasting time on it. It isn't deleted, though. It has the status `dead`, and the reason is next to it. That's called a **dead letter**, and [there's a lesson about them](/topics/dead-letter-queues).
+
+</Step>
+
+<Step n={5} title="Survive a crash" goal="A worker dies mid-job, and the job isn't lost">
+
+Here's the nastiest case. A worker takes a job, and then the power goes out. The job says `working` forever, and nobody is working on it.
+
+The fix: when you take a job, you only borrow it, for a limited time. If you haven't finished by then, others may have it. You already have a column for a time, `run_at`. For a job that's being worked on, let it mean "may be taken again after this moment."
+
+Only three things change in `queue.mjs`. First, add one more setting under the other two:
+
+```js title="queue.mjs" insert-after="process.env.FIRST_WAIT_MS ?? 1000);"
+const BORROW_MS = Number(process.env.BORROW_MS ?? 30_000); // longer than your slowest job
+```
+
+Then let `takeNext` also pick up jobs whose time ran out:
+
+```js title="queue.mjs" replace-block="const takeNext = "
+const takeNext = db.prepare(`
+  UPDATE jobs SET status = 'working', tries = tries + 1, run_at = ?
+  WHERE id = (
+    SELECT id FROM jobs
+    WHERE status IN ('waiting', 'working') AND run_at <= ? AND tries < ${MAX_TRIES}
+    ORDER BY run_at, id LIMIT 1
+  )
+  RETURNING id, type, data, tries
+`);
+```
+
+And give it both times in `take`:
+
+```js title="queue.mjs" replace-block="export function take("
+export function take() {
+  const now = Date.now();
+  const job = takeNext.get(now + BORROW_MS, now);
+  return job && { ...job, data: JSON.parse(job.data) };
+}
+```
+
+Now let's cut the power. This starts a worker, kills it in the middle of an email, and starts another one:
+
+```js title="crash.mjs"
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { add } from "./queue.mjs";
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function start() {
+  const worker = spawn(process.execPath, ["--no-warnings", "worker.mjs"], {
+    env: { ...process.env, BORROW_MS: "2000" },
+  });
+  worker.stdout.pipe(process.stdout);
+  await once(worker.stdout, "data"); // it said "Worker started"
+  return worker;
+}
+
+add("welcome-email", { name: "Meera" });
+
+const first = await start();
+await wait(100); // it has the job by now, and isn't done
+first.kill("SIGKILL");
+console.log("Killed the first worker in the middle of its job");
+
+const second = await start();
+await wait(3000);
+second.kill();
+```
+
+```bash title="Terminal 1"
+rm -f jobs.db*
+node --no-warnings crash.mjs
+```
+
+<Expect>
+
+```text
+Worker started
+Killed the first worker in the middle of its job
+Worker started
+Sent an email to Meera
+```
+
+</Expect>
+
+The second worker waited until the borrowed time was over, and then did the job.
+
+Think about this for a second, though. What if the first worker had *sent* the email and died just before saying so? Then Meera would get it twice. No queue in the world can prevent that. A job can run more than once, so write handlers where the second time does no harm. [Here's how](/topics/delivery-semantics).
+
+</Step>
+
+<Step n={6} title="Bring back the dead" goal="Fix a bug, then give failed jobs another chance">
+
+You found out why the email had no address, and you fixed it. Now those jobs should run again. Add this at the end of `queue.mjs`:
+
+```js title="queue.mjs" append
+export function revive() {
+  return db.prepare("UPDATE jobs SET status = 'waiting', tries = 0, run_at = 0 WHERE status = 'dead'").run().changes;
+}
+```
+
+```js title="revive.mjs"
+import { revive } from "./queue.mjs";
+
+console.log(`Brought back ${revive()} jobs`);
+```
+
+Let one job die quickly, and bring it back:
+
+```bash title="Terminal 1"
+rm -f jobs.db*
+node --no-warnings -e 'import("./queue.mjs").then(({ add }) => add("broken-email", {}))'
+FIRST_WAIT_MS=50 timeout 2 node --no-warnings worker.mjs
+node --no-warnings revive.mjs
+```
+
+<Expect>
+
+```text
+Worker started
+Job 1, try 1: There is no address. Again in 0.05s
+Job 1, try 2: There is no address. Again in 0.1s
+Job 1, try 3: There is no address. Again in 0.2s
+Job 1, try 4: There is no address. Giving up
+Brought back 1 jobs
+```
+
+</Expect>
+
+<Stuck title="timeout: command not found (Mac)">
+
+Leave out `timeout 2`, and stop the worker yourself with `Ctrl+C` when it gives up.
+
+</Stuck>
+
+</Step>
+
+## What you'd change for real
+
+Not as much as you'd think. In Postgres, `take` gets one extra piece, `FOR UPDATE SKIP LOCKED`, so that workers don't wait for each other. Libraries like pg-boss and Graphile Worker are built on exactly this idea, and they're worth using.
+
+You'd move to something like SQS or RabbitMQ when you have thousands of jobs a second, or when many teams share one queue. Until then, a table is easy to understand, easy to look into, and already in your backups.
+
+<YourTurn>
+
+- Add `add("report", data, { inMinutes: 10 })`. You already have the column for it.
+- Let a worker do five jobs at once. Email is mostly waiting, after all.
+- Make workers stop politely. On `SIGTERM`, finish the current job and then leave.
+
+</YourTurn>

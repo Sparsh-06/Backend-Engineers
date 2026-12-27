@@ -1,0 +1,99 @@
+---
+title: "AsyncLocalStorage and request context"
+description: "How to know which user a log line belongs to without passing the user through every function."
+keywords: ["asynclocalstorage node js", "what is asynclocalstorage", "node js request context", "asynclocalstorage express example", "node js request id logging", "AsyncLocalStorage", "async_hooks", "request context", "correlation id", "global variable node js bug", "getStore undefined", "AsyncLocalStorage bind", "node js tracing", "structured logging node js", "context propagation"]
+phase: "Phase 1"
+group: "language-runtimes"
+---
+
+## The coat check
+
+Hand in your coat at a theatre and you get a small ticket. Your coat goes on a rail next to a hundred others, the person at the counter helps fifty more people, and none of it matters, because when you come back the ticket says exactly which coat is yours.
+
+A Node server has the same problem as that counter. It is one thread looking after many people at once, and it keeps leaving one person's work half done to start on someone else's. When it comes back to yours, something has to remind it whose work this is. That something is `AsyncLocalStorage`.
+
+## Whose payment failed?
+
+Say a request comes in, your route calls `checkout`, and `checkout` calls `chargeCard`. Three levels down the card is declined and you log "payment failed". It's a useless line, because `chargeCard` has no idea who the user is. Nobody told it.
+
+The honest fix is to pass the user along. It works, but now `checkout`, `chargeCard`, the database helper and the logger all take a `user` they don't care about, just so they can hand it to the next function. Then you want a request id in the logs as well, and you get to edit all of them again.
+
+## The clever fix that breaks
+
+So it's tempting to keep the current user in one variable at the top of the file. Set it when a request arrives, and read it wherever you need it.
+
+```js
+let currentUser;
+
+app.use((req, res, next) => {
+  currentUser = getUser(req);
+  next();
+});
+```
+
+You test it and it works perfectly, because you tested it alone. The trouble starts when requests overlap. Asha's request sets the variable, reaches an `await`, and Node moves on to Ravi, who writes over it. Then Meera writes over that. When the payments fail a moment later, all three requests read the same variable, and it says Meera every time.
+
+<LostUserDemo />
+
+This is a nasty bug, because nothing crashes. Your logs look healthy and they are simply wrong. With a user in a log line that's confusing, but if the same variable decides whose orders to show, you have just shown one customer another customer's data.
+
+## A variable that belongs to one request
+
+What you really want is a variable that is global inside one request and invisible to all the others. Node ships with exactly that, so there is nothing to install.
+
+```js
+const { AsyncLocalStorage } = require("node:async_hooks");
+const { randomUUID } = require("node:crypto");
+
+const requestContext = new AsyncLocalStorage();
+
+app.use((req, res, next) => {
+  const store = { requestId: randomUUID(), user: getUser(req) };
+  requestContext.run(store, next);
+});
+```
+
+`run` takes two things: the data you want to remember, and the function to call next. Everything that happens inside that function can see the data - your route, your services, your database helper, and code that only runs after an `await`.
+
+```js
+function logError(message) {
+  const store = requestContext.getStore();
+  console.error(JSON.stringify({
+    message,
+    requestId: store?.requestId,
+    user: store?.user,
+  }));
+}
+```
+
+Now `chargeCard` can call `logError("payment failed")` with no extra parameters, and the right name comes out.
+
+## How it survives an await
+
+It's still one thread, so this can look like magic. It's really the coat check. When Asha's code reaches an `await`, Node attaches her store to that piece of waiting work, like pinning a ticket to it. Then it goes off and runs Ravi and Meera, each with a ticket of their own.
+
+When Asha's payment finally answers, Node looks at the ticket first, puts her store back in place, and only then continues her code. So the data was never inside your function. It was travelling with the work, and every promise, timer and `await` passes it along.
+
+## Where you'll actually use it
+
+Logging is the big one. Give every request an id, put it on every line automatically, and you can search for one id and read the whole story of one request. Tracing tools do the same thing on a larger scale, which is how they can follow a request through your app without you changing every function.
+
+Database transactions are the other common one. Put the open transaction in the store and every query made during that request can join it, without passing a `tx` object through five layers.
+
+## Where it bites
+
+The first surprise is `undefined`. If code runs outside of `run` - a cron job, or something at startup - there's no store, and `getStore()` returns `undefined`. That's why the logger above uses `store?.user` and not `store.user`.
+
+The second is your own queues. Suppose Asha's request pushes a function into an array, and a timer that started long ago picks it up. That timer never belonged to Asha, so her store isn't there. The fix is to pin the ticket yourself before the function goes into the queue:
+
+```js
+queue.push(AsyncLocalStorage.bind(() => sendReceipt(order)));
+```
+
+<Callout>
+Be careful what you put in there. If a function truly needs a value to do its job, pass it as a parameter, so anyone reading the function can see it. Keep the store for things that follow the request around - ids, the current user, an open transaction. Once business data starts hiding in it, you have rebuilt the global variable with extra steps.
+</Callout>
+
+## The question that decides it
+
+Ask whether the value is part of the job or part of the journey. The amount to charge is part of the job, so it's a parameter. The request id is part of the journey - no function needs it to do its work, but you want it there when something goes wrong. That's what `AsyncLocalStorage` is for.

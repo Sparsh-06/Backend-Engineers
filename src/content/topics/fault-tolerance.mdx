@@ -1,0 +1,88 @@
+---
+title: "Fault tolerance"
+description: "How one slow service takes down a healthy one, and the four small habits that stop it from spreading."
+keywords: ["fault tolerance explained", "circuit breaker pattern", "bulkhead pattern", "timeouts in distributed systems", "graceful degradation", "cascading failure", "single point of failure", "high availability calculation"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## The slow lift
+
+A building has one lift, and it's slow today. Not broken, just slow. People wait in the lobby. More arrive. Soon the lobby is full, and even people going to the café on the ground floor can't get through the door.
+
+The café was fine. The door was fine. One slow thing filled the space that everyone shares. That's what most big outages look like. A broken service is easy, because it says no and you move on. A slow one is dangerous, because everybody waits.
+
+## Things will break
+
+With one server, a failure is a bad day. With a thousand, something is broken every day, and it's just Tuesday. So the question isn't how to stop failures. It's how to keep one failure from becoming everyone's.
+
+The math is less kind than you'd think. If a page needs five services, and each one works 99.9% of the time, all five work together about 99.5% of the time. That's roughly three and a half hours a month instead of forty minutes.
+
+<Simulator
+  title="A page that needs every service to be up"
+  description="Calculated: 0.999 multiplied by itself, over a 30-day month. Assumes failures are independent."
+  label="Services the page needs"
+  steps={[
+    { value: "1", readouts: [ { label: "Page is up", value: "99.9%", status: "good" }, { label: "Down per month", value: "43 min", status: "good" } ], note: "One service, one promise." },
+    { value: "5", readouts: [ { label: "Page is up", value: "99.5%", status: "warn" }, { label: "Down per month", value: "3.6 hours", status: "warn" } ], note: "Every service kept its promise. The page didn't." },
+    { value: "20", readouts: [ { label: "Page is up", value: "98.0%", status: "bad" }, { label: "Down per month", value: "14 hours", status: "bad" } ], note: "This is why a page shouldn't need every service. If the reviews are down, show the product without reviews." },
+  ]}
+/>
+
+## Always set a time limit
+
+The first habit is the cheapest. Never wait without a limit. Many HTTP clients will wait for minutes, or forever, unless you tell them not to.
+
+```js
+const response = await fetch("https://reviews.internal/product/42", {
+  signal: AbortSignal.timeout(500), // give up after half a second
+});
+```
+
+Pick the limit from real numbers. If that service normally answers in 100 ms and nearly always within 300, then 500 is fair. Thirty seconds isn't a limit. It's a wish.
+
+## Stop calling someone who isn't answering
+
+If the last twenty calls to a service all failed, the next one probably will too. Each try costs you half a second and gives a struggling service one more thing to do.
+
+A **circuit breaker** works like the one in your house. After too many failures it flips open, and calls fail right away without even trying. After a short wait it lets one through as a test. If that works, it closes again and life goes on.
+
+```js
+class CircuitBreaker {
+  constructor({ maxFailures = 5, waitMs = 10_000 } = {}) {
+    Object.assign(this, { maxFailures, waitMs, failures: 0, openUntil: 0 });
+  }
+
+  async call(work) {
+    if (Date.now() < this.openUntil) throw new Error("Circuit is open");
+    try {
+      const result = await work();
+      this.failures = 0;
+      return result;
+    } catch (error) {
+      if (++this.failures >= this.maxFailures) this.openUntil = Date.now() + this.waitMs;
+      throw error;
+    }
+  }
+}
+```
+
+This small version lets everyone through after the wait instead of a single test call, and a good library handles that and more. The idea is the same.
+
+## Don't let one thing use up everything
+
+Ships are divided into sealed rooms, so a hole floods one room and not the whole ship. Those walls are called **bulkheads**. In software it means giving each dependency its own small share. If calls to the reviews service can use at most 10 connections, then a slow reviews service can block 10 requests, and the other 190 carry on with checkout.
+
+## Have a smaller answer ready
+
+When something fails, what do you show? If recommendations are down, show the bestsellers. If the live price is down, show the one from five minutes ago. If reviews are down, leave the box out. This is called **graceful degradation**, and it's mostly a product question: what's the least we can show that's still useful?
+
+Some things have no smaller answer. If the payment service is down, don't pretend. Say so clearly, keep the cart, and let people try again.
+
+<Callout>
+Do you know what happens when one of your services goes away? Try it. Turn off the reviews service on a test system and open the product page. The first time most teams do this, they find a dependency nobody knew was required.
+</Callout>
+
+## Two of everything that matters
+
+All of this helps with a service that's struggling. For a machine that's gone, you need another one. Run at least two of whatever you can't live without, in different places, so that one power cut doesn't take both. Then practice the switch. A backup that nobody has ever switched to is only a hope.

@@ -1,0 +1,69 @@
+---
+title: "Dead letter queues"
+description: "Where a message goes when it keeps failing, why it can block everyone behind it, and how to bring it back safely."
+keywords: ["dead letter queue explained", "poison message", "SQS dead letter queue", "kafka dead letter topic", "how to handle failed messages", "redrive messages", "DLQ best practices", "message retry limit"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## The letter with no address
+
+The post office gets letters it can't deliver. The address is smudged, or the house is gone. It would be silly to send the postman to the same empty lot every morning forever, and it would be wrong to throw the letter away. So it goes to a special room, where somebody opens it and works out what to do.
+
+Queues have the same room. It's called a **dead letter queue**, or DLQ, and it's simply another queue where messages go when they've failed too many times.
+
+## The message that breaks everything
+
+Most failures pass. The database was busy, you try again, and it works. But some messages will never work. Somebody sent an order with no address, and your code crashes on that missing field every single time. That's a **poison message**.
+
+Without a limit, it goes like this: a worker takes it, crashes, the message returns, the next worker takes it, crashes. With enough of them, your workers do nothing but crash. In a stream it's worse. A stream is read in order, so the reader can't move past the bad one, and everything behind it waits.
+
+So you set a limit. After five tries, say, the message moves to the DLQ and the line starts moving again.
+
+```js
+async function handle(message) {
+  try {
+    await processOrder(message.body);
+  } catch (error) {
+    const giveUp = error.permanent || message.attempts >= 5;
+    if (!giveUp) throw error; // back to the queue for another try
+
+    await deadLetters.send({
+      body: message.body,
+      error: String(error),
+      attempts: message.attempts,
+      failedAt: new Date().toISOString(),
+    });
+  }
+}
+```
+
+Notice the first check. If you already know it can't work, like a missing field, don't waste four more tries on it.
+
+## Save the reason with it
+
+The message alone isn't enough. Three weeks later, somebody opens the DLQ and finds an order that looks perfectly fine. What went wrong? Save the error, the time and the number of tries next to it, and that person can do something useful in five minutes instead of an afternoon.
+
+## Somebody has to open the room
+
+This is where most DLQs go wrong. A team sets one up, feels safe, and never looks at it. Months later they find four thousand orders in there, and four thousand customers who got tired of waiting.
+
+A message in the DLQ is work that didn't happen. Set an alert for when the count goes above zero, or above whatever is normal for you, and decide whose job it is to look. And check how long messages are kept. SQS deletes them after 14 days at most, so an ignored DLQ quietly becomes a bin.
+
+## Bringing them back
+
+Usually the fix is in your code. You handle the missing address, deploy, and then move the messages back to the main queue. This is called a **redrive**. Three habits keep it from hurting:
+
+Try one first. If your fix is wrong, you want to learn that from one message and not from four thousand.
+
+Go slowly. Dumping thousands of old messages on workers sized for normal traffic makes today's customers wait behind last month's.
+
+And expect repeats. Some of those messages did half their work before they failed. Maybe the card was charged and then the email crashed. If your workers are [safe to repeat](/topics/delivery-semantics), a redrive is boring. If they aren't, it's the scariest button in the building.
+
+<Callout>
+In a stream, moving a bad event aside means the later events for the same order get handled before it. If the order matters, like "created" before "cancelled," you may need to set aside everything for that one order until it's sorted out.
+</Callout>
+
+## Not everything belongs there
+
+If a message is useless after a minute, like "show this user as typing," let it go. And if *everything* starts failing at once, the messages aren't the problem. The database is probably down. Pause the workers and wait, because a DLQ holding all your traffic is no longer a DLQ.

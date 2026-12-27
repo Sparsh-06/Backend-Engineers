@@ -247,6 +247,12 @@ body {
   text-transform: uppercase;
   color: rgba(255,255,255,0.35);
 }
+.code-block-header strong {
+  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #d9ff63;
+}
 .code-block-copy {
   font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
   font-size: 10px;
@@ -270,3 +276,39 @@ body {
 .prose-article a:hover { text-decoration-color: #ff4d00; }
 .prose-article img { display: block; max-width: 100%; height: auto; margin: 2rem 0; border-radius: 1.25rem; border: 1px solid rgba(0,0,0,0.1); background: rgba(255,255,255,0.7); }
 .prose-article aside { margin: 2rem 0; }
+
+/* ── Build guides: "You should see", "Stuck?" and the finished files ── */
+.expect { margin: 1.75rem 0; border: 1px solid #050505; border-radius: 12px; background: rgba(255,255,255,0.6); overflow: hidden; }
+.prose-article .expect-label { margin: 0; padding: .7rem 1.15rem; border-bottom: 1px solid rgba(0,0,0,0.15); font-size: 14px; font-weight: 600; line-height: 1.4; color: #050505; }
+.prose-article .expect-note { margin: 0; padding: .7rem 1.15rem; border-top: 1px solid rgba(0,0,0,0.15); font-size: 14px; line-height: 1.5; }
+.expect .code-block-shell { margin: 0; border: 0; border-radius: 0; background: transparent; }
+.expect .code-block-header { display: none; }
+.expect pre { padding: 1rem 1.15rem; }
+.expect pre code, .expect pre code span { color: #050505 !important; }
+.disclosure { margin: 1rem 0; border: 1px solid rgba(0,0,0,0.15); border-radius: 12px; overflow: hidden; }
+.disclosure summary { padding: .8rem 1.15rem; font-size: 15px; font-weight: 600; line-height: 1.4; color: #050505; cursor: pointer; }
+.disclosure summary:hover { background: rgba(255,255,255,0.6); }
+.disclosure .code-block-shell { margin: 0; border-radius: 0; }
+
+/* ── Watch: BE, the guide from the videos ── */
+.be-wave { transform-box: view-box; transform-origin: 496px 562px; animation: be-wave 4.8s ease-in-out infinite; }
+.be-head { transform-box: view-box; transform-origin: 350px 511px; animation: be-tilt 4.8s ease-in-out infinite; }
+.be-eyes { transform-box: fill-box; transform-origin: center; animation: be-blink 4.1s linear infinite; }
+/* On black his outline would vanish, so give the whole drawing a cream edge. */
+.be-on-dark { filter: drop-shadow(0 0 1px #eee9e3) drop-shadow(0 0 1px #eee9e3); }
+@keyframes be-wave {
+  0%, 52%, 100% { transform: rotate(4deg); }
+  8%, 24%, 40% { transform: rotate(14deg); }
+  16%, 32% { transform: rotate(-12deg); }
+}
+@keyframes be-tilt {
+  0%, 56%, 100% { transform: rotate(0deg); }
+  14%, 40% { transform: rotate(3deg); }
+}
+@keyframes be-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .be-wave, .be-head, .be-eyes { animation: none; }
+}

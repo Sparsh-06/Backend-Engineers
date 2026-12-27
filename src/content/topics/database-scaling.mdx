@@ -1,0 +1,75 @@
+---
+title: "Database scaling and partitioning"
+description: "The steps between one small database and a sharded one, what each step solves, and how to put off the hard one."
+keywords: ["database scaling explained", "read replicas vs sharding", "database partitioning vs sharding", "how to choose a shard key", "replication lag", "when to shard a database", "postgres partitioning", "hot shard problem"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## A library that got popular
+
+A small library has one desk. As it grows, a line forms, and there are a few things you can do. You can hire a faster librarian. You can put copies of the popular books on a shelf by the door. You can open reading rooms with copies of everything, where people can look but not borrow. And one day, when even the catalogue is too big for one desk, you split it: authors A to M here, N to Z in the other building.
+
+Databases grow through the same steps, and the order matters. Each step is more work than the one before, so you want to stop as early as you can.
+
+## First, make it do less
+
+Most slow databases aren't too small. They're doing work nobody needs. One query without an [index](/topics/database-indexing) can read a million rows to find ten. A page that runs a separate query for each of its fifty items does fifty times the work.
+
+So look at your slowest queries, add the missing indexes, and [put a cache](/topics/cache-placement) in front of things that are read a lot. Then move to a bigger machine. For many apps the story ends right here, and that's a happy ending.
+
+## Read replicas
+
+In most apps people read far more than they write. So you keep one main database, the **primary**, that takes all the changes, and it streams those changes to copies. The copies answer reads. If you need more reading power, you add a copy.
+
+The catch is that the copies are a little behind. Usually it's milliseconds, but under load it can be seconds. That's **replication lag**, and it shows up in a very human way: someone changes their name, the page reloads, and the old name is still there.
+
+The fix is to let people read their own changes from the primary for a short while:
+
+```js
+function pickDatabase(session) {
+  const justWrote = Date.now() - session.lastWriteAt < 5_000;
+  return justWrote ? primary : replica;
+}
+```
+
+Replicas do nothing for writes. Every copy has to apply every change, so adding ten of them doesn't make a single write faster.
+
+## Partitioning: smaller drawers, same cabinet
+
+When one table gets huge, you can cut it into pieces inside the same database. This is **partitioning**, and dates are the usual way to do it:
+
+```sql
+CREATE TABLE events (
+  id         bigint GENERATED ALWAYS AS IDENTITY,
+  created_at timestamptz NOT NULL,
+  payload    jsonb
+) PARTITION BY RANGE (created_at);
+
+CREATE TABLE events_2026_12 PARTITION OF events
+  FOR VALUES FROM ('2026-12-01') TO ('2027-01-01');
+```
+
+A query for December only opens December's drawer. And deleting last year's data is instant, because you drop the whole piece instead of removing millions of rows one at a time. It's still one machine, though. You've tidied the cabinet, and you haven't bought a second one.
+
+## Sharding: more cabinets
+
+When one machine can't take the writes or hold the data any more, you split the rows across several databases. Each one is a **shard**. Which shard a row lives on depends on one of its columns, and that column is the **shard key**.
+
+Choosing it is the biggest decision you'll make here, because it's very hard to change later. A good key does two things. It spreads the load evenly, and it keeps things that are used together in the same place.
+
+For an app used by companies, the company's ID is often perfect. Everything about one company lives on one shard, so almost every query goes to one place. The signup date looks tempting and is usually terrible, because every new customer lands on the newest shard while the others sit idle. That's a **hot shard**.
+
+Even a good key can bite. If one company is as big as all the others together, its shard is hot no matter what. Teams end up giving customers like that a shard of their own.
+
+## What you give up
+
+Inside one database, you get a lot for free. After sharding, you don't. Joining two tables that live on different shards means doing it in your own code. A [transaction](/topics/acid-transactions) across two shards needs a special and slower dance. "Show me the top ten customers" has to ask every shard and combine the answers. A unique email address across all shards needs its own solution.
+
+<Callout>
+Before you shard by hand, look at databases that do it for you, such as Vitess and Citus, or CockroachDB. You still have to choose a good key, but you don't have to write the routing and the moving of data yourself.
+</Callout>
+
+## The order, once more
+
+Fix the queries. Add a cache. Buy a bigger machine. Add read replicas. Partition the giant table. Move one busy feature to a database of its own. And only then, shard. If you do get there, you'll know it, because you'll have run out of everything else.

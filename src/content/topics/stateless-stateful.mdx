@@ -1,0 +1,69 @@
+---
+title: "Stateless and stateful systems"
+description: "How to tell which parts of your system remember things, where that memory should live, and what to do with the parts that can't forget."
+keywords: ["stateless vs stateful", "stateful services explained", "sticky sessions", "session storage redis", "where to store state", "stateless architecture", "kubernetes statefulset", "graceful shutdown"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## The help desk that takes notes
+
+Call a help desk where the agent keeps your story in their head, and you'd better hope the same person picks up next time. Call one where the agent writes everything in a shared file, and it doesn't matter who answers. They open your file and carry on.
+
+The first agent is **stateful**. The second is **stateless**. Notice that the notes didn't disappear in the second case. They moved out of one person's head into a place everybody can read.
+
+In the [fundamentals lesson](/topics/statelessness) we saw why HTTP forgets you between requests. Now we have many servers, so let's look at where all that remembering should go.
+
+## The simple test
+
+Here's a question you can ask about any part of your system: if I kill this right now and start a fresh copy, does anybody lose anything?
+
+If the answer is no, it's stateless, and you can run two or two hundred of them. If the answer is yes, it's stateful, and it needs backups, careful updates and a plan for the day its machine dies. The goal isn't to remove state. The goal is to keep it in as few places as possible, and to know exactly where they are.
+
+## State hides in small places
+
+Nobody writes "this server is stateful" on the box. It sneaks in through ordinary code:
+
+```js
+const carts = new Map();        // gone after a deploy
+let requestsToday = 0;          // a different number on each server
+fs.writeFileSync("./avatar.png", file); // on one disk only
+setInterval(sendDailyEmails, DAY);      // runs once per server
+```
+
+Every line works on your laptop. With three servers, the cart is empty two times out of three, the counter shows a third of the truth, the avatar is a broken image, and customers get the same email three times.
+
+The fixes are boring in a good way. Carts and sessions go to Redis or the database. Counters go to Redis with `INCR`. Files go to [object storage](/topics/object-storage). Scheduled work goes to one queue or one scheduler.
+
+## Not all memory is bad
+
+A server can still keep things in memory, as long as losing them costs nothing but time. A small cache of product details is fine. If the server restarts, the cache is empty, a few requests are slower, and that's all. The line is between a copy and the only copy.
+
+## Sticky sessions, the tempting shortcut
+
+Load balancers can promise to send the same visitor to the same server every time. It's called a sticky session, and it makes the cart problem go away without touching your code.
+
+It also brings back the agent who keeps everything in their head. When that server goes down, its visitors lose their carts. Every deploy logs people out. And one server can end up with all the busy visitors while the others are idle. Use it to buy yourself some time, or to make a local cache hit more often. Don't make it the thing that keeps carts alive.
+
+## Some things really are stateful
+
+A WebSocket is an open line between one browser and one server. You can't move it. So the goal becomes making the loss cheap: keep the messages somewhere shared, and let the browser reconnect to any server and ask for what it missed.
+
+Databases, queues and caches are stateful by nature too. They keep copies on several machines and agree on who is in charge, which is hard to get right. For most teams the best move is to let a managed service carry that part, and keep everything they write themselves stateless.
+
+<Callout>
+In Kubernetes, stateless apps run as a Deployment, where every copy is the same and any of them can go. Stateful ones run as a StatefulSet, where each copy keeps its own name and its own disk. If you find yourself reaching for the second one for your own app, first check whether the state could live somewhere else.
+</Callout>
+
+## Leaving politely
+
+Even a stateless server is in the middle of something when you shut it down. A good one stops taking new requests, finishes the ones it has, and then leaves:
+
+```js
+process.on("SIGTERM", () => {
+  server.close(() => process.exit(0));           // finish what's running
+  setTimeout(() => process.exit(1), 10_000).unref(); // but don't wait forever
+});
+```
+
+With that in place you can deploy at noon on a Monday, and nobody sees a thing.

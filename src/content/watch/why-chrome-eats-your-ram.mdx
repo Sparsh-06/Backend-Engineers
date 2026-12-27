@@ -1,0 +1,17 @@
+---
+title: "Why Chrome eats your RAM"
+---
+
+## It is on purpose
+
+Open your task manager with a few tabs running and you will see dozens of Chrome processes. It looks like a bug, but it is the design.
+
+Old browsers ran everything in one process, so one bad page could crash every tab you had open. Chrome splits things up. Websites get their own processes, and so do the browser itself, the graphics work and your extensions. When a tab crashes, only that tab dies.
+
+## The bigger reason is security
+
+A shady website lives in its own box. Even if it finds a bug in the browser, the operating system stands between it and the process where your bank is open, because one process cannot simply read another one's memory.
+
+## The cost
+
+Separate processes cannot easily share memory, so each one carries its own copy of many of the same things. That is where your RAM goes. Chrome is spending memory to buy safety, and it is a trade-off you will see all over backend work too.

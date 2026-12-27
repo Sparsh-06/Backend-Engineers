@@ -67,7 +67,7 @@ export function rehypeGlossary(options: {
   const { terms, currentSlug } = options;
 
   const prepared: PreparedTerm[] = terms
-    .filter((term) => term.slug !== currentSlug && term.relatedTopicSlug !== currentSlug)
+    .filter((term) => !term.quiet && term.slug !== currentSlug && term.relatedTopicSlug !== currentSlug)
     // Longest first so "P99 latency" wins over "latency" at the same position.
     .sort((a, b) => b.term.length - a.term.length)
     .map((term) => ({

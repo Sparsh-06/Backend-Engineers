@@ -4,7 +4,7 @@ import { visibleTopicGroups } from "@/data/topics";
 
 const siteName = "Backend Engineer";
 const description =
-  "A searchable learning hub for backend engineering - server and networking fundamentals, Node.js runtime internals, and protocols and API design, each explained in plain English with interactive visuals.";
+  "A searchable learning hub for backend engineering - from what a server is to databases, distributed systems, cloud and system design, each explained in plain English with interactive visuals.";
 
 export const metadata: Metadata = {
   title: "Backend Engineering Topics",

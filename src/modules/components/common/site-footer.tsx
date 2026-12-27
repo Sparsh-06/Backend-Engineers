@@ -1,4 +1,7 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { YOUTUBE_URL } from "@/data/videos";
+import { navItems } from "./navbar/nav-items";
 
 export const REPO_URL = "https://github.com/Sparsh-06/Backend-Engineers";
 export const INSTAGRAM_URL = "https://www.instagram.com/backendengineer.in/";
@@ -39,41 +42,67 @@ export function InstagramIcon() {
   );
 }
 
+// Dropdowns become columns; the menu's single links share one.
+const columns = [
+  ...navItems.filter((item) => "links" in item),
+  { label: "More", links: navItems.flatMap((item) => ("href" in item ? [{ href: item.href, title: item.label }] : [])) },
+];
+
 type Props = {
   note: ReactNode;
+  /** Extra row above the small print, such as the homepage's launch badges. */
+  children?: ReactNode;
 };
 
 /**
- * Shared minimal footer used by every page except the homepage, which has
- * its own richer dark footer. Each page still supplies its own `note` -
- * the disclaimer/tagline text genuinely differs per page (architecture's
- * non-affiliation notice, a deep-dive's per-company note, the generic
- * tagline elsewhere) - only the wrapper and the GitHub link are shared.
+ * The footer on every page. Its links come from the same list as the navbar.
+ * Each page supplies its own `note`, because the text genuinely differs per
+ * page (the case studies carry a non-affiliation notice, for example).
  */
-export default function SiteFooter({ note }: Props) {
+export default function SiteFooter({ note, children }: Props) {
   return (
-    <footer className="border-t border-black/15 px-5 py-8 sm:px-8 lg:px-12">
-      <div className="mx-auto flex max-w-6xl flex-col flex-wrap items-start justify-between gap-4 text-xs font-medium text-black/55 sm:flex-row sm:items-center">
-        <span>© {new Date().getFullYear()} Backend Engineer</span>
-        <span>{note}</span>
-        <div className="flex items-center gap-4">
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-black/55 transition hover:text-black"
-          >
-            <GitHubIcon />
-            Contribute on GitHub
-          </a>
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Backend Engineer on Instagram"
-            className="text-black/55 transition hover:text-black"
-          >
-            <InstagramIcon />
+    <footer className="bg-[#111] px-5 pb-8 pt-14 text-white/60 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-6xl">
+        <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:grid-cols-[1.7fr_1fr_1fr_1fr] lg:gap-12">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+            <Link href="/" className="flex w-fit items-center gap-1.5 text-xl font-bold tracking-tight text-white">
+              Backend <span className="h-1.5 w-1.5 rounded-full bg-[#ff4d00]" /> Engineer
+            </Link>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed">
+              Backend engineering, explained visually. Free, and made by one backend engineer.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-white/85">
+              {[
+                ["YouTube", YOUTUBE_URL],
+                ["Instagram", INSTAGRAM_URL],
+                ["GitHub", REPO_URL],
+              ].map(([label, href]) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="transition hover:text-[#ff8051]">
+                  {label}
+                </a>
+              ))}
+            </div>
+          </div>
+          {columns.map((column) => (
+            <div key={column.label}>
+              <h2 className="text-sm font-semibold text-white">{column.label}</h2>
+              <ul className="mt-3">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="block py-1.5 text-sm transition hover:text-white">
+                      {link.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        {children && <div className="mt-10">{children}</div>}
+        <div className="mt-10 flex flex-col gap-3 border-t border-white/12 pt-6 text-xs sm:flex-row sm:justify-between">
+          <span>© {new Date().getFullYear()} Backend Engineer. {note}</span>
+          <a href="mailto:support@backendengineer.in" className="transition hover:text-white">
+            support@backendengineer.in
           </a>
         </div>
       </div>

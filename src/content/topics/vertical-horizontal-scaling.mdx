@@ -1,0 +1,63 @@
+---
+title: "Vertical versus horizontal scaling"
+description: "A bigger machine or more machines? What each one costs, and the order most teams should do it in."
+keywords: ["vertical vs horizontal scaling", "scale up vs scale out", "when to scale horizontally", "how to scale a backend", "scaling a web server", "database scaling", "autoscaling", "single point of failure"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## A bigger truck, or more trucks
+
+Your delivery business is growing and one van can't keep up. You can buy a bigger truck, or you can buy a second van. The truck is easy. Same driver, same keys, nothing about your day changes. But there's a limit to how big trucks get, and when it breaks down, nothing gets delivered.
+
+More vans have no such limit, and one breakdown doesn't stop you. But now somebody has to decide which van takes which parcel, and two drivers might show up at the same door.
+
+Servers work the same way. A bigger machine is **vertical scaling**. More machines is **horizontal scaling**.
+
+## Scaling up is underrated
+
+Moving to a bigger machine is often a setting in a dashboard and a restart. Your code doesn't change at all. People skip past this option because it sounds old-fashioned, but a single large server today can have over a hundred cores and more than a terabyte of memory. Plenty of real companies would fit on one.
+
+It does have two honest problems. The price climbs faster than the size once you reach the top end. And it's still one machine, so if it goes down, you go down.
+
+There's a quieter catch too. A bigger machine only helps if your program can use it. One Node.js process mostly uses one core, so moving from 4 cores to 32 does very little until you [run more processes](/topics/nodejs-worker-threads).
+
+## Scaling out changes your code
+
+The moment you have two servers, things you never thought about start to matter. A login kept in one server's memory is missing on the other. A file saved to the local disk is only there half the time. A scheduled job runs twice, because both servers have the same schedule.
+
+So before you add the second server, whatever must survive between requests has to move somewhere both can reach - sessions to Redis, uploads to object storage, scheduled jobs to one place that hands them out. The next lesson, on [stateless and stateful systems](/topics/stateless-stateful), is about exactly that.
+
+After that, adding the third and the thirtieth is easy. You also get something no big machine can give you: one can die, or be updated, while the others keep serving.
+
+## How many do you need?
+
+Work it out from what one server can handle, and leave room for one to be missing:
+
+<Simulator
+  title="1,000 requests per second, spread over your servers"
+  description="Calculated. Each server can handle 600 requests per second before it slows down."
+  label="Number of servers"
+  steps={[
+    { value: "1", readouts: [ { label: "Load on each", value: "1,000/s", status: "bad" }, { label: "If one dies", value: "Down", status: "bad" } ], note: "One server is past its limit already." },
+    { value: "2", readouts: [ { label: "Load on each", value: "500/s", status: "good" }, { label: "If one dies", value: "1,000/s on one", status: "bad" } ], note: "It looks healthy at 83%, but it only works while both are up. Lose one and the other gets everything and falls over too." },
+    { value: "3", readouts: [ { label: "Load on each", value: "333/s", status: "good" }, { label: "If one dies", value: "500/s each", status: "good" } ], note: "Now you can lose one, or update one, and nobody notices. This is the number you want." },
+    { value: "6", readouts: [ { label: "Load on each", value: "167/s", status: "good" }, { label: "If one dies", value: "200/s each", status: "good" } ], note: "Very safe, and you're paying for a lot of idle machines. Fine if a big day is coming." },
+  ]}
+/>
+
+<Callout>
+Two servers that are both nearly full aren't a backup for each other. When one fails, the other gets double the traffic in the same second. This is how a small failure becomes a full outage.
+</Callout>
+
+## The database is the hard part
+
+Web servers are easy to multiply because they don't remember anything. A database remembers everything, and that's its whole job. You can't add a second one and split the traffic, because then which one is right?
+
+That's why most systems grow in the same order. The app servers go wide early, and the database goes up. It gets a bigger machine, then a cache in front, then read-only copies. Splitting the data itself comes last, and [database scaling](/topics/database-scaling) walks through it.
+
+## Which first?
+
+Before either one, look for the slow query. A missing index can make one server feel like a tenth of a server, and no amount of hardware is as cheap as fixing it.
+
+Then scale up while it's simple, and scale out when you need to survive a machine dying or when the bigger one gets silly money. Most teams end up with a bit of both - a handful of medium-sized app servers, and one good, large database.

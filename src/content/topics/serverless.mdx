@@ -1,0 +1,76 @@
+---
+title: "Serverless execution"
+description: "What \"no servers\" really means, what a cold start is, and how to tell when it's cheap and when it isn't."
+keywords: ["serverless explained", "how does aws lambda work", "lambda cold start", "serverless vs containers", "when not to use serverless", "serverless cost", "serverless database connections", "function as a service"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## A taxi instead of a car
+
+Own a car and you pay for it while it sits in the garage. Take a taxi and you pay for the ride. If you drive twice a month, taxis are clearly cheaper. If you drive all day, they'll ruin you.
+
+**Serverless** is the taxi. There are still servers, of course. They just aren't yours to look after. You give the cloud a function, and it runs when something happens - a web request, an uploaded file, a time of day. No visitors, no bill for running it. A thousand visitors at once, and it starts a thousand copies.
+
+```js
+export async function handler(event) {
+  const { id } = event.pathParameters;
+  const order = await loadOrder(id);
+  return { statusCode: 200, body: JSON.stringify(order) };
+}
+```
+
+That's a whole backend. No port, no `listen`, nothing to restart.
+
+## What happens when a request comes in
+
+If no copy of your function is waiting, the cloud has to make one. It finds a machine, loads your code, starts the runtime, and runs everything at the top of your file. Only then does your function get the request. That's a **cold start**. It often takes a few hundred milliseconds, and more if your package is big.
+
+Then the copy stays around for a while, usually some minutes. The next request goes straight in. That's a warm start, and the extra delay is close to nothing.
+
+One copy handles one request at a time on classic Lambda. So a burst of fifty visitors in the same moment means up to fifty copies, and perhaps fifty cold starts. Some platforms, like Cloud Run, let one copy take many requests at once.
+
+You can make it hurt less. Keep the package small. Load only what you need. And do slow setup, like creating a database client, outside the function, so that a warm copy can use it again:
+
+```js
+const db = createClient(); // runs once per copy
+
+export async function handler(event) {
+  return db.query("..."); // runs on every request
+}
+```
+
+## The database problem
+
+You'd think the function is the hard part. More often it's what's behind it. A normal server has [a pool of connections](/topics/connection-pooling) that all requests share. With functions, every copy opens its own. A thousand copies means a thousand connections, and Postgres allows 100 by default.
+
+So put a pooler in between, like PgBouncer or RDS Proxy, or use a database you talk to over plain HTTP. And set a maximum number of copies. Your function can grow without limits, but the things behind it can't.
+
+## Is it cheaper?
+
+It depends completely on how busy you are:
+
+<Simulator
+  title="A function that takes 100 ms with 512 MB of memory"
+  description="Calculated with AWS Lambda's list price in us-east-1 for x86 ($0.0000166667 per GB-second, $0.20 per million requests), without the free tier. Prices change, so check before you plan."
+  label="Requests per month"
+  steps={[
+    { value: "100,000", readouts: [ { label: "Lambda, about", value: "$0.10", status: "good" }, { label: "Average load", value: "0.04/s", status: "good" } ], note: "Practically free. A small server would sit there doing nothing for several dollars a month." },
+    { value: "10 million", readouts: [ { label: "Lambda, about", value: "$10", status: "good" }, { label: "Average load", value: "4/s", status: "good" } ], note: "Around the price of a small server, and you don't have to look after it." },
+    { value: "1 billion", readouts: [ { label: "Lambda, about", value: "$1,030", status: "bad" }, { label: "Average load", value: "386/s", status: "bad" } ], note: "Steady, heavy traffic. A few containers running all day would handle this for a good deal less." },
+  ]}
+/>
+
+Don't forget the taxi's other charges. The gateway in front of the function, the logs and the traffic out are billed separately, and sometimes they cost more than the function itself.
+
+## What it's bad at
+
+Long jobs, because there's a time limit. On Lambda it's 15 minutes. Open connections like WebSockets, unless you use a separate service for them. Anything that keeps data in memory between requests, because the next request may land on another copy. And work that needs a fast answer every single time, because now and then somebody gets the cold one.
+
+<Callout>
+A function that's triggered by a file upload must never write to the same place it's listening to. It'll trigger itself, again and again, and since it scales so nicely, you'll find out from the bill. Set a spending alert on the first day.
+</Callout>
+
+## A good place to start
+
+Small jobs that happen now and then are perfect: resize a photo, receive a webhook, run a nightly report. Quiet side projects too. If you have steady traffic all day, a container that's always on is simpler and cheaper. Plenty of teams use both, and nobody has to pick a side.

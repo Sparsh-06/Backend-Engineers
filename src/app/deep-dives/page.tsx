@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
+import PageIntro from "@/modules/components/common/page-intro";
 import SiteFooter from "@/modules/components/common/site-footer";
 import { howItWorksArticles } from "@/data/how-it-works";
 
@@ -65,54 +66,38 @@ export default function DeepDivesPage() {
       <Navbar />
       <section className="px-5 pb-16 pt-36 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-            Deep dives
-          </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
-            How everyday tech actually works.
-          </h1>
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
-            Not curriculum lessons - standalone explainers for the systems
-            behind things you already use, written the same way the rest of
-            this site explains backend engineering. No fluff, real mechanics.
-          </p>
+          <PageIntro title="How everyday tech" accent="actually works.">
+            The systems behind things you already use, taken apart one at a time.
+          </PageIntro>
 
           <div className="mt-16 grid gap-14">
             {groups.map(([category, articles]) => (
               <div key={category}>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-black/45">
-                  {category}
-                </p>
-                <div className="mt-5 grid gap-5 border-t border-black/15 pt-6 sm:grid-cols-2">
+                <h2 className="text-2xl font-semibold tracking-[-.04em]">{category}</h2>
+                <ul className="mt-4 border-t border-black/15">
                   {articles.map((article) => (
-                    <Link
-                      key={article.slug}
-                      href={`/deep-dives/${article.slug}`}
-                      className="group flex flex-col justify-between rounded-4xl border border-black/15 bg-white/35 p-7 transition hover:-translate-y-1 hover:bg-white"
-                    >
-                      <div>
-                        <h2 className="text-xl font-semibold leading-tight tracking-tight">
+                    <li key={article.slug} className="border-b border-black/15">
+                      <Link
+                        href={`/deep-dives/${article.slug}`}
+                        className="group grid items-baseline gap-x-12 gap-y-1.5 py-5 md:grid-cols-[1fr_1.3fr_auto]"
+                      >
+                        <h3 className="text-lg font-semibold leading-snug tracking-tight group-hover:underline group-hover:underline-offset-4">
                           {article.title}
-                        </h2>
-                        <p className="mt-3 text-sm leading-relaxed text-black/65">
-                          {article.description}
-                        </p>
-                      </div>
-                      <div className="mt-6 flex items-center justify-between border-t border-black/10 pt-4 text-xs font-semibold uppercase tracking-wider">
-                        <span>{article.tagline}</span>
-                        <span className="shrink-0 text-black/40 transition group-hover:translate-x-1 group-hover:text-black">
+                        </h3>
+                        <p className="text-[15px] leading-relaxed text-black/60">{article.description}</p>
+                        <span aria-hidden="true" className="hidden transition group-hover:translate-x-1 md:block">
                           →
                         </span>
-                      </div>
-                    </Link>
+                      </Link>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             ))}
           </div>
         </div>
       </section>
-      <SiteFooter note="Backend engineering, cloud, and systems thinking in one place." />
+      <SiteFooter note="Free to read, no sign-up." />
     </main>
   );
 }

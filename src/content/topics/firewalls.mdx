@@ -1,0 +1,67 @@
+---
+title: "Firewalls and access rules"
+description: "How to decide who may talk to whom, why your database should list its friends, and what a firewall can't protect you from."
+keywords: ["security groups explained", "stateful vs stateless firewall", "security group vs NACL", "web application firewall", "default deny firewall", "least privilege network", "firewall rules best practices", "open port security"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## The guest list
+
+At a private party there's someone at the door with a list. If you're on it, you come in. If you aren't, it doesn't matter how nice your shoes are. Nobody keeps a list of everyone who's *not* invited, because that list would never end.
+
+A good **firewall** works like that. It starts by refusing everything, and then you write down the few things that are allowed.
+
+## A rule is a short sentence
+
+Every rule answers three questions: from where, to which port, and allowed or not. "Anyone may reach port 443 on the load balancer." "The load balancer may reach port 3000 on the app." "The app may reach port 5432 on the database." For a normal web app, those three sentences are the whole list.
+
+In the cloud, these rules usually live in a **security group**, which wraps around each machine. And here's the nicest part. Instead of an address, a rule can name another group:
+
+```hcl
+resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
+  security_group_id            = aws_security_group.db.id
+  referenced_security_group_id = aws_security_group.app.id
+  from_port                    = 5432
+  to_port                      = 5432
+  ip_protocol                  = "tcp"
+}
+```
+
+This says "whoever is an app server may talk to the database." Servers come and go, addresses change, and the rule stays true.
+
+## Does it remember?
+
+Some firewalls remember conversations. If they let your request in, they let the answer out without asking. Those are called **stateful**, and security groups are like that.
+
+Others look at every packet as if they'd never seen you before. Those are **stateless**, and you have to write a rule for the answer too. Answers go to a random high port, usually somewhere from 1024 to 65535, so people forget that rule, and everything hangs in a very confusing way. On AWS, network ACLs work like this. They guard a whole subnet, and unlike security groups they can also say "no" to one specific address. Most teams leave them alone until they need that.
+
+## The rule that causes the accidents
+
+It looks harmless: port 22, or 5432, from `0.0.0.0/0`. That means the entire internet. Somebody opened it "just for a minute" to test something, and the minute turned into a year.
+
+There are programs that do nothing but knock on every address on the internet, all day. A new open port is usually found in hours, sometimes minutes. Then they try passwords.
+
+So the database lists only the app. Logging in to servers goes through a tunnel that checks who you are, not through an open port. If you find a rule with `0.0.0.0/0` on anything but 80 and 443, ask who needs it.
+
+## Going out counts too
+
+Almost everybody controls what comes in, and lets everything out. But when an attacker does get in, the first thing they do is call home, to fetch their tools and send out your data.
+
+If your app only needs to reach the database, the cache and one payment provider, you can allow just those. It takes some patience to set up, and it turns many break-ins into dead ends.
+
+## A firewall that reads
+
+Normal firewalls look at addresses and ports. An attack hidden in a login form comes in through port 443, like everyone else, and they wave it through.
+
+A **web application firewall**, or WAF, opens the request and looks inside. It can spot common tricks like SQL injection, and slow down someone who tries a thousand passwords. It's a helpful extra layer, and it guesses, so sometimes it blocks a real customer whose name is O'Brien. Turn it on in watching mode first, look at what it would have blocked, and then let it act.
+
+<Callout>
+A WAF is no reason to skip fixing the code. It catches the well-known attacks, and somebody will find a spelling it doesn't know. The real protection against SQL injection is still a query with parameters.
+</Callout>
+
+## What it can't do
+
+A firewall decides who may knock. It can't tell whether the person with the right key should have it. If a password leaks, or your app has a hole, the traffic looks perfectly normal. So keep the other habits: every service proves who it is, secrets don't live in code, and updates get installed.
+
+And look at the list twice a year. Rules get added in a hurry and nobody removes them. For each one, ask what breaks if you delete it. If nobody knows, that's your answer.

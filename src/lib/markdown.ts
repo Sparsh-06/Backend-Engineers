@@ -5,11 +5,15 @@ import { compileMDX } from "next-mdx-remote/rsc";
 import rehypeSlug from "rehype-slug";
 import rehypePrettyCode from "rehype-pretty-code";
 import remarkGfm from "remark-gfm";
+import { guideSteps, prepareGuide, type GuideStep } from "@/lib/build-guide";
+import { rehypeCodeTitles } from "@/lib/rehype-code-titles";
 import { rehypeGlossary } from "@/lib/rehype-glossary";
 import { glossaryTerms } from "@/data/glossary";
 import InteractiveVisual from "@/modules/components/topics/interactive-visual";
 import CodeWalkthrough from "@/modules/components/mdx/code-walkthrough";
+import { Expect, FinishedFile, Flow, Step, Stuck, YourTurn } from "@/modules/components/mdx/build-guide";
 import Simulator from "@/modules/components/mdx/simulator";
+import LostUserDemo from "@/modules/components/watch/lost-user-demo";
 import CodeBlock from "@/modules/components/mdx/code-block";
 import type { TopicVisual } from "@/data/topics";
 
@@ -30,6 +34,7 @@ const rehypePrettyCodeOptions = {
 
 const CONTENT_DIR = path.join(process.cwd(), "src/content/topics");
 const BUILD_CONTENT_DIR = path.join(process.cwd(), "src/content/build");
+const WATCH_CONTENT_DIR = path.join(process.cwd(), "src/content/watch");
 const HOW_IT_WORKS_CONTENT_DIR = path.join(process.cwd(), "src/content/how-it-works");
 
 export type TopicFrontmatter = {
@@ -108,7 +113,7 @@ function collectHeadingToc(source: string): TocEntry[] {
  * Components every lesson and build project can use inside its MDX.
  * `visuals` supplies the pool that `<Visual id="..." />` draws from.
  */
-function buildMdxComponents(visuals: TopicVisual[]) {
+function buildMdxComponents(slug: string, visuals: TopicVisual[]) {
   return {
     img: (props: React.ImgHTMLAttributes<HTMLImageElement>) =>
       React.createElement("img", {
@@ -139,6 +144,14 @@ function buildMdxComponents(visuals: TopicVisual[]) {
     },
     CodeWalkthrough,
     Simulator,
+    LostUserDemo,
+    Flow,
+    Step: (props: Omit<React.ComponentProps<typeof Step>, "project">) =>
+      React.createElement(Step, { ...props, project: slug }),
+    Expect,
+    Stuck,
+    YourTurn,
+    FinishedFile,
     /** Every fenced ```code``` block - adds the language chip + copy button
      * around what rehype-pretty-code already tokenized into highlighted spans. */
     pre: CodeBlock,
@@ -149,6 +162,7 @@ async function readContent<TFrontmatter>(
   dir: string,
   slug: string,
   visuals: TopicVisual[] = [],
+  transform: (raw: string) => string = (raw) => raw,
 ): Promise<{
   frontmatter: TFrontmatter;
   content: React.ReactElement;
@@ -172,7 +186,7 @@ async function readContent<TFrontmatter>(
   const toc = collectHeadingToc(raw);
   const lastModified = fs.statSync(filePath).mtime.toISOString();
   const { content, frontmatter } = await compileMDX<TFrontmatter>({
-    source: raw,
+    source: transform(raw),
     options: {
       parseFrontmatter: true,
       // next-mdx-remote defaults `blockJS` to true, which injects a remark
@@ -188,11 +202,12 @@ async function readContent<TFrontmatter>(
         rehypePlugins: [
           rehypeSlug,
           [rehypePrettyCode, rehypePrettyCodeOptions],
+          rehypeCodeTitles,
           [rehypeGlossary, { terms: glossaryTerms, currentSlug: slug }],
         ],
       },
     },
-    components: buildMdxComponents(visuals),
+    components: buildMdxComponents(slug, visuals),
   });
 
   return {
@@ -246,6 +261,7 @@ export type BuildContent = {
   frontmatter: BuildFrontmatter;
   content: React.ReactElement;
   toc: TocEntry[];
+  steps: GuideStep[];
   slug: string;
   lastModified: string;
 };
@@ -255,7 +271,12 @@ export type BuildContent = {
  * Mirrors getTopicContent but reads from src/content/build.
  */
 export async function getBuildContent(slug: string): Promise<BuildContent | null> {
-  return readContent<BuildFrontmatter>(BUILD_CONTENT_DIR, slug);
+  let steps: GuideStep[] = [];
+  const guide = await readContent<BuildFrontmatter>(BUILD_CONTENT_DIR, slug, [], (raw) => {
+    steps = guideSteps(raw);
+    return prepareGuide(raw);
+  });
+  return guide && { ...guide, steps };
 }
 
 /**
@@ -293,4 +314,17 @@ export async function getHowItWorksContent(slug: string): Promise<HowItWorksCont
  */
 export function getAvailableHowItWorksSlugs(): string[] {
   return getAvailableSlugs(HOW_IT_WORKS_CONTENT_DIR);
+}
+
+export type WatchContent = {
+  frontmatter: { title: string };
+  content: React.ReactElement;
+  toc: TocEntry[];
+  slug: string;
+  lastModified: string;
+};
+
+/** The short written version that sits under a video on /watch/<slug>. */
+export async function getWatchContent(slug: string): Promise<WatchContent | null> {
+  return readContent<WatchContent["frontmatter"]>(WATCH_CONTENT_DIR, slug);
 }

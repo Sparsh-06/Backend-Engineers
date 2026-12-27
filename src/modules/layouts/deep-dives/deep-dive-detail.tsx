@@ -1,6 +1,8 @@
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
 import SiteFooter from "@/modules/components/common/site-footer";
+import LessonVideoCard from "@/modules/components/watch/lesson-video-card";
+import { findVideoFor } from "@/data/videos";
 import type { HowItWorksArticle } from "@/data/how-it-works";
 import type { TocEntry } from "@/lib/markdown";
 import type { ReactNode } from "react";
@@ -22,6 +24,8 @@ export default function DeepDiveDetail({
   relatedTopics,
   otherArticles,
 }: Props) {
+  const video = findVideoFor("deepDives", article.slug);
+
   return (
     <main>
       <Navbar />
@@ -44,6 +48,8 @@ export default function DeepDiveDetail({
                 {article.description}
               </p>
             </header>
+
+            {video && <LessonVideoCard video={video} placement="deep-dive" />}
 
             <div className="article-copy">
               <section id="content" className="scroll-mt-28">

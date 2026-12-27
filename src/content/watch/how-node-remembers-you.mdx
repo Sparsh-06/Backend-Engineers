@@ -1,0 +1,19 @@
+---
+title: "How Node remembers you"
+---
+
+## One thread, three people
+
+Node runs your JavaScript on one thread. Asha, Ravi and Meera all pay at the same moment, so Node keeps switching between them. How does it know whose turn it is when an answer comes back?
+
+## The ticket
+
+When Asha's code reaches an `await`, it's about to leave the room. Before it goes, Node pins a ticket to it that says "this work belongs to Asha." Then Node runs Ravi, and then Meera, and each of them gets a ticket of their own.
+
+When Asha's payment responds, her code comes back. Node reads the ticket first, puts her data back in place, and only then continues.
+
+## It travels with the work
+
+So the data was never inside your function. Every `await`, every timer and every promise passes the ticket along. That's what `AsyncLocalStorage` does for you, and it's built into Node.
+
+Want to see the bug it fixes? Watch [Your logs are lying](/watch/your-logs-are-lying), or read [the full lesson](/topics/nodejs-async-local-storage) with the code.

@@ -17,7 +17,6 @@ export const metadata: Metadata = {
     "learn backend engineering",
     "backend engineering for beginners",
     "backend roadmap",
-    "system design interview prep",
     "client-server model",
     "how does a server work",
     "backend fundamentals",
