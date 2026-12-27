@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
+import DesignCredit from "@/modules/components/common/design-credit";
 import FooterWordmark from "@/modules/components/common/footer-wordmark";
 import TurningArrow from "@/modules/components/common/turning-arrow";
 import CaseStudyMap from "@/modules/components/home/case-study-map";
@@ -491,6 +492,7 @@ export default function Home() {
           </div>
           <div className="flex flex-col md:flex-row justify-between gap-4 text-sm">
             <span>© {new Date().getFullYear()} Backend Engineer. All rights reserved.</span>
+            <DesignCredit />
             <div className="flex flex-wrap items-center gap-4">
               <span className="hover:text-white cursor-pointer transition">Privacy Policy</span>
               <Link href="/terms" className="hover:text-white transition">Terms of Service</Link>

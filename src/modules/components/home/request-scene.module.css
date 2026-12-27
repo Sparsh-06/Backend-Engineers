@@ -1,0 +1,160 @@
+/* One 6s loop: request flies out, server works, reply flies back, page fills in.
+   Every element's plain style is the finished picture, which is what people who
+   ask for reduced motion see. */
+.packet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  offset-rotate: 0deg;
+  opacity: 0;
+}
+.request {
+  offset-path: path("M66 66C96 6 166 2 216 58");
+}
+.reply {
+  offset-path: path("M216 78C196 160 128 176 66 118");
+}
+
+.light {
+  background: #ff4d00;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .browser {
+    animation: float 6s ease-in-out infinite;
+  }
+  .server {
+    animation: float 6s ease-in-out -3s infinite;
+  }
+  .request {
+    animation: request 6s ease-in-out infinite;
+  }
+  .reply {
+    animation: reply 6s ease-in-out infinite;
+  }
+  .slab {
+    animation: work 6s ease-out calc(var(--i) * 0.16s) infinite both;
+  }
+  .light {
+    animation: light 6s ease-out calc(var(--i) * 0.16s) infinite both;
+  }
+  .fill {
+    transform-origin: left;
+    animation: fill 6s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 0.1s) infinite both;
+  }
+  .pop {
+    animation: pop 6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both;
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes request {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+    scale: 0.6;
+  }
+  6% {
+    offset-distance: 0%;
+    opacity: 1;
+    scale: 1;
+  }
+  27% {
+    offset-distance: 100%;
+    opacity: 1;
+    scale: 1;
+  }
+  31%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes reply {
+  0%,
+  45% {
+    offset-distance: 0%;
+    opacity: 0;
+    scale: 0.6;
+  }
+  50% {
+    offset-distance: 0%;
+    opacity: 1;
+    scale: 1;
+  }
+  71% {
+    offset-distance: 100%;
+    opacity: 1;
+    scale: 1;
+  }
+  75%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes work {
+  0%,
+  28%,
+  44%,
+  100% {
+    transform: none;
+  }
+  34% {
+    transform: translateX(6px);
+  }
+}
+@keyframes light {
+  0%,
+  28%,
+  52%,
+  100% {
+    background: rgb(0 0 0 / 0.22);
+    box-shadow: none;
+  }
+  33%,
+  44% {
+    background: #ff4d00;
+    box-shadow: 0 0 10px 2px rgb(255 77 0 / 0.65);
+  }
+}
+@keyframes fill {
+  0%,
+  72% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  80%,
+  95% {
+    transform: none;
+    opacity: 1;
+  }
+  98%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0%,
+  71% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  78%,
+  95% {
+    transform: none;
+    opacity: 1;
+  }
+  98%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}

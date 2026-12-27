@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
+import EventLoopScene from "./event-loop-scene";
+import RequestScene from "./request-scene";
 
 function Row({ label, tag, strong = false }: { label: string; tag: string; strong?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2.5">
+    <div className="flex items-center justify-between gap-2 py-2.5">
       <span>{label}</span>
       <span
-        className={`min-w-20 rounded-md px-2.5 py-1 text-center text-sm font-semibold ${
+        className={`min-w-19 rounded-md px-2.5 py-1 text-center text-sm font-semibold ${
           strong ? "bg-black text-white" : "bg-[#ff4d00]/12 text-black"
         }`}
       >
@@ -23,34 +25,10 @@ function Panel({ children }: { children: ReactNode }) {
   );
 }
 
-const RequestVisual = () => (
-  <div className="flex w-full max-w-sm flex-col gap-3 text-[15px] font-semibold text-black">
-    <div className="mr-auto rounded-xl rounded-bl-sm bg-white px-4 py-3 shadow-[0_8px_24px_rgb(0_0_0/0.08)]">
-      <span className="block text-sm font-medium text-black/65">Browser asks</span>
-      GET /profile
-    </div>
-    <div className="ml-auto rounded-xl rounded-br-sm bg-black px-4 py-3 text-white">
-      <span className="block text-sm font-medium text-white/70">Server answers</span>
-      <span className="mr-2 inline-block size-2 rounded-full bg-[#ff4d00] align-middle" />
-      200 OK
-    </div>
-  </div>
-);
-
-const EventLoopVisual = () => (
-  <Panel>
-    <div className="divide-y divide-black/10">
-      <Row label="Read a big file" tag="Waiting" strong />
-      <Row label="Answer Maya" tag="Done" />
-      <Row label="Answer Leo" tag="Done" />
-    </div>
-  </Panel>
-);
-
 const RateLimitVisual = () => (
   <Panel>
-    <div className="flex items-center gap-4 py-2">
-      <svg viewBox="0 0 88 88" className="size-22 shrink-0">
+    <div className="flex items-center gap-3 py-2">
+      <svg viewBox="0 0 88 88" className="size-18 shrink-0 sm:max-lg:size-22 xl:size-22">
         <circle cx="44" cy="44" r="37" fill="none" stroke="#ff4d00" strokeWidth="9" />
         <text x="44" y="46" textAnchor="middle" className="fill-black text-[22px] font-semibold">
           100
@@ -127,8 +105,8 @@ const CacheVisual = () => (
 );
 
 export const topicVisuals: Record<string, { label: string; visual: ReactNode }> = {
-  "backend-fundamentals": { label: "Request and response", visual: <RequestVisual /> },
-  "language-runtimes": { label: "Event loop", visual: <EventLoopVisual /> },
+  "backend-fundamentals": { label: "Request and response", visual: <RequestScene /> },
+  "language-runtimes": { label: "Event loop", visual: <EventLoopScene /> },
   "protocols-and-apis": { label: "Rate limiting", visual: <RateLimitVisual /> },
   "algorithms-in-backend": { label: "Finding 42 in a B-tree", visual: <TreeVisual /> },
   "data-storage": { label: "Caching", visual: <CacheVisual /> },

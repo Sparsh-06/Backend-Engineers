@@ -27,7 +27,7 @@ export default function TopicGroupSection({
   return (
     <section
       id={group.slug}
-      className={`border-t border-black/10 px-5 py-12 sm:px-8 lg:px-12 ${index % 2 === 0 ? "bg-white/20" : "bg-transparent"}`}
+      className={`scroll-mt-16 border-t border-black/10 px-5 py-12 sm:px-8 lg:px-12 ${index % 2 === 0 ? "bg-white/20" : "bg-transparent"}`}
     >
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

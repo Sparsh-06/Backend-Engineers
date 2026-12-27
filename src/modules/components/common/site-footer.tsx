@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import DesignCredit from "./design-credit";
 import FooterWordmark from "./footer-wordmark";
 
 export const REPO_URL = "https://github.com/Sparsh-06/Backend-Engineers";
@@ -103,7 +104,10 @@ export default function SiteFooter({ note }: Props) {
   return (
     <footer className="bg-black px-5 pb-5 pt-8 sm:px-8 lg:px-12">
       <div className="mx-auto flex max-w-6xl flex-col flex-wrap items-start justify-between gap-4 text-base font-medium text-white/75 sm:flex-row sm:items-center">
-        <span>© {new Date().getFullYear()} Backend Engineer</span>
+        <div className="flex flex-col gap-1">
+          <span>© {new Date().getFullYear()} Backend Engineer</span>
+          <DesignCredit />
+        </div>
         <span>{note}</span>
         <div className="flex items-center gap-5">
           <h2 className="font-semibold text-white">Social</h2>

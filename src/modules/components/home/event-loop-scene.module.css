@@ -1,0 +1,146 @@
+/* One 7s loop: task 1 is slow, so it waits at the side while 2 and 3 go round
+   and finish, then it comes back and finishes last.
+   Plain styles are the finished picture, shown for reduced motion. */
+.task {
+  position: absolute;
+  top: 0;
+  left: 0;
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+}
+.slow {
+  offset-path: path("M30 92A54 54 0 0 1 84 38C120 38 150 52 196 52C160 52 138 66 138 92A54 54 0 0 1 84 146C120 176 205 180 245 144");
+}
+.quickA {
+  offset-path: path("M30 92A54 54 0 0 1 84 38A54 54 0 0 1 138 92A54 54 0 0 1 84 146C110 166 170 170 195 144");
+}
+.quickB {
+  offset-path: path("M30 92A54 54 0 0 1 84 38A54 54 0 0 1 138 92A54 54 0 0 1 84 146C115 172 187 176 220 144");
+}
+
+/* A band of light that runs round the track. */
+.sweep {
+  background: conic-gradient(rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.17) 85%, rgb(0 0 0 / 0));
+  -webkit-mask: radial-gradient(closest-side, transparent 64%, #000 65%);
+  mask: radial-gradient(closest-side, transparent 64%, #000 65%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slow {
+    animation: slow 7s ease-in-out infinite;
+  }
+  .quickA {
+    animation: quickA 7s ease-in-out infinite;
+  }
+  .quickB {
+    animation: quickB 7s ease-in-out infinite;
+  }
+  .sweep {
+    animation: spin 3.5s linear infinite;
+  }
+  .progress {
+    transform-origin: left;
+    animation: progress 7s linear infinite;
+  }
+}
+
+@keyframes slow {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+    scale: 0.5;
+  }
+  4% {
+    offset-distance: 0%;
+    opacity: 1;
+    scale: 1;
+  }
+  18%,
+  56% {
+    offset-distance: 37.07%;
+  }
+  79%,
+  94% {
+    offset-distance: 100%;
+    opacity: 1;
+    scale: 1;
+  }
+  98%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@keyframes quickA {
+  0%,
+  10% {
+    offset-distance: 0%;
+    opacity: 0;
+    scale: 0.5;
+  }
+  14% {
+    offset-distance: 0%;
+    opacity: 1;
+    scale: 1;
+  }
+  38%,
+  94% {
+    offset-distance: 100%;
+    opacity: 1;
+    scale: 1;
+  }
+  98%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@keyframes quickB {
+  0%,
+  22% {
+    offset-distance: 0%;
+    opacity: 0;
+    scale: 0.5;
+  }
+  26% {
+    offset-distance: 0%;
+    opacity: 1;
+    scale: 1;
+  }
+  50%,
+  94% {
+    offset-distance: 100%;
+    opacity: 1;
+    scale: 1;
+  }
+  98%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@keyframes progress {
+  0%,
+  18% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  55%,
+  60% {
+    transform: none;
+    opacity: 1;
+  }
+  66%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

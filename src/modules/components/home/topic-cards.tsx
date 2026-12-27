@@ -24,8 +24,8 @@ export default function TopicCards() {
             >
               {picture && (
                 <div aria-hidden="true" className="relative overflow-hidden rounded-xl">
-                  <div className="flex h-64 flex-col bg-background p-4 transition-[filter,opacity] duration-300 group-hover:opacity-35 group-hover:blur-[6px] group-focus-visible:opacity-35 group-focus-visible:blur-[6px] motion-reduce:transition-none">
-                    <p className="flex items-center gap-2 text-sm font-semibold text-black/80">
+                  <div className="relative flex h-64 flex-col bg-background p-4 transition-[filter,opacity] duration-300 group-hover:opacity-35 group-hover:blur-[6px] group-focus-visible:opacity-35 group-focus-visible:blur-[6px] motion-reduce:transition-none">
+                    <p className="relative z-10 flex items-center gap-2 text-sm font-semibold text-black/80">
                       <span className="size-2 rounded-full bg-[#ff4d00]" />
                       {picture.label}
                     </p>
