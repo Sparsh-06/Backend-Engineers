@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
 import FooterWordmark from "@/modules/components/common/footer-wordmark";
+import TurningArrow from "@/modules/components/common/turning-arrow";
 import { ShelfBanner } from "@/modules/components/shelf/shelf-promo";
 import { SocialLinks } from "@/modules/components/common/site-footer";
 import { visibleTopicGroups, topicGroupsFlat } from "@/data/topics";
@@ -512,21 +513,10 @@ export default function Home() {
                 </div>
                 <button
                   type="submit"
-                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-none bg-[#ff8051] px-5 text-base font-semibold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="group inline-flex h-12 items-center justify-center gap-2 rounded-none bg-[#ff4d00] px-5 text-base font-semibold text-black transition-colors duration-300 ease-in-out hover:bg-[#ff8051] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   Subscribe
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.25"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="size-5 transition-transform duration-200 ease-out group-hover:rotate-45 group-focus-visible:rotate-45 motion-reduce:transition-none"
-                  >
-                    <path d="M7 17 17 7M8 7h9v9" />
-                  </svg>
+                  <TurningArrow />
                 </button>
               </form>
             </div>

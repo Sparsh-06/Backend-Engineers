@@ -4,11 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
-  GitHubIcon,
   InstagramIcon,
   INSTAGRAM_URL,
-  REPO_URL,
 } from "@/modules/components/common/site-footer";
+import TurningArrow from "@/modules/components/common/turning-arrow";
 import MobileMenu from "./mobile-menu";
 import {
   FIRST_LESSON_HREF,
@@ -172,20 +171,12 @@ export default function Navbar() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 justify-self-end">
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`hidden h-10 items-center gap-2 rounded-lg px-2.5 text-lg xl:px-3 font-semibold text-black/80 transition-colors hover:bg-black/5 hover:text-black lg:flex ${focusRing}`}
-            >
-              <GitHubIcon />
-              <span className="sr-only xl:not-sr-only">GitHub</span>
-            </a>
             <Link
               href={FIRST_LESSON_HREF}
-              className={`hidden h-10 items-center rounded-lg bg-black px-4 text-lg font-semibold text-white transition-colors hover:bg-[#ff4d00] hover:text-black active:bg-[#ff4d00]/85 sm:flex ${focusRing}`}
+              className={`group hidden h-12 items-center gap-2 rounded-lg bg-black px-6 text-base font-semibold text-white sm:flex ${focusRing}`}
             >
-              Start learning
+              Get started
+              <TurningArrow />
             </Link>
 
             <button

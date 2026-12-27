@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
-  GitHubIcon,
   InstagramIcon,
   INSTAGRAM_URL,
-  REPO_URL,
 } from "@/modules/components/common/site-footer";
+import TurningArrow from "@/modules/components/common/turning-arrow";
 import { FIRST_LESSON_HREF, practiceItems, resourceItems, type MenuId } from "./nav-data";
 import { Chevron, focusRing, ItemList, NewBadge, PhaseList } from "./nav-parts";
 
@@ -80,27 +79,20 @@ export default function MobileMenu({ open, pathname, onNavigate }: Props) {
         <Link
           href={FIRST_LESSON_HREF}
           onClick={onNavigate}
-          className={`flex h-12 items-center justify-center rounded-xl bg-black text-base font-semibold text-white transition-colors active:bg-black/80 ${focusRing}`}
+          className={`group flex h-12 items-center justify-center gap-2 rounded-xl bg-black text-base font-semibold text-white transition-colors active:bg-black/80 ${focusRing}`}
         >
-          Start learning free
+          Get started
+          <TurningArrow />
         </Link>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          {[
-            { href: REPO_URL, label: "GitHub", icon: <GitHubIcon /> },
-            { href: INSTAGRAM_URL, label: "Instagram", icon: <InstagramIcon /> },
-          ].map(({ href, label, icon }) => (
-            <a
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`flex h-11 items-center justify-center gap-2 rounded-xl text-base font-medium text-black/80 transition-colors hover:bg-black/5 hover:text-black ${focusRing}`}
-            >
-              {icon}
-              {label}
-            </a>
-          ))}
-        </div>
+        <a
+          href={INSTAGRAM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`mt-2 flex h-11 items-center justify-center gap-2 rounded-xl text-base font-medium text-black/80 transition-colors hover:bg-black/5 hover:text-black ${focusRing}`}
+        >
+          <InstagramIcon />
+          Instagram
+        </a>
       </div>
     </div>
   );
