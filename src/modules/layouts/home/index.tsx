@@ -3,7 +3,8 @@ import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
 import FooterWordmark from "@/modules/components/common/footer-wordmark";
 import TurningArrow from "@/modules/components/common/turning-arrow";
-import HeroPortrait from "@/modules/components/home/hero-portrait";
+import HeroMotion from "@/modules/components/home/hero-motion";
+import LearnerStack from "@/modules/components/home/learner-stack";
 import { ShelfBanner } from "@/modules/components/shelf/shelf-promo";
 import { SocialLinks } from "@/modules/components/common/site-footer";
 import { visibleTopicGroups, topicGroupsFlat } from "@/data/topics";
@@ -81,79 +82,51 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
       <Navbar />
-      <section className="relative overflow-hidden px-5 pb-16 pt-32 sm:px-8 lg:px-12 lg:pb-20 lg:pt-36">
-        <div className="relative mx-auto w-full max-w-6xl px-5 py-10 sm:px-10 lg:py-12">
+      <section className="relative overflow-hidden px-5 pb-8 pt-24 sm:px-8 lg:flex lg:min-h-[min(100svh,54rem)] lg:px-12 lg:pb-6 lg:pt-26">
+        <div className="relative mx-auto w-full max-w-6xl px-5 py-6 sm:px-10 lg:grid lg:items-center lg:py-4">
           <CornerMark className="left-0 top-0 -translate-x-1/2 -translate-y-1/2" />
           <CornerMark className="right-0 top-0 translate-x-1/2 -translate-y-1/2" />
           <CornerMark className="bottom-0 left-0 -translate-x-1/2 translate-y-1/2" />
           <CornerMark className="bottom-0 right-0 translate-x-1/2 translate-y-1/2" />
 
-          <div className="grid items-center gap-16 lg:grid-cols-[1.15fr_1fr] lg:gap-12 xl:gap-20">
+          <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
             <div>
               <p className="text-sm font-semibold text-black/65">
                 Backend engineering, explained visually
               </p>
 
-              <h1 className="mt-5 text-balance text-[clamp(3rem,6.4vw,5.25rem)] font-medium leading-[0.98] tracking-[-.03em] text-black">
-                Make the invisible{" "}
+              <h1 className="mt-3 text-balance text-[clamp(2.75rem,6.4vw,4.5rem)] lg:text-[clamp(2.75rem,min(5.6vw,9.5svh),4.5rem)] font-medium leading-[0.98] tracking-[-.03em] text-black">
+                Make the <br className="hidden lg:block" />
+                invisible{" "}
                 <em className="font-normal text-[#ff4d00]">click.</em>
               </h1>
 
-              <p className="mt-7 max-w-xl text-pretty text-lg leading-relaxed text-black/70">
+              <p className="mt-4 max-w-lg text-pretty text-lg leading-normal text-black/70">
                 A backend engineer&rsquo;s library for learning backend
                 engineering and system design - from what a server actually is,
                 to the first request, to the last deployed container.
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-5">
+              <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">
                 <Link
                   href="/topics"
-                  className="group inline-flex h-14 items-center gap-2 rounded-lg bg-black px-7 text-lg font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  className="group inline-flex h-12 items-center gap-2 rounded-lg bg-black px-6 text-base font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 >
                   Start exploring
                   <TurningArrow />
                 </Link>
                 <Link
                   href="/architecture"
-                  className="text-lg font-semibold text-black/80 underline decoration-black/25 underline-offset-[6px] transition-colors hover:text-black hover:decoration-black"
+                  className="text-base font-semibold text-black/80 underline decoration-black/25 underline-offset-[6px] transition-colors hover:text-black hover:decoration-black"
                 >
                   See the maps
                 </Link>
               </div>
 
-              <div className="mt-12">
-                <p className="text-base font-medium text-black/70">
-                  See how {architectureProfiles.length} real systems work
-                </p>
-                <ul className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-4">
-                  {architectureProfiles.map((profile) => (
-                    <li key={profile.slug}>
-                      <Link
-                        href={`/architecture/${profile.slug}`}
-                        className="block opacity-60 transition-opacity hover:opacity-100"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={profile.logo}
-                          alt={`${profile.company} architecture`}
-                          className="h-6 w-auto max-w-20 object-contain brightness-0"
-                        />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <LearnerStack className="mt-8" />
             </div>
 
-            {/* Photo: Arun Prakash, Unsplash License (unsplash.com/photos/qWxf9-fRsfo) */}
-            <HeroPortrait
-              photo={{
-                src: "/hero/student.webp",
-                width: 879,
-                height: 1200,
-                alt: "Smiling man in glasses holding a book",
-              }}
-            />
+            <HeroMotion />
           </div>
         </div>
       </section>
