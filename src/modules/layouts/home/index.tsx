@@ -1,14 +1,15 @@
-import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
 import FooterWordmark from "@/modules/components/common/footer-wordmark";
 import TurningArrow from "@/modules/components/common/turning-arrow";
+import CaseStudyMap from "@/modules/components/home/case-study-map";
 import HeroMotion from "@/modules/components/home/hero-motion";
 import LearnerStack from "@/modules/components/home/learner-stack";
+import TopicCards from "@/modules/components/home/topic-cards";
 import { ShelfBanner } from "@/modules/components/shelf/shelf-promo";
 import { SocialLinks } from "@/modules/components/common/site-footer";
 import { visibleTopicGroups, topicGroupsFlat } from "@/data/topics";
-import { architectureProfiles } from "@/data/architecture-profiles";
+import { homeCaseStudies } from "@/data/home-case-studies";
 
 const Arrow = () => (
   <span aria-hidden="true" className="text-lg leading-none">
@@ -131,101 +132,44 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="px-5 py-20 text-black sm:px-8 lg:px-12 lg:py-28">
+      <section className="px-5 pb-20 pt-8 text-black sm:px-8 lg:px-12 lg:pb-28 lg:pt-10">
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-              Backend engineering topics, mapped
+              Topics mapped
             </p>
             <h2 className="mt-5 text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
-              We skip the jargon. Let&rsquo;s form better technical instincts together.
+              We skip the jargon. Let&rsquo;s form better technical{" "}
+              <em className="font-normal text-[#ff4d00]">instincts</em> together.
             </h2>
           </div>
-          <div className="mt-16 grid border-t border-black/15 md:grid-cols-2">
-            {visibleTopicGroups.map((group, index) => (
-              <Link
-                key={group.slug}
-                href={`/topics#${group.slug}`}
-                className="group grid min-h-60 grid-cols-[1.25rem_1fr] gap-x-5 border-b border-black/15 py-8 md:px-7 md:odd:pl-0 md:even:border-l md:even:pl-7"
-              >
-                <span className="text-xs font-semibold text-black/65">
-                  0{index + 1}
-                </span>
-                <div className="flex flex-col">
-                  <div className="flex items-start justify-between gap-4">
-                    <h3 className="text-2xl font-medium tracking-tight">
-                      {group.title}
-                    </h3>
-                    <span className="text-[#ff4d00] transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
-                      <Arrow />
-                    </span>
-                  </div>
-                  <p className="mt-4 max-w-sm text-sm leading-relaxed text-black/70">
-                    {group.description}
-                  </p>
-                  <span className="mt-auto pt-9 text-xs font-semibold uppercase tracking-wider text-black/75">
-                    {group.topics.length} lesson{group.topics.length === 1 ? "" : "s"} live
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-          <p className="mt-10 max-w-xl text-sm text-black/65">
-            Distributed systems, cloud infrastructure, and production
-            engineering are being written next.
-          </p>
+          <TopicCards />
         </div>
       </section>
 
       {/* Real company architecture case studies */}
       <section className="px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
         <div className="mx-auto max-w-6xl">
-          <div className="flex flex-col justify-between gap-6 border-b border-black/15 pb-8 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-                How real systems are built
-              </p>
-              <h2 className="mt-3 text-4xl font-semibold tracking-tighter sm:text-5xl">
-                Case studies from companies that actually run this stuff.
-              </h2>
-            </div>
-            <Link
-              href="/architecture"
-              className="group text-sm font-semibold underline decoration-black/25 underline-offset-4 hover:decoration-black"
-            >
-              See every case study{" "}
-              <span className="inline-block transition-transform group-hover:translate-x-1">
-                →
-              </span>
-            </Link>
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
+              How real systems are built
+            </p>
+            <h2 className="mt-5 text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
+              Case studies from companies that{" "}
+              <em className="font-normal text-[#ff4d00]">actually</em> run this stuff.
+            </h2>
           </div>
 
-          <div className="grid gap-5 pt-8 sm:grid-cols-2 lg:grid-cols-3">
-            {architectureProfiles.map((profile) => (
-              <Link
-                key={profile.slug}
-                href={`/architecture/${profile.slug}`}
-                className="group flex min-h-52 flex-col justify-between rounded-4xl border border-black/15 bg-white/60 p-7 transition hover:-translate-y-1 hover:bg-white"
-              >
-                <div>
-                  <Image
-                    src={profile.logo}
-                    alt={profile.company}
-                    width={120}
-                    height={28}
-                    className="h-6 w-auto object-contain object-left"
-                  />
-                  <p className="mt-5 text-sm leading-relaxed text-black/65">
-                    {profile.tagline}
-                  </p>
-                </div>
-                <div className="mt-8 flex items-center justify-between border-t border-black/10 pt-4 text-xs font-semibold uppercase tracking-wider">
-                  <span>Read the case study</span>
-                  <Arrow />
-                </div>
-              </Link>
-            ))}
-          </div>
+          <CaseStudyMap studies={homeCaseStudies} />
+
+          <p className="mt-12 text-center">
+            <Link
+              href="/architecture"
+              className="text-base font-semibold text-black/80 underline decoration-black/25 underline-offset-[6px] transition-colors hover:text-black hover:decoration-black"
+            >
+              See every case study
+            </Link>
+          </p>
         </div>
       </section>
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
+import { useReducedMotion } from "./use-reduced-motion";
 
 /*
  * An LRU cache as a tower. Each cycle the oldest entry (the bottom slab) breaks
@@ -159,20 +160,6 @@ function draw(ctx: CanvasRenderingContext2D, elapsed: number, font: string) {
   }
   paintCubes(false);
   if (p >= 0.94) slab((LEVELS - 1) * PITCH, 1, keyAt(0), span(p, 0.94, 1));
-}
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-function useReducedMotion() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(REDUCED_MOTION);
-      query.addEventListener("change", onChange);
-      return () => query.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => false,
-  );
 }
 
 export default function HeroMotion() {
