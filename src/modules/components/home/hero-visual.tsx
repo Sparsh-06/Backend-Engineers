@@ -35,24 +35,24 @@ const visualSteps = [
 
         {/* Nodes */}
         <div className="absolute left-2 top-[78px] flex flex-col items-center">
-          <div className="h-9 w-9 rounded-full border border-black/15 bg-white flex items-center justify-center font-mono text-[10px] font-semibold text-black/75 shadow-sm">
+          <div className="h-9 w-9 rounded-full border border-black/15 bg-white flex items-center justify-center text-[10px] font-semibold text-black/75 shadow-sm">
             User
           </div>
         </div>
         <div className="absolute left-[130px] top-[74px] flex flex-col items-center">
-          <div className="h-11 w-11 rounded-full border border-black bg-black flex items-center justify-center font-mono text-[10px] font-semibold text-[#EEE9E3] shadow-md">
+          <div className="h-11 w-11 rounded-full border border-black bg-black flex items-center justify-center text-[10px] font-semibold text-[#EEE9E3] shadow-md">
             Route
           </div>
         </div>
         <div className="absolute right-2 top-[24px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/55 group-hover:text-[#ff4d00] font-semibold transition-colors">Fast Cache</span>
-          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center font-mono text-[10px] font-semibold text-black/60 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/55 group-hover:text-[#ff4d00] font-semibold transition-colors">Fast Cache</span>
+          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center text-[10px] font-semibold text-black/60 shadow-sm">
             ⚡
           </div>
         </div>
         <div className="absolute right-2 bottom-[24px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/55 group-hover:text-black/20 transition-colors">Database</span>
-          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-black/5 transition-colors flex items-center justify-center font-mono text-[10px] font-semibold text-black/60 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/55 group-hover:text-black/20 transition-colors">Database</span>
+          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-black/5 transition-colors flex items-center justify-center text-[10px] font-semibold text-black/60 shadow-sm">
             💾
           </div>
         </div>
@@ -105,31 +105,31 @@ const visualSteps = [
 
         {/* Nodes */}
         <div className="absolute left-2 top-[78px]">
-          <div className="h-9 w-9 rounded-full border border-black/15 bg-white flex items-center justify-center font-mono text-[10px] font-semibold text-black/75 shadow-sm">
+          <div className="h-9 w-9 rounded-full border border-black/15 bg-white flex items-center justify-center text-[10px] font-semibold text-black/75 shadow-sm">
             Traffic
           </div>
         </div>
         <div className="absolute left-[130px] top-[74px]">
-          <div className="h-11 w-11 rounded-full border border-black bg-black flex items-center justify-center font-mono text-[10px] font-semibold text-[#EEE9E3] shadow-md">
+          <div className="h-11 w-11 rounded-full border border-black bg-black flex items-center justify-center text-[10px] font-semibold text-[#EEE9E3] shadow-md">
             LB
           </div>
         </div>
         {/* Servers */}
         <div className="absolute right-2 top-[24px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/55 group-hover:text-[#ff4d00] transition-colors">Server A</span>
-          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center font-mono text-[10px] font-semibold text-black/60 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/55 group-hover:text-[#ff4d00] transition-colors">Server A</span>
+          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center text-[10px] font-semibold text-black/60 shadow-sm">
             srv
           </div>
         </div>
         <div className="absolute right-2 top-[78px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/45 group-hover:text-black/20 transition-colors">Server B (Busy)</span>
-          <div className="h-9 w-9 rounded-full border border-red-500/30 bg-white flex items-center justify-center font-mono text-[10px] font-semibold text-red-500/70 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/45 group-hover:text-black/20 transition-colors">Server B (Busy)</span>
+          <div className="h-9 w-9 rounded-full border border-red-500/30 bg-white flex items-center justify-center text-[10px] font-semibold text-red-500/70 shadow-sm">
             ⚠️
           </div>
         </div>
         <div className="absolute right-2 bottom-[24px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/55 group-hover:text-[#ff4d00] transition-colors">Server C</span>
-          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center font-mono text-[10px] font-semibold text-black/60 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/55 group-hover:text-[#ff4d00] transition-colors">Server C</span>
+          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center text-[10px] font-semibold text-black/60 shadow-sm">
             srv
           </div>
         </div>
@@ -168,24 +168,24 @@ const visualSteps = [
 
         {/* Nodes */}
         <div className="absolute left-2 top-[78px] flex flex-col items-center">
-          <div className="h-9 w-9 rounded-full border border-black/15 bg-white flex items-center justify-center font-mono text-[10px] font-semibold text-black/75 shadow-sm">
+          <div className="h-9 w-9 rounded-full border border-black/15 bg-white flex items-center justify-center text-[10px] font-semibold text-black/75 shadow-sm">
             Query
           </div>
         </div>
         <div className="absolute left-[130px] top-[74px] flex flex-col items-center">
-          <div className="h-11 w-11 rounded-full border border-black bg-black flex items-center justify-center font-mono text-[10px] font-semibold text-[#EEE9E3] shadow-md">
+          <div className="h-11 w-11 rounded-full border border-black bg-black flex items-center justify-center text-[10px] font-semibold text-[#EEE9E3] shadow-md">
             Hash
           </div>
         </div>
         <div className="absolute right-2 top-[24px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/45 group-hover:text-[#ff4d00] transition-colors">Shard 2 (N-Z)</span>
-          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center font-mono text-[10px] font-semibold text-black/60 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/45 group-hover:text-[#ff4d00] transition-colors">Shard 2 (N-Z)</span>
+          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center text-[10px] font-semibold text-black/60 shadow-sm">
             💾
           </div>
         </div>
         <div className="absolute right-2 bottom-[24px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/55 group-hover:text-black/20 transition-colors">Shard 1 (A-M)</span>
-          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-black/5 transition-colors flex items-center justify-center font-mono text-[10px] font-semibold text-black/60 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/55 group-hover:text-black/20 transition-colors">Shard 1 (A-M)</span>
+          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-black/5 transition-colors flex items-center justify-center text-[10px] font-semibold text-black/60 shadow-sm">
             💾
           </div>
         </div>
@@ -229,24 +229,24 @@ const visualSteps = [
 
         {/* Nodes */}
         <div className="absolute left-2 top-[78px]">
-          <div className="h-9 w-9 rounded-full border border-black/15 bg-white flex items-center justify-center font-mono text-[10px] font-semibold text-black/75 shadow-sm">
+          <div className="h-9 w-9 rounded-full border border-black/15 bg-white flex items-center justify-center text-[10px] font-semibold text-black/75 shadow-sm">
             Task
           </div>
         </div>
         <div className="absolute left-[130px] top-[74px]">
-          <div className="h-11 w-11 rounded-full border border-black bg-black flex items-center justify-center font-mono text-[10px] font-semibold text-[#EEE9E3] shadow-md">
+          <div className="h-11 w-11 rounded-full border border-black bg-black flex items-center justify-center text-[10px] font-semibold text-[#EEE9E3] shadow-md">
             API
           </div>
         </div>
         <div className="absolute right-2 top-[24px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/45 group-hover:text-[#ff4d00] transition-colors">Worker</span>
-          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center font-mono text-[10px] font-semibold text-black/60 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/45 group-hover:text-[#ff4d00] transition-colors">Worker</span>
+          <div className="h-9 w-9 rounded-full border border-black/10 bg-white group-hover:border-[#ff4d00] transition-colors flex items-center justify-center text-[10px] font-semibold text-black/60 shadow-sm">
             ⚙️
           </div>
         </div>
         <div className="absolute right-2 top-[78px] flex items-center gap-2">
-          <span className="font-mono text-[9px] uppercase tracking-wider text-black/55 group-hover:text-black/20 transition-colors">Direct block</span>
-          <div className="h-9 w-9 rounded-full border border-black/10 bg-white flex items-center justify-center font-mono text-[10px] font-semibold text-black/60 shadow-sm">
+          <span className="text-[9px] uppercase tracking-wider text-black/55 group-hover:text-black/20 transition-colors">Direct block</span>
+          <div className="h-9 w-9 rounded-full border border-black/10 bg-white flex items-center justify-center text-[10px] font-semibold text-black/60 shadow-sm">
             ⏳
           </div>
         </div>
@@ -268,7 +268,7 @@ export default function HeroVisual() {
       {/* Title / Switcher row */}
       <div className="flex items-center justify-between border-b border-black/5 pb-3">
         <div>
-          <span className="block font-mono text-[8px] uppercase tracking-[0.18em] text-[#ff4d00] font-semibold">
+          <span className="block text-[8px] uppercase tracking-[0.18em] text-[#ff4d00] font-semibold">
             {currentStep.label}
           </span>
           <h3 className="text-sm font-semibold text-black transition-all duration-300">
@@ -278,7 +278,7 @@ export default function HeroVisual() {
         
         <button
           onClick={handleNext}
-          className="font-mono text-[9px] font-semibold uppercase tracking-widest text-black transition hover:text-[#ff4d00]"
+          className="text-[9px] font-semibold uppercase tracking-widest text-black transition hover:text-[#ff4d00]"
         >
           Next Visual →
         </button>
@@ -290,8 +290,8 @@ export default function HeroVisual() {
       {/* Humanized Explanation Footer */}
       <div className="mt-8 border-t border-black/10 pt-4 px-2">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#ff4d00] font-semibold">How it works</span>
-          <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-black/35 font-semibold">
+          <span className="text-[9px] uppercase tracking-[0.18em] text-[#ff4d00] font-semibold">How it works</span>
+          <span className="text-[9px] uppercase tracking-[0.18em] text-black/35 font-semibold">
             {currentStep.hint}
           </span>
         </div>

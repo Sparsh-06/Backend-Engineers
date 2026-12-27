@@ -7,7 +7,7 @@ import { fieldNotes } from "@/data/field-notes";
 
 const siteName = "Backend Engineer";
 const description =
-  "Short, curated takes on real engineering blog posts, postmortems, and incidents worth understanding - reactions, not summaries.";
+  "Short, curated takes on real engineering blog posts, postmortems, and incidents worth understanding. Reactions, not summaries.";
 
 export const metadata: Metadata = {
   title: "Field Notes",
@@ -102,7 +102,7 @@ export default function BlogPage() {
               </p>
               <Link
                 href="/topics"
-                className="mt-8 inline-block rounded-full bg-black px-6 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+                className="mt-8 inline-block rounded-none bg-black px-6 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
               >
                 Browse topics instead →
               </Link>

@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { interviewQuestions, getCoveredTopicSlugs } from "@/data/interview-questions";
 
-export const alt = "Backend Engineer - Interview Prep";
+export const alt = "Backend Engineer: Interview Prep";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

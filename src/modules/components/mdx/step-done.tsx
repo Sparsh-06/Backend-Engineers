@@ -19,7 +19,7 @@ export default function StepDone({ project, n }: { project: string; n: number })
       aria-pressed={done}
       aria-label={`Step ${n} works`}
       onClick={toggle}
-      className={`mt-3 flex cursor-pointer items-center gap-3 rounded-full border border-black py-2 pl-2 pr-5 text-sm font-semibold text-black transition ${
+      className={`mt-3 flex cursor-pointer items-center gap-3 rounded-none border border-black py-2 pl-2 pr-5 text-sm font-semibold text-black transition ${
         done ? "bg-[#d9ff63]" : "hover:bg-white"
       }`}
     >

@@ -83,7 +83,7 @@ If an async Python service is slow for everybody at once, look for a blocking ca
 
 These two are just agreements about how a web server talks to your Python app. **WSGI** is the older one. A request comes in, your function runs, an answer goes out, and that worker is busy the whole time. Flask is built on it, and so is classic Django. **ASGI** is the async version. One worker can hold many requests that are waiting, and it can keep a WebSocket open. FastAPI uses it, and Django supports it too.
 
-With either one, you normally start several worker processes, often around one per CPU core, because each process has its own GIL. That's the answer to "how does Python use all my cores?" in most real deployments - it runs several Pythons.
+With either one, you normally start several worker processes, often around one per CPU core, because each process has its own GIL. That's the answer to "how does Python use all my cores?" in most real deployments: it runs several Pythons.
 
 ## Which one should you pick?
 

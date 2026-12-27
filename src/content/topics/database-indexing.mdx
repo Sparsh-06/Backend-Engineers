@@ -100,7 +100,7 @@ Limit  (actual rows=20 loops=1)
         Index Cond: (user_id = 42)
 ```
 
-The full read is gone. So is the sorting step, because inside user 42 the index already keeps orders in date order - the database reads the first 20 and stops.
+The full read is gone. So is the sorting step, because inside user 42 the index already keeps orders in date order. The database reads the first 20 and stops.
 
 <Callout>
 `EXPLAIN ANALYZE` really runs your query. Put it in front of a `DELETE` and those rows are really deleted. For anything that changes data, use plain `EXPLAIN`, which only shows the plan, or wrap it in a transaction and roll it back.
@@ -112,7 +112,7 @@ Think of the contacts on your phone, sorted by last name and then by first name.
 
 An index on `(user_id, created_at)` works the same way. It's great for "orders from user 42," and for "orders from user 42 since January." It's very little help for "all orders since January," because those dates are scattered across every user.
 
-A good rule when you build one: put the columns you match exactly first, then the one you sort by or use as a range. And if you already have an index on `(user_id, created_at)`, you rarely need another one on just `user_id` - the first one already covers it.
+A good rule when you build one: put the columns you match exactly first, then the one you sort by or use as a range. And if you already have an index on `(user_id, created_at)`, you rarely need another one on just `user_id`. The first one already covers it.
 
 ## Why your index is being ignored
 
@@ -125,12 +125,12 @@ Sometimes you add the index and nothing changes. It's nearly always one of these
 
 ## Not everything fits a B-tree
 
-The default type handles equals, greater than, less than, and sorting, which is most of what you'll ever need. For other kinds of questions, Postgres has other kinds of indexes. GIN is for looking *inside* things - a word inside a document, a tag inside a list, a key inside `jsonb`. GiST is for things that overlap or sit near each other, like bookings that clash or the closest restaurants.
+The default type handles equals, greater than, less than, and sorting, which is most of what you'll ever need. For other kinds of questions, Postgres has other kinds of indexes. GIN is for looking *inside* things: a word inside a document, a tag inside a list, a key inside `jsonb`. GiST is for things that overlap or sit near each other, like bookings that clash or the closest restaurants.
 
 ## Why not index everything, then?
 
 Because every index is one more thing to keep up to date. Add an order, and the database has to update the table and then every index on it. Ten indexes make every insert noticeably more work, and they all take up disk and memory too.
 
-So add one when a real query needs it. Every now and then, check for ones nobody uses - Postgres counts this for you in `pg_stat_user_indexes`. And when you add one to a live table, use `CREATE INDEX CONCURRENTLY`, because the plain version blocks writes to that table until it's finished.
+So add one when a real query needs it. Every now and then, check for ones nobody uses. Postgres counts this for you in `pg_stat_user_indexes`. And when you add one to a live table, use `CREATE INDEX CONCURRENTLY`, because the plain version blocks writes to that table until it's finished.
 
 One last thing that surprises a lot of people: Postgres doesn't create an index for your foreign keys. If `orders.user_id` points at `users` and you never added one yourself, you already have the slow query from the top of this page.

@@ -40,7 +40,7 @@ export default function DeepDiveDetail({
                 <span>·</span>
                 <span>{article.category}</span>
               </div>
-              <h1 className="mt-4 text-balance text-4xl font-semibold leading-[.96] tracking-[-.06em] sm:text-6xl">
+              <h1 className="mt-4 text-balance text-4xl font-semibold leading-[.96] tracking-[-.03em] sm:text-6xl">
                 {article.title}
               </h1>
               <p className="mt-5 text-lg text-[#ff4d00]">{article.tagline}</p>
@@ -71,7 +71,7 @@ export default function DeepDiveDetail({
                         href={`/topics/${topic.slug}`}
                         className="group flex items-start gap-4 border-b border-black/15 py-5"
                       >
-                        <span className="font-mono text-[11px] text-[#ff4d00]">
+                        <span className="text-[11px] text-[#ff4d00]">
                           0{index + 1}
                         </span>
                         <div>

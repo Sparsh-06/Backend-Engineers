@@ -6,7 +6,7 @@ import CopyLine from "@/modules/components/happened/copy-line";
 import SetupSteps from "@/modules/components/happened/setup-steps";
 import { explains, HAPPENED } from "@/data/happened";
 
-const title = "What Just Happened - See Why Your Express App Broke";
+const title = "What Just Happened: See Why Your Express App Broke";
 const description =
   "A free npm package for Express. Click a button in your app and watch the request go from the page to your server and back, with the exact spot it broke and how to fix it.";
 
@@ -54,8 +54,8 @@ export default function HappenedPage() {
 
       <section className="px-5 pb-16 pt-32 sm:px-8 lg:px-12 lg:pt-36">
         <div className="mx-auto max-w-6xl">
-          <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
-            Click a button. See what <em className="font-serif font-normal text-[#ff4d00]">just happened.</em>
+          <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
+            Click a button. See what <em className="font-normal text-[#ff4d00]">just happened.</em>
           </h1>
           <div className="mb-12 mt-7 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
             <p className="max-w-xl text-lg leading-relaxed text-black/60">
@@ -71,7 +71,7 @@ export default function HappenedPage() {
 
       <section className="border-t border-black/10 px-5 py-16 sm:px-8 lg:px-12 lg:py-24">
         <div className="mx-auto max-w-6xl">
-          <h2 className="text-4xl font-semibold tracking-[-.05em] sm:text-5xl">Two pastes and you&rsquo;re in.</h2>
+          <h2 className="text-4xl font-semibold tracking-[-.03em] sm:text-5xl">Two pastes and you&rsquo;re in.</h2>
           <div className="mt-10">
             <SetupSteps />
           </div>
@@ -86,8 +86,8 @@ export default function HappenedPage() {
 
       <section className="bg-black px-5 py-16 text-[#EEE9E3] sm:px-8 lg:px-12 lg:py-24">
         <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1.1fr_1fr_1fr] lg:gap-14">
-          <h2 className="max-w-sm text-balance text-4xl font-semibold leading-none tracking-[-.05em] sm:text-5xl">
-            What it can <em className="font-serif font-normal text-[#ff8051]">explain.</em>
+          <h2 className="max-w-sm text-balance text-4xl font-semibold leading-none tracking-[-.03em] sm:text-5xl">
+            What it can <em className="font-normal text-[#ff8051]">explain.</em>
           </h2>
           {(
             [
@@ -111,7 +111,7 @@ export default function HappenedPage() {
 
       <section className="px-5 py-16 sm:px-8 lg:px-12 lg:py-24">
         <div className="mx-auto max-w-6xl">
-          <h2 className="text-4xl font-semibold tracking-[-.05em] sm:text-5xl">Safe to leave in.</h2>
+          <h2 className="text-4xl font-semibold tracking-[-.03em] sm:text-5xl">Safe to leave in.</h2>
           <dl className="mt-10 grid gap-8 sm:grid-cols-3 sm:gap-10">
             {safety.map(([term, detail]) => (
               <div key={term}>
@@ -122,7 +122,7 @@ export default function HappenedPage() {
           </dl>
           <div className="mt-14 grid gap-6 rounded-4xl bg-[#d9ff63] p-7 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-end">
             <div className="max-w-2xl">
-              <h3 className="text-2xl font-semibold tracking-[-.04em]">It&rsquo;s a beta, so here is what it can&rsquo;t do yet.</h3>
+              <h3 className="text-2xl font-semibold tracking-[-.03em]">It&rsquo;s a beta, so here is what it can&rsquo;t do yet.</h3>
               <p className="mt-3 text-base leading-relaxed text-black/70">
                 It sees inside Express 4 and 5, and Postgres through pg. Next.js API routes and other
                 backends are not covered yet. It also slows a server under heavy load, so turn it off
@@ -140,7 +140,7 @@ export default function HappenedPage() {
               href={HAPPENED.npmUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-fit rounded-full bg-black px-6 py-3.5 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+              className="w-fit rounded-none bg-black px-6 py-3.5 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
             >
               Full guide on npm ↗
             </a>

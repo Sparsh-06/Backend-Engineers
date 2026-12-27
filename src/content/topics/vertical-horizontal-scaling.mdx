@@ -26,7 +26,7 @@ There's a quieter catch too. A bigger machine only helps if your program can use
 
 The moment you have two servers, things you never thought about start to matter. A login kept in one server's memory is missing on the other. A file saved to the local disk is only there half the time. A scheduled job runs twice, because both servers have the same schedule.
 
-So before you add the second server, whatever must survive between requests has to move somewhere both can reach - sessions to Redis, uploads to object storage, scheduled jobs to one place that hands them out. The next lesson, on [stateless and stateful systems](/topics/stateless-stateful), is about exactly that.
+So before you add the second server, whatever must survive between requests has to move somewhere both can reach: sessions to Redis, uploads to object storage, scheduled jobs to one place that hands them out. The next lesson, on [stateless and stateful systems](/topics/stateless-stateful), is about exactly that.
 
 After that, adding the third and the thirtieth is easy. You also get something no big machine can give you: one can die, or be updated, while the others keep serving.
 
@@ -60,4 +60,4 @@ That's why most systems grow in the same order. The app servers go wide early, a
 
 Before either one, look for the slow query. A missing index can make one server feel like a tenth of a server, and no amount of hardware is as cheap as fixing it.
 
-Then scale up while it's simple, and scale out when you need to survive a machine dying or when the bigger one gets silly money. Most teams end up with a bit of both - a handful of medium-sized app servers, and one good, large database.
+Then scale up while it's simple, and scale out when you need to survive a machine dying or when the bigger one gets silly money. Most teams end up with a bit of both: a handful of medium-sized app servers, and one good, large database.

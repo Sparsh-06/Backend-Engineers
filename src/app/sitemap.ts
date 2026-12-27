@@ -67,6 +67,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"/cloud",
 		"/deep-dives",
 		"/blog",
+		"/terms",
 		"/shelf",
 		"/watch",
 		"/happened",

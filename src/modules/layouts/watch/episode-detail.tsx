@@ -33,8 +33,8 @@ export default function EpisodeDetail({ video, content, pages, upNext }: Props) 
               {episodeLabel(video)}
             </Link>
           </div>
-          <h1 className="mt-5 text-balance text-4xl font-semibold leading-[.96] tracking-[-.06em] sm:text-6xl">
-            {video.title} <em className="font-serif font-normal text-[#ff4d00]">{video.accent}</em>
+          <h1 className="mt-5 text-balance text-4xl font-semibold leading-[.96] tracking-[-.03em] sm:text-6xl">
+            {video.title} <em className="font-normal text-[#ff4d00]">{video.accent}</em>
           </h1>
           <p className="mb-9 mt-4 max-w-2xl text-lg leading-relaxed text-black/60">{video.hook}</p>
 
@@ -89,7 +89,7 @@ export default function EpisodeDetail({ video, content, pages, upNext }: Props) 
       {upNext.length > 0 && (
         <section className="border-t border-black/10 px-5 py-14 sm:px-8 lg:px-12">
           <div className="mx-auto max-w-6xl">
-            <h2 className="text-3xl font-semibold tracking-[-.045em]">Up next</h2>
+            <h2 className="text-3xl font-semibold tracking-[-.03em]">Up next</h2>
             <ul className="rail-scroll -mx-5 mt-7 flex snap-x scroll-px-5 gap-5 overflow-x-auto px-5 pb-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0">
               {upNext.map((item) => (
                 <li key={item.slug} className="w-[68vw] max-w-70 shrink-0 snap-start sm:w-auto">

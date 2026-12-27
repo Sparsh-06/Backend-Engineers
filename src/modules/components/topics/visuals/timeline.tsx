@@ -18,7 +18,7 @@ export default function Timeline({ visual }: { visual: TimelineVisual }) {
               type="button"
               aria-current={index === activeIndex}
               onClick={() => setActiveIndex(index)}
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] font-semibold transition ${
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-none border text-[10px] font-semibold transition ${
                 index === activeIndex
                   ? "border-black bg-black text-[#EEE9E3]"
                   : index < activeIndex

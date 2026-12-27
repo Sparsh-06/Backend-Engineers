@@ -39,7 +39,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
       <section className="px-5 pb-16 pt-32 sm:px-8 sm:pt-36 lg:px-12">
         <div className="mx-auto grid max-w-6xl items-center gap-14 md:grid-cols-[1fr_340px] lg:gap-20">
           <div>
-            <nav aria-label="Breadcrumb" className="font-mono text-[11px] uppercase tracking-[0.16em] text-black/45">
+            <nav aria-label="Breadcrumb" className="text-[11px] uppercase tracking-[0.16em] text-black/45">
               <Link href="/shelf" className="hover:text-black">
                 The Shelf
               </Link>
@@ -48,7 +48,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
               <span className="px-2">·</span>
               <span>{item.kind}</span>
             </nav>
-            <h1 className="mt-6 text-balance text-5xl font-semibold leading-[.95] tracking-[-.06em] sm:text-6xl lg:text-7xl">
+            <h1 className="mt-6 text-balance text-5xl font-semibold leading-[.95] tracking-[-.03em] sm:text-6xl lg:text-7xl">
               {item.title}
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-black/65">{item.tagline}</p>
@@ -108,7 +108,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
             </div>
             {item.authorNote && (
               <figure className="mt-8 border-l-2 border-[#ff4d00] pl-5">
-                <blockquote className="font-serif text-xl italic leading-snug text-black/85">
+                <blockquote className="text-xl italic leading-snug text-black/85">
                   &ldquo;{item.authorNote.text}&rdquo;
                 </blockquote>
                 <figcaption className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-black/45">
@@ -124,7 +124,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
             <ul className="mt-5 border-t border-black/15">
               {item.audience.map((line, index) => (
                 <li key={line} className="flex gap-4 border-b border-black/15 py-5">
-                  <span className="font-mono text-[11px] text-[#ff4d00]">0{index + 1}</span>
+                  <span className="text-[11px] text-[#ff4d00]">0{index + 1}</span>
                   <span className="text-base leading-snug text-black/80">{line}</span>
                 </li>
               ))}
@@ -149,10 +149,10 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
           <div className="mx-auto max-w-6xl">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#d9ff63]">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-[#d9ff63]">
                   Look inside
                 </p>
-                <h2 className="mt-3 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">
+                <h2 className="mt-3 text-3xl font-semibold tracking-[-.03em] sm:text-4xl">
                   A few pages, before you download.
                 </h2>
               </div>
@@ -179,7 +179,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
                     />
                   </a>
                   <p className="mt-3 text-sm leading-snug text-white/70">
-                    <span className="font-mono text-[11px] text-white/40">p.{preview.page} · </span>
+                    <span className="text-[11px] text-white/40">p.{preview.page} · </span>
                     {preview.caption}
                   </p>
                 </li>
@@ -197,7 +197,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-black/45">
                 What&rsquo;s inside
               </p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-[-.04em] sm:text-4xl">
+              <h2 className="mt-3 text-3xl font-semibold tracking-[-.03em] sm:text-4xl">
                 {chapterCount} chapters, in the order you need them.
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-black/55">
@@ -210,7 +210,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
             <div>
               {item.parts.map((part) => (
                 <div key={part.label} className="mb-10 last:mb-0">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/45">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-black/45">
                     {part.label}
                   </p>
                   <ol className="mt-3 border-t border-black/15">
@@ -219,11 +219,11 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
                       return (
                         <li key={chapter.number} className="border-b border-black/15 py-5">
                           <div className="flex items-baseline gap-4">
-                            <span className="w-6 shrink-0 font-mono text-xs font-semibold text-[#ff4d00]">
+                            <span className="w-6 shrink-0 text-xs font-semibold text-[#ff4d00]">
                               {chapter.number}
                             </span>
                             <h3 className="text-lg font-semibold tracking-tight">{chapter.title}</h3>
-                            <span className="ml-auto shrink-0 font-mono text-[11px] text-black/40">
+                            <span className="ml-auto shrink-0 text-[11px] text-black/40">
                               p.{chapter.page}
                             </span>
                           </div>
@@ -239,7 +239,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
                                 <Link
                                   key={lesson.slug}
                                   href={`/topics/${lesson.slug}`}
-                                  className="rounded-full border border-black/12 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-black/70 transition hover:border-black hover:text-black"
+                                  className="rounded-none border border-black/12 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-black/70 transition hover:border-black hover:text-black"
                                 >
                                   {lesson.title}
                                 </Link>
@@ -264,7 +264,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-black/45">
               Versions & errata
             </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-.04em]">It gets better with every edition.</h2>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-.03em]">It gets better with every edition.</h2>
             <p className="mt-4 text-sm leading-relaxed text-black/55">
               Spotted a mistake or something that could be clearer? Tell me on GitHub and it goes
               into the next version, with credit.
@@ -274,7 +274,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
                 href={erratumUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full bg-black px-4 py-2 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+                className="rounded-none bg-black px-4 py-2 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
               >
                 Report a mistake ↗
               </a>
@@ -282,7 +282,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
                 href={releasesUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-black/20 px-4 py-2 text-xs font-semibold text-black/70 transition hover:border-black hover:text-black"
+                className="rounded-none border border-black/20 px-4 py-2 text-xs font-semibold text-black/70 transition hover:border-black hover:text-black"
               >
                 All versions ↗
               </a>
@@ -291,9 +291,9 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
           <ol className="border-t border-black/15">
             {item.changelog.map((change) => (
               <li key={change.version} className="flex gap-6 border-b border-black/15 py-5">
-                <span className="w-14 shrink-0 font-mono text-sm font-semibold">v{change.version}</span>
+                <span className="w-14 shrink-0 text-sm font-semibold">v{change.version}</span>
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-black/40">
+                  <p className="text-[11px] uppercase tracking-wider text-black/40">
                     {formatDate(change.date)}
                   </p>
                   <ul className="mt-1.5 space-y-1 text-sm leading-relaxed text-black/70">
@@ -312,7 +312,7 @@ export default function ShelfDetail({ item, lessonsByChapter }: Props) {
       <section className="px-5 pb-20 sm:px-8 lg:px-12">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 rounded-4xl bg-[#d9ff63] p-8 sm:p-12 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="max-w-lg text-3xl font-semibold leading-[1.05] tracking-[-.04em] sm:text-4xl">
+            <h2 className="max-w-lg text-3xl font-semibold leading-[1.05] tracking-[-.03em] sm:text-4xl">
               Put it on your shelf.
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-black/65">

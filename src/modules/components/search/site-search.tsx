@@ -140,7 +140,7 @@ export default function SiteSearch() {
         <button
           type="button"
           onClick={() => dialog.current?.close()}
-          className="cursor-pointer rounded-lg border border-black/15 px-2 py-1 text-xs font-semibold text-black/55 hover:text-black"
+          className="cursor-pointer rounded-none border border-black/15 px-2 py-1 text-xs font-semibold text-black/55 hover:text-black"
         >
           Close
         </button>

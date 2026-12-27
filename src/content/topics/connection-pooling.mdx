@@ -10,7 +10,7 @@ group: "data-storage"
 
 Imagine calling a friend who has all the answers. You dial, wait for it to ring, say hello, ask one question, and hang up. Then you think of a second question, so you dial again, wait again, say hello again. Most of your time goes into making calls, and very little into asking questions.
 
-That's what an app does when it opens a new database connection for every query. The two sides have to find each other, set up encryption, and log in before a single row moves. A connection pool is just the decision to stop hanging up - open a few connections once, and let requests take turns using them.
+That's what an app does when it opens a new database connection for every query. The two sides have to find each other, set up encryption, and log in before a single row moves. A connection pool is just the decision to stop hanging up: open a few connections once, and let requests take turns using them.
 
 ```js
 import pg from "pg";
@@ -38,7 +38,7 @@ FATAL:  sorry, too many clients already
 
 Fewer than most people guess. If you get 500 requests a second and each one holds a connection for 20 milliseconds, then at any moment only about 10 are busy. The sum is just 500 × 0.02.
 
-The number that gets people into trouble is the second one. Here, traffic never changes and the pool never changes - only how long each request holds on:
+The number that gets people into trouble is the second one. Here, traffic never changes and the pool never changes, only how long each request holds on:
 
 <Simulator
   title="500 requests per second, 20 connections"
@@ -90,7 +90,7 @@ When the pool runs out, the obvious fix is to raise the limit. Sometimes that's 
 
 A database with 8 CPU cores can only really work on about 8 things at once. Send it 200 queries together and it keeps switching between them, and all of them get slower. The Postgres wiki suggests starting at around twice your number of cores, plus one or so per disk, which is about 17 for that machine. That sounds tiny, but start there and test before going higher.
 
-Remember that every copy of your app has its own pool, too. Twenty copies with ten connections each is 200 connections - already double what Postgres allows by default. It often shows up during a deploy, when the old copies and the new ones are running side by side for a minute.
+Remember that every copy of your app has its own pool, too. Twenty copies with ten connections each is 200 connections, already double what Postgres allows by default. It often shows up during a deploy, when the old copies and the new ones are running side by side for a minute.
 
 ## What actually uses them all up
 
@@ -115,10 +115,10 @@ Set a limit on how long a request can wait for a connection. In node-postgres th
 
 At some point you have hundreds of copies of your app, or serverless functions popping up all the time, and even tiny pools add up to too many. That's when people put PgBouncer in the middle. It's a small program that accepts thousands of connections from your apps and shares a few real ones between them.
 
-It's usually set to transaction mode, which means you only get a real connection for as long as your transaction lasts. That's where the big saving comes from, but there's a catch - your next transaction might land on a different connection. So anything that depends on staying on the same one, like a plain `SET` or `LISTEN`, stops working the way you'd expect.
+It's usually set to transaction mode, which means you only get a real connection for as long as your transaction lasts. That's where the big saving comes from, but there's a catch: your next transaction might land on a different connection. So anything that depends on staying on the same one, like a plain `SET` or `LISTEN`, stops working the way you'd expect.
 
 ## The one number to watch
 
 Keep an eye on how many requests are waiting for a connection. In node-postgres that's `pool.waitingCount`, and it should be zero nearly all the time. It starts climbing before anything else looks broken.
 
-When it does climb, look at the database. If the database is busy, you have slow queries or you've outgrown the machine. If it's sitting idle while your app is stuck waiting, something is holding on to connections without using them - and now you know the two places to look.
+When it does climb, look at the database. If the database is busy, you have slow queries or you've outgrown the machine. If it's sitting idle while your app is stuck waiting, something is holding on to connections without using them, and now you know the two places to look.

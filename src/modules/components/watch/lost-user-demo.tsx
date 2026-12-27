@@ -95,7 +95,7 @@ export default function LostUserDemo() {
               type="button"
               aria-pressed={mode === value}
               onClick={() => choose(value)}
-              className={`cursor-pointer rounded-full px-3 py-1.5 transition ${
+              className={`cursor-pointer rounded-none px-3 py-1.5 transition ${
                 mode === value ? "bg-black text-[#EEE9E3]" : "text-black/60 hover:text-black"
               }`}
             >
@@ -186,7 +186,7 @@ export default function LostUserDemo() {
           type="button"
           onClick={() => setStep(1)}
           disabled={running}
-          className="rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-[#EEE9E3] transition enabled:cursor-pointer enabled:hover:bg-[#ff4d00] disabled:opacity-40"
+          className="rounded-none bg-black px-5 py-2.5 text-sm font-semibold text-[#EEE9E3] transition enabled:cursor-pointer enabled:hover:bg-[#ff4d00] disabled:opacity-40"
         >
           {step === timeline.length ? "Run it again" : "All three press Pay"}
         </button>

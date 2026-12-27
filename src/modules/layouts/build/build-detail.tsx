@@ -16,7 +16,7 @@ type Props = {
   next: { slug: string; title: string; tagline: string };
 };
 
-const h2 = "text-2xl font-semibold leading-[1.1] tracking-[-.04em] sm:text-3xl";
+const h2 = "text-2xl font-semibold leading-[1.1] tracking-[-.03em] sm:text-3xl";
 
 export default function BuildDetail({ project, content, steps, relatedTopics, next }: Props) {
   const video = findVideoFor("builds", project.slug);
@@ -34,7 +34,7 @@ export default function BuildDetail({ project, content, steps, relatedTopics, ne
                 </Link>
                 , {project.difficulty.toLowerCase()}, {steps.length} steps, {project.timeEstimate}
               </p>
-              <h1 className="mt-6 text-balance text-4xl font-semibold leading-[.98] tracking-[-.055em] sm:text-6xl">
+              <h1 className="mt-6 text-balance text-4xl font-semibold leading-[.98] tracking-[-.03em] sm:text-6xl">
                 {project.title}
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-black/60">{project.description}</p>
@@ -109,7 +109,7 @@ export default function BuildDetail({ project, content, steps, relatedTopics, ne
             >
               <span>
                 <span className="block text-sm text-white/60">Next project</span>
-                <span className="mt-2 block text-2xl font-semibold leading-tight tracking-[-.04em] sm:text-3xl">{next.title}</span>
+                <span className="mt-2 block text-2xl font-semibold leading-tight tracking-[-.03em] sm:text-3xl">{next.title}</span>
                 <span className="mt-2 block text-white/70">{next.tagline}</span>
               </span>
               <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#ff4d00] text-xl text-black transition group-hover:translate-x-1">

@@ -24,7 +24,7 @@ export default async function AnalyticsLoginPage({
           Enter password
         </h1>
         {error && (
-          <p className="mt-3 text-sm text-red-600">Wrong password - try again.</p>
+          <p className="mt-3 text-sm text-red-600">Wrong password. Try again.</p>
         )}
         <input type="hidden" name="next" value={next ?? ""} />
         <input
@@ -37,7 +37,7 @@ export default async function AnalyticsLoginPage({
         />
         <button
           type="submit"
-          className="mt-4 w-full rounded-full bg-black px-4 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+          className="mt-4 w-full rounded-none bg-black px-4 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
         >
           Enter
         </button>

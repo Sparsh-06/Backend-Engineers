@@ -82,7 +82,7 @@ export default function BreakItDemo() {
       {/* The shop */}
       <div className="relative flex flex-col p-7 pb-24 sm:p-10 sm:pb-28">
         <p className="text-sm text-black/50">Your app, on localhost</p>
-        <p className="mt-8 text-4xl font-semibold tracking-[-.05em] sm:text-5xl">Desk lamp</p>
+        <p className="mt-8 text-4xl font-semibold tracking-[-.03em] sm:text-5xl">Desk lamp</p>
         <p className="mt-2 text-lg text-black/55">₹1,499</p>
         <div className="mt-7 flex flex-wrap gap-2.5" role="group" aria-label="Buttons in the broken shop">
           {breakages.map((breakage) => {
@@ -93,7 +93,7 @@ export default function BreakItDemo() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => press(breakage)}
-                className={`cursor-pointer rounded-xl border px-4 py-3 text-sm font-semibold transition active:scale-95 ${
+                className={`cursor-pointer rounded-none border px-4 py-3 text-sm font-semibold transition active:scale-95 ${
                   selected
                     ? "border-black bg-black text-white"
                     : "border-black/20 text-black hover:border-black"
@@ -193,7 +193,7 @@ export default function BreakItDemo() {
                   <button
                     type="button"
                     onClick={() => setFixOpen(true)}
-                    className="mt-4 cursor-pointer rounded-full bg-black px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#ff4d00] hover:text-black"
+                    className="mt-4 cursor-pointer rounded-none bg-black px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#ff4d00] hover:text-black"
                   >
                     How do I fix it?
                   </button>

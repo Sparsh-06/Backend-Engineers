@@ -6,9 +6,9 @@ import SiteFooter from "@/modules/components/common/site-footer";
 import { howItWorksArticles } from "@/data/how-it-works";
 
 export const metadata: Metadata = {
-  title: "Deep Dives - How Everyday Tech Actually Works",
+  title: "Deep Dives: How Everyday Tech Actually Works",
   description:
-    "How VPNs, cloud gaming, BitTorrent, and video streaming actually work - standalone explainers, same no-fluff style as the rest of this site.",
+    "How VPNs, cloud gaming, BitTorrent, and video streaming actually work. Standalone explainers, same no-fluff style as the rest of this site.",
   keywords: [
     "how does a vpn work",
     "how does cloud gaming work",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Deep Dives - How Everyday Tech Actually Works",
+    title: "Deep Dives: How Everyday Tech Actually Works",
     description:
       "Standalone explainers for the systems behind things you use every day, explained the same way this site explains backend engineering.",
     url: "/deep-dives",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Deep Dives - How Everyday Tech Actually Works",
+    title: "Deep Dives: How Everyday Tech Actually Works",
     description: "Standalone explainers for the systems behind things you use every day.",
   },
 };
@@ -73,7 +73,7 @@ export default function DeepDivesPage() {
           <div className="mt-16 grid gap-14">
             {groups.map(([category, articles]) => (
               <div key={category}>
-                <h2 className="text-2xl font-semibold tracking-[-.04em]">{category}</h2>
+                <h2 className="text-2xl font-semibold tracking-[-.03em]">{category}</h2>
                 <ul className="mt-4 border-t border-black/15">
                   {articles.map((article) => (
                     <li key={article.slug} className="border-b border-black/15">

@@ -1,0 +1,337 @@
+/* Plain styles are each scene's finished picture, shown for reduced motion.
+   Everything moves by transform and opacity only. */
+.scene {
+  fill: #000;
+}
+.scene :is(g, path, circle, text, rect) {
+  transform-box: view-box;
+}
+
+.lit {
+  opacity: 0;
+}
+.climbX {
+  transform: translateX(208px);
+}
+.climbY {
+  transform: translateY(-100px);
+}
+.ask,
+.puff,
+.ring,
+.page,
+.cursor,
+.parcel {
+  opacity: 0;
+}
+.term:nth-of-type(n + 3),
+.service:not(:first-of-type) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Interview Prep: 9s */
+  .climbX {
+    animation: climbX 9s infinite;
+  }
+  .climbY {
+    animation: climbY 9s infinite;
+  }
+  .ask {
+    transform-origin: 66px 168px;
+    animation: ask 9s infinite;
+  }
+  .solved {
+    transform-origin: 66px 160px;
+    animation: solved 9s infinite;
+  }
+  .lit {
+    animation: lit 9s infinite;
+    animation-delay: calc(var(--at) * 2.25s);
+  }
+
+  /* Canvas: 8s */
+  .dragged {
+    animation: dragged 8s infinite;
+  }
+  .cursor {
+    animation: cursor 8s infinite;
+  }
+  .newWire {
+    animation: newWire 8s infinite;
+  }
+  .traffic {
+    animation: traffic 8s infinite;
+  }
+  .request {
+    animation: request 0.9s linear infinite;
+  }
+  .heat {
+    animation: heat 8s infinite;
+  }
+  .database {
+    transform-origin: 230px 146px;
+    animation: database 8s infinite;
+  }
+  .crack {
+    stroke-dasharray: 1;
+    animation: crack 8s infinite;
+  }
+  .warning {
+    transform-origin: 230px 69px;
+    animation: warning 8s infinite;
+  }
+
+  /* Build It: 5s */
+  .belt {
+    animation: belt 1s linear infinite;
+  }
+  .longLink {
+    animation: longLink 5s infinite;
+  }
+  .shortLink {
+    animation: shortLink 5s infinite;
+  }
+  .machine {
+    transform-origin: 140px 154px;
+    animation: machine 5s infinite;
+  }
+  .gear {
+    transform-origin: 136px 90px;
+    animation: turn 5s linear infinite;
+  }
+  .puff {
+    animation: puff 5s ease-out infinite;
+  }
+  .lamp {
+    animation: lamp 5s infinite;
+  }
+
+  /* Glossary: 4s a term */
+  .page {
+    transform-origin: 140px 190px;
+    animation: page 4s infinite;
+  }
+  .term,
+  .term:nth-of-type(n + 3) {
+    opacity: 0;
+    transform-origin: 140px 180px;
+    animation: term 12s infinite;
+    animation-delay: calc(var(--step) * 4s);
+  }
+
+  /* Cloud: 7.5s */
+  .hopX {
+    animation: hopX 7.5s infinite;
+  }
+  .hopY {
+    animation: hopY 7.5s infinite;
+  }
+  .cloud {
+    animation: cloud 7.5s ease-out infinite;
+    animation-delay: calc(var(--step) * 2.5s);
+  }
+  .service,
+  .service:not(:first-of-type) {
+    opacity: 0;
+    animation: service 7.5s infinite;
+    animation-delay: calc(var(--step) * 2.5s);
+  }
+
+  /* Deep Dives: 6s */
+  .parcel {
+    animation: parcel 6s infinite;
+  }
+  .padlock {
+    transform-origin: 150px 190px;
+    animation: padlock 6s infinite;
+  }
+  .pupil {
+    animation: pupil 6s infinite;
+  }
+  .eye {
+    transform-origin: 150px 180px;
+    animation: eye 6s infinite;
+  }
+  .lands {
+    animation: lands 12s linear infinite;
+  }
+  .ring {
+    transform-origin: 150px 62px;
+    animation: ring 6s ease-out infinite;
+  }
+}
+
+@keyframes climbX {
+  0%, 17% { transform: translateX(0); }
+  25%, 42% { transform: translateX(104px); }
+  50%, 100% { transform: translateX(208px); }
+}
+@keyframes climbY {
+  0% { opacity: 0; transform: translateY(-60px); animation-timing-function: ease-in; }
+  4% { opacity: 1; transform: translateY(0); }
+  17% { transform: translateY(0); animation-timing-function: ease-out; }
+  21.5% { transform: translateY(-88px); animation-timing-function: ease-in; }
+  25%, 42% { transform: translateY(-50px); animation-timing-function: ease-out; }
+  46.5% { transform: translateY(-138px); animation-timing-function: ease-in; }
+  50%, 58% { transform: translateY(-100px); animation-timing-function: ease-out; }
+  62% { transform: translateY(-122px); animation-timing-function: ease-in; }
+  66%, 94% { opacity: 1; transform: translateY(-100px); }
+  98%, 100% { opacity: 0; transform: translateY(-100px); }
+}
+@keyframes ask {
+  0%, 5%, 18%, 26%, 43%, 51%, 60%, 100% { opacity: 0; transform: scale(0.3); animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1); }
+  8%, 15%, 29%, 40%, 53%, 57% { opacity: 1; transform: none; }
+}
+@keyframes solved {
+  0%, 61% { opacity: 0; transform: scale(0.3); animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1); }
+  67%, 100% { opacity: 1; transform: none; }
+}
+@keyframes lit {
+  0%, 2% { opacity: 0; }
+  5%, 16% { opacity: 1; }
+  24%, 100% { opacity: 0; }
+}
+
+@keyframes dragged {
+  0% { opacity: 0; transform: translate(-46px, 50px); animation-timing-function: ease-in-out; }
+  5% { opacity: 1; transform: translate(-46px, 50px); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+  17%, 94% { opacity: 1; transform: none; }
+  99%, 100% { opacity: 0; transform: none; }
+}
+@keyframes cursor {
+  0% { opacity: 0; transform: none; }
+  5%, 19% { opacity: 1; transform: none; }
+  25%, 100% { opacity: 0; transform: translate(16px, 22px); }
+}
+@keyframes newWire {
+  0%, 17%, 99%, 100% { opacity: 0; }
+  22%, 94% { opacity: 1; }
+}
+@keyframes traffic {
+  0%, 22%, 66%, 100% { opacity: 0; }
+  26%, 62% { opacity: 1; }
+}
+@keyframes request {
+  to { transform: translate(var(--dx), var(--dy)); }
+}
+@keyframes heat {
+  0%, 30%, 100% { opacity: 0; }
+  60%, 94% { opacity: 1; }
+}
+@keyframes database {
+  0%, 48%, 64%, 100% { transform: none; }
+  50%, 54%, 58%, 62% { transform: rotate(-3deg) scale(1.03); }
+  52%, 56%, 60% { transform: rotate(3deg) scale(1.03); }
+}
+@keyframes crack {
+  0%, 60% { stroke-dashoffset: 1; opacity: 0; }
+  61% { stroke-dashoffset: 1; opacity: 1; }
+  66%, 94% { stroke-dashoffset: 0; opacity: 1; }
+  99%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes warning {
+  0%, 63% { opacity: 0; transform: scale(0.3); animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1); }
+  69%, 94% { opacity: 1; transform: none; }
+  99%, 100% { opacity: 0; transform: none; }
+}
+
+@keyframes belt {
+  to { transform: translateX(20px); }
+}
+@keyframes longLink {
+  0% { transform: translateX(-120px); opacity: 0; }
+  6% { opacity: 1; }
+  50%, 100% { transform: translateX(230px); opacity: 1; }
+}
+@keyframes shortLink {
+  0%, 54% { transform: translateX(-100px); opacity: 1; animation-timing-function: ease-out; }
+  70%, 92% { transform: none; opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: translateX(50px); opacity: 0; }
+}
+@keyframes machine {
+  0%, 24%, 58%, 100% { transform: none; }
+  28%, 36%, 44%, 52% { transform: scale(1.03, 0.97); }
+  32%, 40%, 48%, 55% { transform: scale(0.98, 1.03); }
+}
+@keyframes turn {
+  to { transform: rotate(720deg); }
+}
+@keyframes puff {
+  0%, 40% { opacity: 0; transform: translateY(8px); }
+  48% { opacity: 0.9; }
+  68%, 100% { opacity: 0; transform: translateY(-16px); }
+}
+@keyframes lamp {
+  0%, 56% { opacity: 0.25; }
+  60%, 92% { opacity: 1; }
+  100% { opacity: 0.25; }
+}
+
+@keyframes page {
+  0% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  9% { opacity: 1; transform: scaleX(0.02) skewY(-8deg); animation-timing-function: ease-out; }
+  18% { opacity: 1; transform: scaleX(-1); }
+  19%, 100% { opacity: 0; transform: scaleX(-1); }
+}
+@keyframes term {
+  0%, 3% { opacity: 0; transform: scale(0.15); animation-timing-function: cubic-bezier(0.2, 1.3, 0.4, 1); }
+  9%, 29% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  33%, 100% { opacity: 0; transform: scale(0.15); }
+}
+
+@keyframes hopX {
+  0%, 24% { transform: none; }
+  32%, 57.3% { transform: translateX(86px); }
+  65.3%, 90.6% { transform: translateX(172px); }
+  98.6%, 100% { transform: none; }
+}
+@keyframes hopY {
+  0%, 24% { transform: none; animation-timing-function: ease-out; }
+  28% { transform: translateY(-64px); animation-timing-function: ease-in; }
+  32%, 57.3% { transform: translateY(-34px); animation-timing-function: ease-out; }
+  61.3% { transform: translateY(-60px); animation-timing-function: ease-in; }
+  65.3%, 90.6% { transform: none; animation-timing-function: ease-out; }
+  94.6% { transform: translateY(-56px); animation-timing-function: ease-in; }
+  98.6%, 100% { transform: none; }
+}
+/* Each cloud dips a little as the server lands on it. */
+@keyframes cloud {
+  0%, 8%, 100% { transform: none; }
+  2% { transform: translateY(5px); }
+}
+@keyframes service {
+  0% { opacity: 0; transform: translateY(8px); }
+  4%, 27% { opacity: 1; transform: none; }
+  32%, 100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes parcel {
+  0% { opacity: 0; transform: none; }
+  5%, 10% { opacity: 1; transform: none; animation-timing-function: ease-in-out; }
+  60% { opacity: 1; transform: translateY(-172px); }
+  64%, 100% { opacity: 0; transform: translateY(-196px); }
+}
+@keyframes padlock {
+  0%, 22%, 48%, 100% { opacity: 0.16; transform: scale(0.85); animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1); }
+  28%, 42% { opacity: 1; transform: none; }
+}
+@keyframes pupil {
+  0%, 12% { transform: translateY(6px); }
+  30%, 44% { transform: none; }
+  58%, 80% { transform: translateY(-6px); }
+  100% { transform: translateY(6px); }
+}
+/* The eyes shut while the request is inside the tunnel. */
+@keyframes eye {
+  0%, 22%, 50%, 78%, 82%, 100% { transform: none; }
+  27%, 45%, 80% { transform: scaleY(0.08); }
+}
+@keyframes lands {
+  to { transform: translateX(-150px); }
+}
+@keyframes ring {
+  0%, 60% { opacity: 0; transform: none; }
+  64% { opacity: 0.9; }
+  84%, 100% { opacity: 0; transform: scale(1.25); }
+}

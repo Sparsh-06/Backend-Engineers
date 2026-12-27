@@ -31,8 +31,8 @@ export default function LatestEpisodeStrip() {
           <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-black/50">
             <span className="text-[#ff4d00]">Latest episode</span> · {clock(video.duration)}
           </span>
-          <span className="mt-2 block text-2xl font-semibold leading-tight tracking-[-.04em] sm:text-3xl">
-            {video.title} <em className="font-serif font-normal text-[#ff4d00]">{video.accent}</em>
+          <span className="mt-2 block text-2xl font-semibold leading-tight tracking-[-.03em] sm:text-3xl">
+            {video.title} <em className="font-normal text-[#ff4d00]">{video.accent}</em>
           </span>
           <span className="mt-2 block max-w-md text-sm leading-relaxed text-black/60">{video.hook}</span>
           <span className="sr-only">{episodeLabel(video)}</span>

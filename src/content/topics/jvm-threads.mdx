@@ -82,7 +82,7 @@ Report build(String id) throws InterruptedException {
 ```
 
 <Callout>
-Don't pool virtual threads. They're cheap enough to make a new one for each task and throw it away. And if you're on Java 21, watch for slow I/O inside a `synchronized` block - it keeps the virtual thread stuck to its real thread. Use a `ReentrantLock` there. Java 24 removed that problem.
+Don't pool virtual threads. They're cheap enough to make a new one for each task and throw it away. And if you're on Java 21, watch for slow I/O inside a `synchronized` block, because it keeps the virtual thread stuck to its real thread. Use a `ReentrantLock` there. Java 24 removed that problem.
 </Callout>
 
 ## And Kotlin?

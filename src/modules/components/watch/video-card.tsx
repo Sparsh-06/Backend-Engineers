@@ -19,8 +19,8 @@ export default function VideoCard({ video }: { video: Video }) {
           />
         ) : (
           <div className="absolute inset-0 flex flex-col justify-between overflow-hidden bg-black p-6 text-[#EEE9E3]">
-            <p className="text-3xl font-semibold leading-[1.02] tracking-[-.05em]">
-              {video.title} <em className="font-serif font-normal text-[#ff8051]">{video.accent}</em>
+            <p className="text-3xl font-semibold leading-[1.02] tracking-[-.03em]">
+              {video.title} <em className="font-normal text-[#ff8051]">{video.accent}</em>
             </p>
             <BeMascot crop="bust" className="be-on-dark -mb-6 w-[88%] self-center" />
           </div>

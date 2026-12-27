@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getBuildProject } from "@/data/build-projects";
 
-export const alt = "Backend Engineer - Build It";
+export const alt = "Backend Engineer: Build It";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

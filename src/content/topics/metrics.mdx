@@ -16,7 +16,7 @@ A service is the same. You need a few numbers that tell you whether things are f
 
 Google's engineers wrote these down in their book on running big systems, and they've held up well.
 
-**Latency** is how long requests take. **Traffic** is how many there are. **Errors** is how many fail. And **saturation** is how full you are - the memory, the disk, the connection pool.
+**Latency** is how long requests take. **Traffic** is how many there are. **Errors** is how many fail. And **saturation** is how full you are: the memory, the disk, the connection pool.
 
 The first three tell you what your users feel right now. The last one tells you what they'll feel soon. A disk at 90% bothers nobody today.
 
@@ -63,7 +63,7 @@ Look at the label `route`. It says `/users/:id`, not `/users/42`. Every differen
 
 Nothing is up 100% of the time, and chasing it costs a fortune. So decide what's good enough. "99.9% of requests succeed, over 30 days" is a goal like that. It's called an **SLO**. The number you measure is the SLI, and if you've promised it to customers in a contract with money attached, it's an SLA.
 
-An SLO gives you something unexpected - permission to fail a little:
+An SLO gives you something unexpected: permission to fail a little:
 
 <Simulator
   title="How much can go wrong in 30 days?"

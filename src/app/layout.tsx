@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
+import { Urbanist } from "next/font/google";
 import Script from "next/script";
 import AnalyticsBeacon from "@/modules/components/common/analytics-beacon";
 import "./globals.css";
+
+// Variable font, so every weight is covered. Italic is loaded as its own style
+// because the accent words in headings use it; without it browsers fake a slant.
+const urbanist = Urbanist({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-urbanist",
+});
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -10,7 +19,7 @@ interface LayoutProps {
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.backendengineer.in"),
   title: {
-    default: "Backend Engineer - Backend Engineering, Made Clear",
+    default: "Backend Engineer | Backend Engineering, Made Clear",
     template: "%s | Backend Engineer",
   },
   description:
@@ -107,13 +116,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Backend Engineer",
-    title: "Backend Engineer - Backend Engineering, Made Clear",
+    title: "Backend Engineer | Backend Engineering, Made Clear",
     description: "Visual guides, system maps, and field notes for backend engineers.",
     url: "https://www.backendengineer.in",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Backend Engineer - Backend Engineering, Made Clear",
+    title: "Backend Engineer | Backend Engineering, Made Clear",
     description: "Visual guides, system maps, and field notes for backend engineers.",
   },
 };
@@ -158,7 +167,7 @@ export default function RootLayout({ children }: LayoutProps) {
     <html
       lang="en"
       suppressHydrationWarning
-      className="h-full antialiased"
+      className={`${urbanist.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">

@@ -8,7 +8,7 @@ import { glossaryTerms } from "@/data/glossary";
 export const metadata: Metadata = {
   title: "Backend Engineering Glossary",
   description:
-    "A plain-English glossary of backend engineering terms - idempotency, backpressure, sharding, p99 latency, and more, each with a real definition and a link to the full lesson.",
+    "A plain-English glossary of backend engineering terms: idempotency, backpressure, sharding, p99 latency, and more, each with a real definition and a link to the full lesson.",
   keywords: [
     "backend engineering glossary",
     "backend terms explained",

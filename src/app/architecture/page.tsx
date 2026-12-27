@@ -7,9 +7,9 @@ import SiteFooter from "@/modules/components/common/site-footer";
 import { architectureProfiles } from "@/data/architecture-profiles";
 
 export const metadata: Metadata = {
-  title: "How They Scaled It - Real Tech Stacks Explained",
+  title: "How They Scaled It: Real Tech Stacks Explained",
   description:
-    "Pick a company to see how it actually architected its systems to scale - real tech stacks, microservices, and the specific engineering decisions behind them, based on their own public engineering writing.",
+    "Pick a company to see how it actually architected its systems to scale: real tech stacks, microservices, and the specific engineering decisions behind them, based on their own public engineering writing.",
   keywords: [
     "how big tech companies scale",
     "real world system architecture",
@@ -40,15 +40,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "How They Scaled It - Real Tech Stacks Explained",
+    title: "How They Scaled It: Real Tech Stacks Explained",
     description:
-      "Pick a company to see how it actually architected its systems to scale - real tech stacks and the engineering decisions behind them.",
+      "Pick a company to see how it actually architected its systems to scale: real tech stacks and the engineering decisions behind them.",
     url: "/architecture",
     siteName: "Backend Engineer",
   },
   twitter: {
     card: "summary_large_image",
-    title: "How They Scaled It - Real Tech Stacks Explained",
+    title: "How They Scaled It: Real Tech Stacks Explained",
     description: "Pick a company to see how it actually architected its systems to scale.",
   },
 };
@@ -74,7 +74,7 @@ export default function ArchitecturePage() {
                 className="group flex h-full flex-col rounded-4xl border border-black/15 bg-white/50 p-7 transition hover:bg-white sm:p-9"
               >
                 <Image src={profile.logo} alt="" width={120} height={32} style={{ width: "auto" }} className="h-8 max-w-32 self-start object-contain object-left" />
-                <h2 className="mt-8 text-3xl font-semibold leading-none tracking-[-.045em]">{profile.company}</h2>
+                <h2 className="mt-8 text-3xl font-semibold leading-none tracking-[-.03em]">{profile.company}</h2>
                 <p className="mt-3 max-w-md leading-relaxed text-black/65">{profile.tagline}</p>
                 <span className="mt-auto pt-7 text-sm font-semibold">
                   See how it works{" "}

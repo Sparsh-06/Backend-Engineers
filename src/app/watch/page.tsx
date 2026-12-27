@@ -17,7 +17,7 @@ import {
   YOUTUBE_URL,
 } from "@/data/videos";
 
-const title = "Watch - Backend Engineering Videos, Explained Visually";
+const title = "Watch: Backend Engineering Videos, Explained Visually";
 const description =
   "Short animated videos that show what is actually happening inside your backend: Node.js internals, how big tech systems work, and one-minute explainers.";
 
@@ -61,8 +61,8 @@ export default function WatchPage() {
       <section className="px-5 pt-32 sm:px-8 lg:px-12 lg:pt-36">
         <div className="mx-auto grid max-w-6xl items-end gap-8 md:grid-cols-[1fr_250px] lg:gap-16">
           <div className="pb-10 md:pb-16">
-            <h1 className="max-w-3xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
-              Watch the invisible <em className="font-serif font-normal text-[#ff4d00]">click.</em>
+            <h1 className="max-w-3xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
+              Watch the invisible <em className="font-normal text-[#ff4d00]">click.</em>
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
               Most tutorials show you what to type. These show you what is actually happening
@@ -73,7 +73,7 @@ export default function WatchPage() {
               href={YOUTUBE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-8 inline-flex rounded-full bg-black px-6 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+              className="mt-8 inline-flex rounded-none bg-black px-6 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
             >
               Subscribe on YouTube ↗
             </a>
@@ -105,9 +105,9 @@ export default function WatchPage() {
               <span className="block font-mono text-[11px] uppercase tracking-[0.16em] text-[#d9ff63]">
                 Latest · {clock(latestVideo.duration)}
               </span>
-              <span className="mt-4 block text-4xl font-semibold leading-none tracking-[-.05em] sm:text-5xl">
+              <span className="mt-4 block text-4xl font-semibold leading-none tracking-[-.03em] sm:text-5xl">
                 {latestVideo.title}{" "}
-                <em className="font-serif font-normal text-[#ff8051]">{latestVideo.accent}</em>
+                <em className="font-normal text-[#ff8051]">{latestVideo.accent}</em>
               </span>
               <span className="mt-5 block max-w-md text-base leading-relaxed text-white/65">
                 {latestVideo.hook}
@@ -129,9 +129,9 @@ export default function WatchPage() {
           >
             <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[260px_1fr] lg:gap-14">
               <div>
-                <h2 className="text-3xl font-semibold leading-none tracking-[-.045em] sm:text-4xl">
+                <h2 className="text-3xl font-semibold leading-none tracking-[-.03em] sm:text-4xl">
                   {series.title}{" "}
-                  <em className="font-serif font-normal text-[#ff4d00]">{series.accent}</em>
+                  <em className="font-normal text-[#ff4d00]">{series.accent}</em>
                 </h2>
                 <p className="mt-4 max-w-sm text-base leading-relaxed text-black/60">
                   {series.description}
@@ -158,7 +158,7 @@ export default function WatchPage() {
           <div className="flex flex-wrap gap-3">
             <a
               href="mailto:support@backendengineer.in?subject=Video%20idea"
-              className="rounded-full bg-black px-5 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+              className="rounded-none bg-black px-5 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
             >
               Suggest a topic
             </a>
@@ -166,7 +166,7 @@ export default function WatchPage() {
               href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full border border-black/20 px-5 py-3 text-sm font-semibold text-black/70 transition hover:border-black hover:text-black"
+              className="rounded-none border border-black/20 px-5 py-3 text-sm font-semibold text-black/70 transition hover:border-black hover:text-black"
             >
               Instagram ↗
             </a>

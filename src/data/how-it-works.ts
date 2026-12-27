@@ -15,7 +15,7 @@ export const howItWorksArticles: HowItWorksArticle[] = [
     title: "How VPNs actually work",
     tagline: "Tunneling, not teleporting",
     description:
-      "A VPN doesn't hide you from the internet - it moves where your traffic appears to come from, and encrypts what's inside the tunnel along the way.",
+      "A VPN doesn't hide you from the internet. It moves where your traffic appears to come from, and encrypts what's inside the tunnel along the way.",
     category: "Networking",
     keywords: [
       "how does a vpn work",
@@ -49,7 +49,7 @@ export const howItWorksArticles: HowItWorksArticle[] = [
     title: "How ad blockers actually work",
     tagline: "It's mostly just a really good blocklist",
     description:
-      "An ad blocker isn't detecting ads - it's blocking requests to known ad and tracker domains before they load.",
+      "An ad blocker isn't detecting ads. It's blocking requests to known ad and tracker domains before they load.",
     category: "Networking",
     keywords: [
       "how do ad blockers work",
@@ -66,7 +66,7 @@ export const howItWorksArticles: HowItWorksArticle[] = [
     title: "How cloud gaming streams a whole computer to your phone",
     tagline: "The game never runs on your device at all",
     description:
-      "Cloud gaming runs the game on a server and streams it to you - your device is just a fast video player with a controller.",
+      "Cloud gaming runs the game on a server and streams it to you. Your device is just a fast video player with a controller.",
     category: "Media & streaming",
     keywords: [
       "how does cloud gaming work",
@@ -83,7 +83,7 @@ export const howItWorksArticles: HowItWorksArticle[] = [
     title: "What incognito mode actually turns off (and what it doesn't)",
     tagline: "It's about local storage, not the network",
     description:
-      "Incognito mode clears local storage and cookies - it does nothing to what your network or the sites themselves can see.",
+      "Incognito mode clears local storage and cookies. It does nothing to what your network or the sites themselves can see.",
     category: "Browsers",
     keywords: [
       "does incognito mode hide your ip",
@@ -134,7 +134,7 @@ export const howItWorksArticles: HowItWorksArticle[] = [
     title: "How search engines actually rank results",
     tagline: "Matching words is the easy part",
     description:
-      "Finding matching documents is cheap. Ranking them - deciding what actually answers your question - is the real work.",
+      "Finding matching documents is cheap. Ranking them (deciding what actually answers your question) is the real work.",
     category: "Search & data",
     keywords: [
       "how do search engines work",
@@ -149,7 +149,7 @@ export const howItWorksArticles: HowItWorksArticle[] = [
   {
     slug: "how-bittorrent-finds-strangers",
     title: "How BitTorrent finds strangers with the file you want",
-    tagline: "There's no server - that's the whole point",
+    tagline: "There's no server. That's the whole point",
     description:
       "BitTorrent finds strangers who already have pieces of your file and downloads from many of them at once.",
     category: "Distributed systems",
@@ -166,9 +166,9 @@ export const howItWorksArticles: HowItWorksArticle[] = [
   {
     slug: "scaling-an-api-to-1-million-requests-per-second",
     title: "How to scale an API to 1 million requests per second",
-    tagline: "No single piece of this is exotic - the combination is the hard part",
+    tagline: "No single piece of this is exotic. The combination is the hard part",
     description:
-      "A million requests per second isn't one big idea - it's a dozen ordinary ideas, correctly layered together.",
+      "A million requests per second isn't one big idea. It's a dozen ordinary ideas, correctly layered together.",
     category: "Distributed systems",
     keywords: [
       "how to scale an api",
@@ -202,7 +202,7 @@ export const howItWorksArticles: HowItWorksArticle[] = [
     title: "How WiFi actually gets data through the air",
     tagline: "It's radio, sharing one room with everyone else's radio",
     description:
-      "WiFi is a shared radio channel - devices take turns politely, and slowness is usually that breaking down.",
+      "WiFi is a shared radio channel. Devices take turns politely, and slowness is usually that breaking down.",
     category: "Networking",
     keywords: [
       "how does wifi work",

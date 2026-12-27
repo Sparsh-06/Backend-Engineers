@@ -115,7 +115,7 @@ export default function CurriculumMap({ paths }: { paths: Path[] }) {
             {lesson.live ? (
               <Link
                 href={`/topics/${lesson.slug}`}
-                className="inline-flex rounded-full bg-black px-5 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00] hover:text-black"
+                className="inline-flex rounded-none bg-black px-5 py-3 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00] hover:text-black"
               >
                 Read this lesson <span className="ml-2">→</span>
               </Link>

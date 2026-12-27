@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { availableShelf, catalogNumber, getShelfItem } from "@/data/shelf";
 
-export const alt = "Backend Engineer - The Shelf";
+export const alt = "Backend Engineer: The Shelf";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

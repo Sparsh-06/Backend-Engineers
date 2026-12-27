@@ -10,7 +10,7 @@ group: "data-storage"
 
 Your database is like a storeroom full of neatly labelled boxes. Everything is in there and nothing gets lost, but each time you need something you have to get up and walk over. Redis is the whiteboard next to your desk. It holds much less, but you can read it without standing up.
 
-It's fast because it keeps everything in memory, so there's no disk to wait for. It also does one thing at a time - commands line up and run one after another. That sounds slow, but each one is so quick that it rarely matters, and it means no two commands can ever trip over each other.
+It's fast because it keeps everything in memory, so there's no disk to wait for. It also does one thing at a time. Commands line up and run one after another. That sounds slow, but each one is so quick that it rarely matters, and it means no two commands can ever trip over each other.
 
 Most people first meet Redis as a cache, where you save some text under a name and read it back later. It can do a lot more than that. Redis gives you several different kinds of containers, and picking the right one often turns a hard problem into a single command.
 
@@ -24,7 +24,7 @@ INCR page:home:views
 SET lock:invoice:881 "worker-3" NX PX 30000
 ```
 
-The first line keeps a login session for an hour. The second adds one to a page counter, and it's safe even if a thousand servers do it at the same moment - nobody's count gets lost. The third one only works if the key doesn't exist yet, which is how people build a simple "someone is already doing this" lock.
+The first line keeps a login session for an hour. The second adds one to a page counter, and it's safe even if a thousand servers do it at the same moment. Nobody's count gets lost. The third one only works if the key doesn't exist yet, which is how people build a simple "someone is already doing this" lock.
 
 ## Hashes, for things with fields
 
@@ -79,7 +79,7 @@ The score doesn't have to be points, either. Use a time as the score and you've 
 
 Two more are worth knowing, because they do something that feels like cheating. A bitmap uses a single bit per user, so "who was active today?" for ten million users fits in a bit over 1 MB, as long as your user IDs are ordinary counting numbers.
 
-HyperLogLog counts *different* visitors and never uses more than about 12 KB, even for a billion of them. It's off by a little - around 1% - and it can only tell you how many there were, never who. For a visitor count on a dashboard, that's a great deal.
+HyperLogLog counts *different* visitors and never uses more than about 12 KB, even for a billion of them. It's off by a little (around 1%), and it can only tell you how many there were, never who. For a visitor count on a dashboard, that's a great deal.
 
 ## Where it goes wrong: two commands in a row
 
@@ -117,7 +117,7 @@ The same goes for reading an entire huge list or set in one go. If Redis suddenl
 
 Memory is wiped when the power goes out, so Redis can also save to disk. It can take a snapshot every so often, which is simple but loses whatever happened since the last one. Or it can write down every change as it goes, which usually means losing about a second at most. For a cache you may not need either. For anything you'd be sad to lose, check which one is turned on before you need it.
 
-Filling up is the other surprise. If you've set a memory limit, the default is that Redis doesn't delete anything to make room - it just starts refusing new writes:
+Filling up is the other surprise. If you've set a memory limit, the default is that Redis doesn't delete anything to make room. It just starts refusing new writes:
 
 ```
 OOM command not allowed when used memory > 'maxmemory'.

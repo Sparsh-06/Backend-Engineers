@@ -22,7 +22,7 @@ export default function CopyLine({ text, placement }: { text: string; placement:
     <button
       type="button"
       onClick={copy}
-      className="group flex max-w-full cursor-pointer items-center gap-4 rounded-2xl bg-black py-3.5 pl-5 pr-3.5 text-left font-mono text-[13px] leading-snug text-[#EEE9E3]"
+      className="group flex max-w-full cursor-pointer items-center gap-4 rounded-none bg-black py-3.5 pl-5 pr-3.5 text-left font-mono text-[13px] leading-snug text-[#EEE9E3]"
     >
       <span className="min-w-0 select-text break-words">{text}</span>
       <span

@@ -6,9 +6,9 @@ import SiteFooter from "@/modules/components/common/site-footer";
 import { buildProjects } from "@/data/build-projects";
 
 export const metadata: Metadata = {
-  title: "Build It - Backend Projects You Actually Build",
+  title: "Build It: Backend Projects You Actually Build",
   description:
-    "Backend projects you build step by step - a web server, your own Redis, a job queue, a payment API and more. Every file, every command, and what you should see.",
+    "Backend projects you build step by step: a web server, your own Redis, a job queue, a payment API and more. Every file, every command, and what you should see.",
   keywords: [
     "backend projects to build",
     "backend engineering practice projects",
@@ -38,15 +38,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Build It - Backend Projects You Actually Build",
+    title: "Build It: Backend Projects You Actually Build",
     description:
-      "Guided, from-scratch backend projects with real code and real trade-offs - not just theory.",
+      "Guided, from-scratch backend projects with real code and real trade-offs, not just theory.",
     url: "/build",
     siteName: "Backend Engineer",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Build It - Backend Projects You Actually Build",
+    title: "Build It: Backend Projects You Actually Build",
     description: "Guided, from-scratch backend projects with real code and real trade-offs.",
   },
 };
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
 const buildHubSchema = {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
-  name: "Build It - Backend Projects You Actually Build",
+  name: "Build It: Backend Projects You Actually Build",
   description:
     "Guided, from-scratch backend projects with real code and real trade-offs, not just theory.",
   url: "https://www.backendengineer.in/build",
@@ -101,7 +101,7 @@ export default function BuildPage() {
                 <p className="text-sm text-black/55">
                   {project.difficulty}, {project.timeEstimate}
                 </p>
-                <h2 className="mt-4 text-2xl font-semibold leading-[1.1] tracking-[-.04em]">{project.title}</h2>
+                <h2 className="mt-4 text-2xl font-semibold leading-[1.1] tracking-[-.03em]">{project.title}</h2>
                 <p className="mt-3 text-[15px] leading-relaxed text-black/65">{project.description}</p>
                 <p className="mt-4 text-sm text-black/55">{project.stack.join(", ")}</p>
                 <span className="mt-auto pt-7 text-sm font-semibold">

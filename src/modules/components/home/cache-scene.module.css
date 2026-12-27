@@ -1,0 +1,145 @@
+/* One 9s loop: the first request goes all the way to the database, and the
+   answer leaves a copy in the cache. The next two only go as far as the cache.
+   Plain styles are the finished picture, shown for reduced motion. */
+.traveller {
+  position: absolute;
+  top: 0;
+  left: 0;
+  offset-path: path("M46 88V44C107.6 -14 292.4 -14 354 44V132C323.2 184 230.8 184 200 132C169.2 184 76.8 184 46 132V44C76.8 2 169.2 2 200 44V132C169.2 184 76.8 184 46 132V44C76.8 2 169.2 2 200 44V132C169.2 184 76.8 184 46 132V88");
+  offset-rotate: 0deg;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .traveller {
+    opacity: 1;
+    animation:
+      travel 9s linear infinite,
+      carry 9s linear infinite;
+  }
+  .copy {
+    animation: copy 9s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+  .disk {
+    animation: disk 9s ease-in-out infinite;
+  }
+}
+
+@keyframes travel {
+  0% {
+    offset-distance: 0%;
+  }
+  3% {
+    offset-distance: 2.29%;
+  }
+  19% {
+    offset-distance: 19.29%;
+  }
+  29% {
+    offset-distance: 23.87%;
+  }
+  38% {
+    offset-distance: 33.27%;
+  }
+  46% {
+    offset-distance: 42.66%;
+  }
+  51% {
+    offset-distance: 47.24%;
+  }
+  56% {
+    offset-distance: 56.21%;
+  }
+  59% {
+    offset-distance: 60.79%;
+  }
+  64% {
+    offset-distance: 70.19%;
+  }
+  69% {
+    offset-distance: 74.77%;
+  }
+  74% {
+    offset-distance: 83.73%;
+  }
+  77% {
+    offset-distance: 88.31%;
+  }
+  82% {
+    offset-distance: 97.71%;
+  }
+  85% {
+    offset-distance: 100.0%;
+  }
+  100% {
+    offset-distance: 100%;
+  }
+}
+@keyframes carry {
+  0% {
+    background: #000;
+  }
+  23.5% {
+    background: #000;
+  }
+  24.5% {
+    background: #ff4d00;
+  }
+  48% {
+    background: #ff4d00;
+  }
+  49% {
+    background: #000;
+  }
+  57% {
+    background: #000;
+  }
+  58% {
+    background: #ff4d00;
+  }
+  66% {
+    background: #ff4d00;
+  }
+  67% {
+    background: #000;
+  }
+  75% {
+    background: #000;
+  }
+  76% {
+    background: #ff4d00;
+  }
+  100% {
+    background: #ff4d00;
+  }
+}
+@keyframes copy {
+  0%,
+  37% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  42%,
+  94% {
+    transform: none;
+    opacity: 1;
+  }
+  98%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+/* The database works while it looks the answer up. */
+@keyframes disk {
+  0%,
+  18%,
+  31%,
+  100% {
+    color: rgb(0 0 0 / 0.75);
+  }
+  21%,
+  28% {
+    color: #ff4d00;
+  }
+}

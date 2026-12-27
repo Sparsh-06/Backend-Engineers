@@ -37,7 +37,7 @@ export default function QuestionBank({ questions, topics }: Props) {
               type="button"
               aria-pressed={level === item}
               onClick={() => setLevel(item)}
-              className={`cursor-pointer rounded-full border px-4 py-2.5 text-sm font-semibold transition ${
+              className={`cursor-pointer rounded-none border px-4 py-2.5 text-sm font-semibold transition ${
                 level === item ? "border-black bg-black text-[#EEE9E3]" : "border-black/15 text-black/65 hover:border-black/50 hover:text-black"
               }`}
             >

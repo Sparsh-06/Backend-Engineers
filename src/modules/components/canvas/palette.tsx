@@ -13,7 +13,7 @@ type Props = {
 export default function CanvasPalette({ onAdd }: Props) {
   return (
     <div className="rounded-2xl border border-black/15 bg-white/85 p-3 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_20px_rgba(0,0,0,0.06)] backdrop-blur-md">
-      <p className="px-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-black/45">
+      <p className="px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-black/45">
         Components
       </p>
       <div className="mt-2 grid gap-1.5">
@@ -31,7 +31,7 @@ export default function CanvasPalette({ onAdd }: Props) {
               }}
               onClick={() => onAdd(def.type)}
               title={def.description}
-              className="flex cursor-grab items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-2 text-left transition hover:border-black/15 hover:bg-black/5 active:cursor-grabbing"
+              className="flex cursor-grab items-center gap-2.5 rounded-none border border-transparent px-2.5 py-2 text-left transition hover:border-black/15 hover:bg-black/5 active:cursor-grabbing"
             >
               <span
                 className="grid h-7 w-7 shrink-0 place-items-center rounded-lg"
@@ -44,7 +44,7 @@ export default function CanvasPalette({ onAdd }: Props) {
                 <span className="mt-0.5 block truncate text-[10px] leading-snug text-black/40">
                   {def.validTargets.length > 0
                     ? `→ ${def.validTargets.map((t) => getComponentTypeDef(t).shortLabel).join(", ")}`
-                    : "Terminal - no outgoing connections"}
+                    : "Terminal, no outgoing connections"}
                 </span>
               </span>
             </button>

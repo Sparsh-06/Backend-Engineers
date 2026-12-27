@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Backend Engineer",
     short_name: "Backend Engineer",
     description:
-      "Backend engineering, made clear - visual lessons, real architecture deep dives, and hands-on projects.",
+      "Backend engineering, made clear: visual lessons, real architecture deep dives, and hands-on projects.",
     start_url: "/",
     display: "standalone",
     background_color: "#EEE9E3",

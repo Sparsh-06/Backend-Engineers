@@ -86,7 +86,7 @@ export default function EpisodePlayer({ video }: { video: LiveVideo }) {
                   type="button"
                   aria-pressed={cut === value}
                   onClick={() => switchTo(value)}
-                  className={`cursor-pointer rounded-full px-4 py-2 transition ${
+                  className={`cursor-pointer rounded-none px-4 py-2 transition ${
                     cut === value ? "bg-black text-[#EEE9E3]" : "text-black/60 hover:text-black"
                   }`}
                 >

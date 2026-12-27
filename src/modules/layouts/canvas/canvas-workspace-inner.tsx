@@ -399,7 +399,7 @@ export default function CanvasWorkspaceInner({ header }: Props) {
 
         {linkBroken && (
           <div className="pointer-events-auto absolute left-1/2 top-24 z-20 max-w-sm -translate-x-1/2 rounded-xl border border-[#ff4d00]/40 bg-[#EEE9E3]/95 px-3 py-2 text-center text-[12px] font-medium text-[#ff4d00] shadow-sm">
-            That share link looks broken - starting fresh.
+            That share link looks broken. Starting fresh.
           </div>
         )}
 

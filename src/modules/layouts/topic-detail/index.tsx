@@ -64,7 +64,7 @@ export default function TopicDetail(props: TopicDetailProps) {
                   <Link
                     key={topic.slug}
                     href={`/topics/${topic.slug}`}
-                    className={`rounded-lg px-2.5 py-2 text-[13px] leading-snug transition ${
+                    className={`rounded-none px-2.5 py-2 text-[13px] leading-snug transition ${
                       topic.slug === slug
                         ? "bg-black text-[#EEE9E3]"
                         : "text-black/60 hover:bg-black/5 hover:text-black"
@@ -86,7 +86,7 @@ export default function TopicDetail(props: TopicDetailProps) {
                 </span>
                 , lesson {position} of {groupTopics.length}
               </Link>
-              <h1 className="mt-6 text-balance text-4xl font-semibold leading-[.98] tracking-[-.055em] sm:text-6xl">
+              <h1 className="mt-6 text-balance text-4xl font-semibold leading-[.98] tracking-[-.03em] sm:text-6xl">
                 {title}
               </h1>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-black/60">
@@ -100,7 +100,7 @@ export default function TopicDetail(props: TopicDetailProps) {
               <div className="mt-8 overflow-hidden rounded-2xl border border-black/15">
                 <Image
                   src={image}
-                  alt={`${title} - diagram`}
+                  alt={`${title} diagram`}
                   width={1200}
                   height={630}
                   className="h-auto w-full"

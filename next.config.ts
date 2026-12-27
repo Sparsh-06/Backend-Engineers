@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       // Not ready to show yet. The pages still open in `next dev`; delete a
-      // line here (and add the link back in nav-items.ts and sitemap.ts) to launch.
+      // line here (and add the link back in nav-data.ts and sitemap.ts) to launch.
       ...(process.env.NODE_ENV === "production"
         ? [
             { source: "/canvas", destination: "/topics", permanent: false },

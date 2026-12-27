@@ -26,7 +26,7 @@ export default function LessonEnd({ slug, title, previous, next }: Props) {
         type="button"
         aria-pressed={done}
         onClick={toggle}
-        className={`flex cursor-pointer items-center gap-3 rounded-full border border-black py-2 pl-2 pr-5 text-sm font-semibold transition ${
+        className={`flex cursor-pointer items-center gap-3 rounded-none border border-black py-2 pl-2 pr-5 text-sm font-semibold transition ${
           done ? "bg-[#d9ff63]" : "hover:bg-white"
         }`}
       >
@@ -43,7 +43,7 @@ export default function LessonEnd({ slug, title, previous, next }: Props) {
         >
           <span>
             <span className="block text-sm text-white/60">Next lesson</span>
-            <span className="mt-2 block text-2xl font-semibold leading-tight tracking-[-.04em] sm:text-3xl">{next.title}</span>
+            <span className="mt-2 block text-2xl font-semibold leading-tight tracking-[-.03em] sm:text-3xl">{next.title}</span>
           </span>
           <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#ff4d00] text-xl text-black transition group-hover:translate-x-1">
             →

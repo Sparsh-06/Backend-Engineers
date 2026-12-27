@@ -65,7 +65,7 @@ export default function TopicsBrowser({ paths }: { paths: Path[] }) {
                   event.preventDefault();
                   choose(path.slug);
                 }}
-                className={`flex shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-semibold transition lg:border-transparent ${
+                className={`flex shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-none border px-4 py-2.5 text-sm font-semibold transition lg:border-transparent ${
                   current
                     ? "border-black bg-black text-[#EEE9E3]"
                     : `border-black/15 hover:bg-black/6 ${path.liveCount > 0 ? "text-black/75" : "text-black/50"}`
@@ -95,7 +95,7 @@ export default function TopicsBrowser({ paths }: { paths: Path[] }) {
           const upNext = searching ? undefined : live.find((lesson) => !done.includes(lesson.slug))?.slug;
           return (
             <section key={path.slug} id={path.slug} hidden={!shown} className={`scroll-mt-28 ${searching ? "mb-10" : ""}`}>
-              <h2 className={searching ? "text-lg font-semibold tracking-tight" : "text-3xl font-semibold tracking-[-.045em] sm:text-4xl"}>
+              <h2 className={searching ? "text-lg font-semibold tracking-tight" : "text-3xl font-semibold tracking-[-.03em] sm:text-4xl"}>
                 {path.name}
               </h2>
               {!searching && <p className="mt-2 max-w-lg leading-relaxed text-black/60">{path.pitch}</p>}
@@ -133,7 +133,7 @@ export default function TopicsBrowser({ paths }: { paths: Path[] }) {
                     event.preventDefault();
                     choose(next.slug);
                   }}
-                  className="mt-8 inline-flex rounded-full bg-black px-6 py-3.5 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00] hover:text-black"
+                  className="mt-8 inline-flex rounded-none bg-black px-6 py-3.5 text-sm font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00] hover:text-black"
                 >
                   Next path: {next.name} <span className="ml-2">→</span>
                 </a>

@@ -8,7 +8,7 @@ group: "data-storage"
 
 ## Sending money is two steps, not one
 
-You send 500 rupees to a friend. On your phone it's one tap, so it feels like one thing happening. Inside the database it's two separate writes - take 500 out of your account, then put 500 into theirs:
+You send 500 rupees to a friend. On your phone it's one tap, so it feels like one thing happening. Inside the database it's two separate writes. Take 500 out of your account, then put 500 into theirs:
 
 ```sql
 UPDATE accounts SET balance = balance - 500 WHERE id = 1;
@@ -45,7 +45,7 @@ ALTER TABLE accounts
   ADD CONSTRAINT balance_not_negative CHECK (balance >= 0);
 ```
 
-With that in place, a transfer that would overdraw an account fails, no matter which service or script tried it. Foreign keys, `UNIQUE`, and `NOT NULL` are the same idea - rules that live with the data instead of in everyone's memory.
+With that in place, a transfer that would overdraw an account fails, no matter which service or script tried it. Foreign keys, `UNIQUE`, and `NOT NULL` are the same idea: rules that live with the data instead of in everyone's memory.
 
 The database can only check the rules you gave it, though. If your code adds money to both accounts by mistake, no rule is broken, and the database will happily save it.
 
@@ -57,7 +57,7 @@ If you've heard of the CAP theorem, its C also stands for consistency, but it me
 
 Say the bank runs a report that adds up every balance, and it runs at the exact moment your transfer is halfway done. If it could see your account after the 500 left and your friend's before the 500 arrived, the bank would look 500 short for no reason.
 
-Isolation is what stops that. Other people either see the world before your transfer or after it, never the messy middle. How strict this gets is actually a setting, and most databases don't start on the strictest one - which is a big enough surprise that it gets [its own lesson](/topics/isolation-levels).
+Isolation is what stops that. Other people either see the world before your transfer or after it, never the messy middle. How strict this gets is actually a setting, and most databases don't start on the strictest one, which is a big enough surprise that it gets [its own lesson](/topics/isolation-levels).
 
 ## Durability: once it says yes, it's saved
 
@@ -142,6 +142,6 @@ The fix is to borrow one connection and use it for the whole thing:
 
 `ROLLBACK` only undoes things inside the database. If your code sent an email or charged a card in the middle, that already happened, and no database command can un-send it.
 
-Calling another service in the middle has a second problem - the transaction stays open the whole time you wait, holding its connection and keeping the rows it touched locked for everyone else. So keep transactions short. Do the slow things before or after, and leave only the database writes in between.
+Calling another service in the middle has a second problem: the transaction stays open the whole time you wait, holding its connection and keeping the rows it touched locked for everyone else. So keep transactions short. Do the slow things before or after, and leave only the database writes in between.
 
 And one last case worth knowing about: if the network drops right as you send `COMMIT`, you can't tell whether it went through. Trying again might send the money twice, which is exactly the problem [idempotency](/topics/idempotency) exists to solve.

@@ -53,7 +53,7 @@ app.use((req, res, next) => {
 });
 ```
 
-`run` takes two things: the data you want to remember, and the function to call next. Everything that happens inside that function can see the data - your route, your services, your database helper, and code that only runs after an `await`.
+`run` takes two things: the data you want to remember, and the function to call next. Everything that happens inside that function can see the data: your route, your services, your database helper, and code that only runs after an `await`.
 
 ```js
 function logError(message) {
@@ -82,7 +82,7 @@ Database transactions are the other common one. Put the open transaction in the 
 
 ## Where it bites
 
-The first surprise is `undefined`. If code runs outside of `run` - a cron job, or something at startup - there's no store, and `getStore()` returns `undefined`. That's why the logger above uses `store?.user` and not `store.user`.
+The first surprise is `undefined`. If code runs outside of `run` (a cron job, or something at startup), there's no store, and `getStore()` returns `undefined`. That's why the logger above uses `store?.user` and not `store.user`.
 
 The second is your own queues. Suppose Asha's request pushes a function into an array, and a timer that started long ago picks it up. That timer never belonged to Asha, so her store isn't there. The fix is to pin the ticket yourself before the function goes into the queue:
 
@@ -91,9 +91,9 @@ queue.push(AsyncLocalStorage.bind(() => sendReceipt(order)));
 ```
 
 <Callout>
-Be careful what you put in there. If a function truly needs a value to do its job, pass it as a parameter, so anyone reading the function can see it. Keep the store for things that follow the request around - ids, the current user, an open transaction. Once business data starts hiding in it, you have rebuilt the global variable with extra steps.
+Be careful what you put in there. If a function truly needs a value to do its job, pass it as a parameter, so anyone reading the function can see it. Keep the store for things that follow the request around: ids, the current user, an open transaction. Once business data starts hiding in it, you have rebuilt the global variable with extra steps.
 </Callout>
 
 ## The question that decides it
 
-Ask whether the value is part of the job or part of the journey. The amount to charge is part of the job, so it's a parameter. The request id is part of the journey - no function needs it to do its work, but you want it there when something goes wrong. That's what `AsyncLocalStorage` is for.
+Ask whether the value is part of the job or part of the journey. The amount to charge is part of the job, so it's a parameter. The request id is part of the journey. No function needs it to do its work, but you want it there when something goes wrong. That's what `AsyncLocalStorage` is for.

@@ -5,9 +5,9 @@ import SiteFooter from "@/modules/components/common/site-footer";
 import CanvasWorkspace from "@/modules/layouts/canvas/canvas-workspace";
 
 export const metadata: Metadata = {
-  title: "System Design Canvas - Build and Stress-Test Architectures",
+  title: "System Design Canvas: Build and Stress-Test Architectures",
   description:
-    "Drag components onto a canvas, wire them into a system, and run a load simulation that shows exactly where it breaks and why - a load balancer, cache, or database becoming a bottleneck or a single point of failure.",
+    "Drag components onto a canvas, wire them into a system, and run a load simulation that shows exactly where it breaks and why: a load balancer, cache, or database becoming a bottleneck or a single point of failure.",
   keywords: [
     "system design canvas",
     "interactive system design tool",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "System Design Canvas - Build and Stress-Test Architectures",
+    title: "System Design Canvas: Build and Stress-Test Architectures",
     description:
       "Drag components onto a canvas, connect them, and simulate load to see exactly where a system breaks.",
     url: "/canvas",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "System Design Canvas - Build and Stress-Test Architectures",
+    title: "System Design Canvas: Build and Stress-Test Architectures",
     description: "Drag components onto a canvas and simulate load to see exactly where a system breaks.",
   },
 };
@@ -69,7 +69,7 @@ const canvasSchema = {
 
 export default function CanvasPage() {
   return (
-    <main className="relative min-h-screen xl:h-screen xl:overflow-hidden">
+    <main className="relative flex min-h-screen flex-col xl:block xl:h-screen xl:overflow-hidden">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(canvasSchema) }}
@@ -77,17 +77,17 @@ export default function CanvasPage() {
       <Navbar />
 
       {/* Small/medium screens: the canvas needs real room to work, so it's
-          desktop-only for now. This is a full, real page here instead — not
+          desktop-only for now. This is a full, real page here instead, not
           a dead end. */}
       <section className="px-5 pb-16 pt-32 sm:px-8 xl:hidden">
         <div className="mx-auto max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">Canvas</p>
-          <h1 className="mt-5 text-balance text-4xl font-semibold leading-[.98] tracking-[-.05em] sm:text-5xl">
+          <h1 className="mt-5 text-balance text-4xl font-semibold leading-[.98] tracking-[-.03em] sm:text-5xl">
             Build a system. Break it on purpose.
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-black/60">
-            Drag out a load balancer, app servers, a cache, a database - wire
-            them together the way you would in a real design - then turn up
+            Drag out a load balancer, app servers, a cache, a database. Wire
+            them together the way you would in a real design, then turn up
             the traffic and watch which piece gives out first, and why.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-black/50">
@@ -98,21 +98,21 @@ export default function CanvasPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/build"
-              className="rounded-full bg-black px-5 py-2.5 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
+              className="rounded-none bg-black px-5 py-2.5 text-xs font-semibold text-[#EEE9E3] transition hover:bg-[#ff4d00]"
             >
               Explore Build it projects →
             </Link>
             <Link
               href="/topics"
-              className="rounded-full border border-black/15 px-5 py-2.5 text-xs font-semibold text-black/60 transition hover:border-black/40 hover:text-black"
+              className="rounded-none border border-black/15 px-5 py-2.5 text-xs font-semibold text-black/60 transition hover:border-black/40 hover:text-black"
             >
               Browse topics →
             </Link>
           </div>
         </div>
       </section>
-      <div className="xl:hidden">
-        <SiteFooter note="Every capacity number here is illustrative - a teaching model, not a queueing-theory simulator." />
+      <div className="mt-auto xl:hidden">
+        <SiteFooter note="Every capacity number here is illustrative: a teaching model, not a queueing-theory simulator." />
       </div>
 
       <div className="hidden h-full xl:block">
@@ -130,7 +130,7 @@ export default function CanvasPage() {
                 Build a system. Break it on purpose.
               </p>
               <p className="mt-1.5 text-[13px] leading-relaxed text-black/55">
-                Wire up a load balancer, app servers, a cache, a database — then turn up the traffic and see
+                Wire up a load balancer, app servers, a cache, and a database, then turn up the traffic and see
                 what gives out first.
               </p>
             </div>

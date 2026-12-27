@@ -16,7 +16,7 @@ export default function MemoryMap({ visual }: { visual: MemoryMapVisual }) {
           role="tab"
           aria-selected={activeIndex === index}
           onClick={() => setActiveIndex(index)}
-          className={`rounded-xl border px-4 py-3 text-left transition ${
+          className={`rounded-none border px-4 py-3 text-left transition ${
             activeIndex === index
               ? "border-black bg-black text-[#EEE9E3]"
               : "border-black/15 bg-white/35 hover:border-black/35"
@@ -37,7 +37,7 @@ export default function MemoryMap({ visual }: { visual: MemoryMapVisual }) {
           <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-black/45">
             Likely home
           </p>
-          <p className="mt-2 text-2xl font-semibold tracking-[-.04em]">
+          <p className="mt-2 text-2xl font-semibold tracking-[-.03em]">
             {active.location === "stack" ? "The stack" : "The heap"}
           </p>
           <p className="mt-3 text-sm leading-relaxed text-black/60">

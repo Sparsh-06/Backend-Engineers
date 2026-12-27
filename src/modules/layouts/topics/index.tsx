@@ -19,8 +19,8 @@ export default function TopicsHub() {
       <Navbar />
       <div className="px-5 pb-24 pt-32 sm:px-8 sm:pt-36 lg:px-12">
         <div className="mx-auto max-w-6xl">
-          <h1 className="text-balance text-5xl font-semibold leading-[.94] tracking-[-.06em] sm:text-7xl">
-            One path <em className="font-serif font-normal text-[#ff4d00]">at a time.</em>
+          <h1 className="text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
+            One path <em className="font-normal text-[#ff4d00]">at a time.</em>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-black/60">
             {lessonCount} backend lessons, in the order that makes sense. New here? Start at the top

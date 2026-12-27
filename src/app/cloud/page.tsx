@@ -6,9 +6,9 @@ import ServiceExplorer from "@/modules/layouts/cloud/service-explorer";
 import { cloudServiceCategories } from "@/data/cloud-services";
 
 export const metadata: Metadata = {
-  title: "AWS vs GCP vs Azure - Cloud Services Explained",
+  title: "AWS vs GCP vs Azure: Cloud Services Explained",
   description:
-    "A plain-English reference mapping cloud services across AWS, GCP, and Azure - compute, storage, databases, caching, and more - organized by what each category of service actually does, not by vendor marketing names.",
+    "A plain-English reference mapping cloud services across AWS, GCP, and Azure (compute, storage, databases, caching, and more) organized by what each category of service actually does, not by vendor marketing names.",
   keywords: [
     "aws vs gcp vs azure",
     "cloud services comparison",
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "AWS vs GCP vs Azure - Cloud Services Explained",
+    title: "AWS vs GCP vs Azure: Cloud Services Explained",
     description:
       "A plain-English reference mapping cloud services across AWS, GCP, and Azure, organized by what each category of service actually does.",
     url: "/cloud",
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AWS vs GCP vs Azure - Cloud Services Explained",
+    title: "AWS vs GCP vs Azure: Cloud Services Explained",
     description:
       "A plain-English reference mapping cloud services across AWS, GCP, and Azure.",
   },

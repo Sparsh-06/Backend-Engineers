@@ -8,7 +8,7 @@ group: "data-storage"
 
 ## One folder instead of five drawers
 
-Picture an office that keeps every order on paper. One way is to split it up - customer details in one drawer, items in another, addresses in a third - and walk around collecting pieces whenever someone asks about an order. The other way is to put everything about that order into one folder, so you pull out one thing and you're done.
+Picture an office that keeps every order on paper. One way is to split it up (customer details in one drawer, items in another, addresses in a third), and walk around collecting pieces whenever someone asks about an order. The other way is to put everything about that order into one folder, so you pull out one thing and you're done.
 
 Relational databases like Postgres are the drawers. MongoDB is the folder. It calls that folder a document, and an order looks like this:
 
@@ -40,7 +40,7 @@ Order items belong inside the order. There are only a few of them, you always sh
 
 Comments on a popular post don't. There could be fifty thousand, and no page shows them all at once. If you keep pushing them into a list inside the post, the post gets heavier with every comment, and every time someone opens it the database has to carry all of them. One day it hits 16 MB and stops accepting new ones. A list that never stops growing is the most common MongoDB mistake there is.
 
-You can also do a bit of both - keep the latest three comments inside the post for the preview, and all of them in their own collection.
+You can also do a bit of both: keep the latest three comments inside the post for the preview, and all of them in their own collection.
 
 <Callout>
 Look at `unitPrice` in that order. The price is also stored on the product, so it looks like a pointless copy. It isn't. It's what the customer paid that day, and it should stay the same even when the product gets more expensive next week.
@@ -88,7 +88,7 @@ To check whether it's being used, add `.explain("executionStats")` to your query
 
 ## Asking bigger questions
 
-For totals and reports, you build a pipeline. It works like an assembly line - documents go in at the top, each step does one small thing to them, and passes the result to the next step.
+For totals and reports, you build a pipeline. It works like an assembly line: documents go in at the top, each step does one small thing to them, and passes the result to the next step.
 
 <CodeWalkthrough
   title="Top ten products by revenue this year"
@@ -139,6 +139,6 @@ When you do need to change several documents together, MongoDB has real transact
 
 ## MongoDB or Postgres?
 
-Go with MongoDB when you mostly read and write whole things at once, and when those things don't all look alike - a shop that sells both laptops and shoes, where the two have almost no details in common. It also comes with a built-in way to spread data over many machines, if you get that far.
+Go with MongoDB when you mostly read and write whole things at once, and when those things don't all look alike: a shop that sells both laptops and shoes, where the two have almost no details in common. It also comes with a built-in way to spread data over many machines, if you get that far.
 
 Go with Postgres when everything is connected to everything else, when the database needs to enforce rules across records, or when people keep asking for new reports nobody planned for. Postgres can also store JSON documents in a `jsonb` column, so if only one small part of your data is messy, you may not need a second database at all.

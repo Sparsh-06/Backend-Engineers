@@ -10,7 +10,7 @@ export default function Comparison({ visual }: { visual: ComparisonVisual }) {
   return (
     <div className="rounded-2xl border border-black/15 bg-white/40 p-6">
       <div
-        className="grid grid-cols-2 overflow-hidden rounded-xl border border-black/15"
+        className="grid grid-cols-2 overflow-hidden rounded-none border border-black/15"
         role="tablist"
         aria-label={visual.title}
       >

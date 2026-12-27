@@ -32,7 +32,7 @@ export default function GlossaryList({ terms }: { terms: GlossaryTerm[] }) {
             <a
               key={letter}
               href={`#${slug}`}
-              className="grid h-10 w-10 place-items-center rounded-full text-sm font-semibold transition hover:bg-black hover:text-[#EEE9E3]"
+              className="grid h-10 w-10 place-items-center rounded-none text-sm font-semibold transition hover:bg-black hover:text-[#EEE9E3]"
             >
               {letter}
             </a>
