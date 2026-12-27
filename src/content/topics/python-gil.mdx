@@ -1,0 +1,90 @@
+---
+title: "Python async IO and the GIL"
+description: "Why Python threads don't speed up math, why they're fine for waiting, and when to pick async, threads or processes."
+keywords: ["python GIL explained", "asyncio vs threading vs multiprocessing", "WSGI vs ASGI", "python async await", "free threaded python", "python concurrency", "gunicorn uvicorn workers", "blocking the event loop python"]
+phase: "Phase 1"
+group: "language-runtimes"
+---
+
+## One pen in the office
+
+Imagine an office with eight people and one pen. Anyone can talk on the phone whenever they like, but only the person with the pen can write. If the job is mostly phone calls, eight people get through eight times as many. If the job is all writing, seven of them sit and watch.
+
+Standard Python works like this. The pen is the **GIL**, the Global Interpreter Lock. A thread has to hold it to run Python code, so even on a machine with eight cores, only one thread runs Python at any moment.
+
+## It hurts one kind of work and not the other
+
+Waiting doesn't need the pen. When a thread waits for a database or a website, it puts the pen down, and somebody else picks it up. So threads help a lot when your program mostly waits.
+
+Pure calculation is the other story. Here's the same heavy sum run twice, one after the other and then in two threads:
+
+```python
+import threading, time
+
+def count():
+    n = 30_000_000
+    while n > 0:
+        n -= 1
+
+start = time.perf_counter()
+count(); count()
+print("one after the other:", round(time.perf_counter() - start, 2))
+
+start = time.perf_counter()
+a = threading.Thread(target=count); b = threading.Thread(target=count)
+a.start(); b.start(); a.join(); b.join()
+print("two threads:        ", round(time.perf_counter() - start, 2))
+```
+
+On a normal Python build both lines print about the same number. The two threads simply took turns with the pen.
+
+## Why does Python have it at all?
+
+Python keeps track of memory by counting how many things point at each object. When the count hits zero, the object is freed. If two threads changed that count at the same time, objects would vanish while still in use. One big lock was the simplest way to keep the counting safe, and it also made it easy to write fast C extensions.
+
+This is changing. Since Python 3.13 you can install a **free-threaded** build with no GIL, and in 3.14 it became officially supported. It's still a separate build, not the default. It's somewhat slower for single-threaded code, and some libraries aren't ready for it. So for now, write your app as if the GIL is there.
+
+## Three ways to do many things
+
+**Async** is for lots of waiting. One thread, one event loop, thousands of tasks. Each task says `await` when it has to wait, and the loop moves on to another. If you know [Node's event loop](/topics/nodejs-event-loop), you already know this one.
+
+```python
+import asyncio
+
+async def fetch(name):
+    await asyncio.sleep(0.2)  # pretend this is a network call
+    return f"{name} done"
+
+async def main():
+    print(await asyncio.gather(fetch("users"), fetch("orders"), fetch("stock")))
+
+asyncio.run(main())  # about 0.2 seconds, not 0.6
+```
+
+**Threads** are also for waiting, when the library you use doesn't support async. **Processes** are for calculation. Each process has its own Python and its own pen, so eight of them really can use eight cores. The price is more memory, and data has to be copied between them.
+
+## The mistake that freezes everything
+
+Inside async code, one ordinary blocking call stops the whole loop:
+
+```python
+async def handler():
+    time.sleep(2)          # nobody else gets served for 2 seconds
+    await asyncio.sleep(2) # everyone else carries on
+```
+
+The sneaky ones don't look like sleeping. The `requests` library blocks. So do many database drivers, and so does a big calculation. If you're stuck with one, push it to a thread with `await asyncio.to_thread(slow_function)` and the loop stays free.
+
+<Callout>
+If an async Python service is slow for everybody at once, look for a blocking call first. Running with `asyncio.run(main(), debug=True)` logs a warning for any step that holds the loop longer than 100 ms.
+</Callout>
+
+## WSGI and ASGI
+
+These two are just agreements about how a web server talks to your Python app. **WSGI** is the older one. A request comes in, your function runs, an answer goes out, and that worker is busy the whole time. Flask is built on it, and so is classic Django. **ASGI** is the async version. One worker can hold many requests that are waiting, and it can keep a WebSocket open. FastAPI uses it, and Django supports it too.
+
+With either one, you normally start several worker processes, often around one per CPU core, because each process has its own GIL. That's the answer to "how does Python use all my cores?" in most real deployments - it runs several Pythons.
+
+## Which one should you pick?
+
+Ask what your program spends its time on. If it waits on many things at once, use async. If it waits but your libraries are the ordinary kind, use threads. If it calculates, use processes, or a library like NumPy that does the heavy part outside Python and can let go of the pen while it works.

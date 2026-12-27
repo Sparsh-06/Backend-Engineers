@@ -1,0 +1,458 @@
+---
+title: "Build a load balancer"
+description: "Share visitors between three copies of an app. Your balancer notices when one dies, stops sending people there, and welcomes it back when it's fine again."
+keywords: ["build a load balancer", "load balancer from scratch", "node js reverse proxy tutorial", "round robin load balancing", "least connections algorithm", "health checks load balancer", "how does a load balancer work", "http proxy node js", "failover example", "nginx upstream explained"]
+difficulty: "Intermediate"
+---
+
+## How it works
+
+At a busy bank there's one line and four counters. Somebody at the front says "counter two, please." If a counter closes, they stop sending people there. You never worry about which counter you get.
+
+A **load balancer** is that person. Visitors know one address. Behind it there are several copies of your app, and the balancer decides who gets which. In this project you'll build one that shares the work, notices when a copy dies, and hides it from your visitors.
+
+<Flow items={["Visitor", "Your balancer :3000", "App :3001, :3002 or :3003"]} note="The visitor only ever sees port 3000." />
+
+<Step n={1} title="Make three apps to balance" goal="Three small servers that say who they are">
+
+```bash title="Terminal 1"
+mkdir load-balancer && cd load-balancer
+```
+
+```js title="app.mjs"
+import { createServer } from "node:http";
+
+const port = Number(process.argv[2]);
+
+createServer((req, res) => {
+  if (req.url === "/health") return res.end("ok\n");
+  if (req.url === "/crash") process.exit(1); // so that we can break things later
+  res.end(`Hello from ${port}\n`);
+}).listen(port, () => console.log(`App on ${port}`));
+```
+
+We'll be killing these later, so let's give them a starter that runs all three:
+
+```js title="apps.mjs"
+import { spawn } from "node:child_process";
+
+for (const port of [3001, 3002, 3003]) {
+  spawn(process.execPath, ["app.mjs", port], { stdio: "inherit" });
+}
+```
+
+```bash title="Terminal 1" start
+node apps.mjs
+```
+
+```bash title="Terminal 2"
+curl -s http://localhost:3001
+curl -s http://localhost:3003
+```
+
+<Expect>
+
+```text
+Hello from 3001
+Hello from 3003
+```
+
+</Expect>
+
+Leave this terminal running for the whole project.
+
+</Step>
+
+<Step n={2} title="Pass a request along" goal="Port 3000 answers with somebody else's words">
+
+Before we balance anything, we need to pass one request to one app and bring the answer back. That's called a **proxy**.
+
+```js title="proxy.mjs"
+import { request } from "node:http";
+
+/** Sends the visitor's request to an app and streams the answer back. */
+export function forward(req, res, port) {
+  const toApp = request(
+    { host: "localhost", port, method: req.method, path: req.url, headers: req.headers },
+    (fromApp) => {
+      res.writeHead(fromApp.statusCode, fromApp.headers);
+      fromApp.pipe(res);
+    },
+  );
+
+  toApp.on("error", () => {
+    if (res.headersSent) return res.destroy();
+    res.writeHead(502);
+    res.end("The app did not answer\n");
+  });
+
+  req.pipe(toApp);
+}
+```
+
+`pipe` is the important word. We don't wait for the whole answer and then send it. Each bit goes to the visitor as it arrives, so a 2 GB download passes through without ever sitting in our memory.
+
+```js title="balancer.mjs"
+import { createServer } from "node:http";
+import { forward } from "./proxy.mjs";
+
+createServer((req, res) => forward(req, res, 3001)).listen(3000, () =>
+  console.log("Balancer on http://localhost:3000"),
+);
+```
+
+You need a second terminal for the balancer, and a third one to test it:
+
+```bash title="Terminal 2" start2
+node balancer.mjs
+```
+
+```bash title="Terminal 3"
+curl -s http://localhost:3000
+```
+
+<Expect>
+
+```text
+Hello from 3001
+```
+
+</Expect>
+
+</Step>
+
+<Step n={3} title="Take turns" goal="Three visitors, three different apps">
+
+The simplest fair way is to take turns: one, two, three, one, two, three. It's called **round robin**.
+
+```js title="pool.mjs"
+const apps = [3001, 3002, 3003].map((port) => ({ port }));
+let turn = 0;
+
+export function pick() {
+  const app = apps[turn % apps.length];
+  turn++;
+  return app;
+}
+```
+
+```js title="balancer.mjs"
+import { createServer } from "node:http";
+import { pick } from "./pool.mjs";
+import { forward } from "./proxy.mjs";
+
+createServer((req, res) => forward(req, res, pick().port)).listen(3000, () =>
+  console.log("Balancer on http://localhost:3000"),
+);
+```
+
+```bash title="Terminal 2" start2
+node balancer.mjs
+```
+
+```bash title="Terminal 3"
+for i in 1 2 3 4 5; do curl -s http://localhost:3000; done
+```
+
+<Expect>
+
+```text
+Hello from 3001
+Hello from 3002
+Hello from 3003
+Hello from 3001
+Hello from 3002
+```
+
+</Expect>
+
+Now kill one of the apps and ask again:
+
+```bash title="Terminal 3"
+curl -s http://localhost:3002/crash
+for i in 1 2 3 4 5 6; do curl -s http://localhost:3000; done
+```
+
+<Expect note="The order depends on whose turn it was.">
+
+```text
+Hello from 3003
+Hello from 3001
+The app did not answer
+Hello from 3003
+Hello from 3001
+The app did not answer
+```
+
+</Expect>
+
+Every third visitor gets an error, and it'll stay like that all night. Let's fix it.
+
+</Step>
+
+<Step n={4} title="Check who's healthy" goal="A dead app gets no visitors, and a revived one is welcomed back">
+
+Every second, ask each app if it's fine. Two bad answers in a row and it's out. One good answer and it's back.
+
+```js title="pool.mjs"
+const apps = [3001, 3002, 3003].map((port) => ({ port, healthy: true, failures: 0 }));
+let turn = 0;
+
+/** The next healthy app, or undefined if there are none. */
+export function pick() {
+  const healthy = apps.filter((app) => app.healthy);
+  return healthy[turn++ % healthy.length];
+}
+
+async function checkHealth(app) {
+  let ok = false;
+  try {
+    const response = await fetch(`http://localhost:${app.port}/health`, {
+      signal: AbortSignal.timeout(500),
+    });
+    ok = response.ok;
+  } catch {
+    // refused, or too slow: both mean no
+  }
+
+  app.failures = ok ? 0 : app.failures + 1;
+  const healthy = app.failures < 2;
+  if (healthy !== app.healthy) console.log(`App ${app.port} is ${healthy ? "back" : "down"}`);
+  app.healthy = healthy;
+}
+
+export function startHealthChecks() {
+  setInterval(() => apps.forEach(checkHealth), 1000);
+}
+```
+
+Why two and not one? Because everybody has a slow moment. If one missed answer were enough, a tiny hiccup would throw out a healthy app and give its work to the others. Then they'd hiccup too.
+
+```js title="balancer.mjs"
+import { createServer } from "node:http";
+import { pick, startHealthChecks } from "./pool.mjs";
+import { forward } from "./proxy.mjs";
+
+startHealthChecks();
+
+createServer((req, res) => {
+  const app = pick();
+  if (!app) {
+    res.writeHead(503);
+    return res.end("No app is running right now\n");
+  }
+  forward(req, res, app.port);
+}).listen(3000, () => console.log("Balancer on http://localhost:3000"));
+```
+
+App 3002 is still dead from the last step. Start the balancer, give it three seconds, and ask:
+
+```bash title="Terminal 2" start2
+node balancer.mjs
+```
+
+```bash title="Terminal 3" sleep=3
+for i in 1 2 3 4; do curl -s http://localhost:3000; done
+```
+
+<Expect note="It may start with 3003.">
+
+```text
+Hello from 3001
+Hello from 3003
+Hello from 3001
+Hello from 3003
+```
+
+</Expect>
+
+No errors. Now bring it back and watch it get visitors again:
+
+```bash title="Terminal 3"
+node app.mjs 3002 & sleep 2; for i in 1 2 3; do curl -s http://localhost:3000; done | sort
+```
+
+<Expect>
+
+```text
+App on 3002
+Hello from 3001
+Hello from 3002
+Hello from 3003
+```
+
+</Expect>
+
+</Step>
+
+<Step n={5} title="Hide the gap" goal="Kill an app under load, and nobody sees an error">
+
+There's still a hole. Between an app dying and our check noticing, up to two seconds pass, and visitors get errors.
+
+But we know right away when an app refuses the connection. The request never reached it, so nothing happened there, and it's safe to ask another one. Let's do that:
+
+```js title="proxy.mjs"
+import { request } from "node:http";
+
+/**
+ * Sends the visitor's request to an app and streams the answer back.
+ * Calls `tryAnother` if this app failed and it's safe to ask a different one.
+ */
+export function forward(req, res, port, tryAnother) {
+  const toApp = request(
+    { host: "localhost", port, method: req.method, path: req.url, headers: req.headers },
+    (fromApp) => {
+      res.writeHead(fromApp.statusCode, fromApp.headers);
+      fromApp.pipe(res);
+      fromApp.on("error", () => res.destroy());
+    },
+  );
+
+  toApp.on("error", (error) => {
+    if (res.headersSent) return res.destroy(); // half an answer is out, nothing left to save
+    const neverArrived = error.code === "ECONNREFUSED";
+    const onlyAsking = req.method === "GET" || req.method === "HEAD";
+    if (neverArrived || onlyAsking) return tryAnother();
+    res.writeHead(502);
+    res.end("The app did not answer\n");
+  });
+
+  // Send the body only once we're connected. If the app refuses, we still have all of it.
+  toApp.on("socket", (socket) => {
+    if (socket.connecting) socket.once("connect", () => req.pipe(toApp));
+    else req.pipe(toApp);
+  });
+}
+```
+
+Notice what we don't repeat. The connection can also break *after* the app got the request. If it was a `GET`, that's fine, because it only asks for something and we can ask again. But with a `POST`, maybe the app had already charged a card. We can't know, so we don't do it twice, and the visitor gets a `502`.
+
+```js title="balancer.mjs"
+import { createServer } from "node:http";
+import { markDown, pick, startHealthChecks } from "./pool.mjs";
+import { forward } from "./proxy.mjs";
+
+startHealthChecks();
+
+function handle(req, res) {
+  const app = pick();
+  if (!app) {
+    res.writeHead(503);
+    return res.end("No app is running right now\n");
+  }
+
+  app.active++;
+  res.once("close", () => app.active--);
+
+  forward(req, res, app.port, () => {
+    markDown(app); // nobody's home: don't send anyone else there
+    handle(req, res); // and try the next one
+  });
+}
+
+createServer(handle).listen(3000, () => console.log("Balancer on http://localhost:3000"));
+```
+
+While we're here, let's make the choice smarter. Taking turns is unfair when some requests are slow, because a busy app keeps getting more. So we count how many requests each one is working on, and pick the least busy. That's what `active` is for.
+
+```js title="pool.mjs"
+const apps = [3001, 3002, 3003].map((port) => ({ port, healthy: true, failures: 0, active: 0 }));
+let turn = 0;
+
+/** The healthy app with the least to do, or undefined if there are none. */
+export function pick() {
+  turn++; // start from a different app each time, so that equals take turns
+  let best;
+  for (let i = 0; i < apps.length; i++) {
+    const app = apps[(turn + i) % apps.length];
+    if (app.healthy && (!best || app.active < best.active)) best = app;
+  }
+  return best;
+}
+
+export function markDown(app) {
+  if (app.healthy) console.log(`App ${app.port} is down`);
+  app.healthy = false;
+  app.failures = 2;
+}
+
+async function checkHealth(app) {
+  let ok = false;
+  try {
+    const response = await fetch(`http://localhost:${app.port}/health`, {
+      signal: AbortSignal.timeout(500),
+    });
+    ok = response.ok;
+  } catch {
+    // refused, or too slow: both mean no
+  }
+
+  app.failures = ok ? 0 : app.failures + 1;
+  if (app.failures >= 2) return markDown(app);
+  if (!app.healthy && ok) console.log(`App ${app.port} is back`);
+  if (ok) app.healthy = true;
+}
+
+export function startHealthChecks() {
+  setInterval(() => apps.forEach(checkHealth), 1000);
+}
+```
+
+Now the real test. This sends 2,000 requests, and kills an app in the middle:
+
+```js title="storm.mjs"
+const results = {};
+let sent = 0;
+
+async function visitor() {
+  while (sent < 2000) {
+    if (++sent === 1000) {
+      fetch("http://localhost:3003/crash").catch(() => {});
+      console.log("Killed app 3003");
+    }
+    const response = await fetch("http://localhost:3000").catch(() => ({ status: "failed" }));
+    await response.text?.();
+    results[response.status] = (results[response.status] ?? 0) + 1;
+  }
+}
+
+await Promise.all(Array.from({ length: 10 }, visitor));
+console.log(results);
+```
+
+```bash title="Terminal 2" start2
+node balancer.mjs
+```
+
+```bash title="Terminal 3"
+node storm.mjs
+```
+
+<Expect>
+
+```text
+Killed app 3003
+{ '200': 2000 }
+```
+
+</Expect>
+
+One of three apps died in the middle of the rush, and not one visitor noticed.
+
+If they'd been payments, one or two people would have seen an error. That's the honest answer when an app crashes. When you stop one on purpose, for an update, let it finish its work first, and then nobody sees anything at all.
+
+</Step>
+
+## What you'd use for real
+
+nginx, HAProxy, Caddy, or the balancer your cloud offers. They do what you just did, very fast, plus HTTPS and a hundred settings. But now you know what those settings mean. `least_conn`, `max_fails`, `proxy_next_upstream` in nginx are the three things you wrote today.
+
+[The lesson on load balancing](/topics/load-balancing) covers what comes next, like what to do when the balancer itself dies.
+
+<YourTurn>
+
+- Tell the app who the real visitor is. Add an `X-Forwarded-For` header with `req.socket.remoteAddress`.
+- Send the same visitor to the same app each time, by hashing their address. What happens to them when that app dies?
+- Add a page at `/status` that shows every app, whether it's healthy, and how busy it is.
+
+</YourTurn>

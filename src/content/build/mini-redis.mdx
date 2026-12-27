@@ -1,0 +1,563 @@
+---
+title: "Build your own Redis"
+description: "A small key-value store that other programs can use over the network. Keys expire, the data survives a restart, and old keys make room for new ones."
+keywords: ["build your own redis", "redis from scratch", "key value store tutorial", "how does redis work internally", "append only file explained", "lru cache javascript map", "build redis clone node js", "ttl expiry implementation", "in memory database from scratch", "redis incr atomic"]
+difficulty: "Intermediate"
+---
+
+## How it works
+
+Your fridge isn't where food comes from. It's a small, quick place near the kitchen, so that you don't have to walk to the shop for every egg. Some things go off after a while, and when it's full, something has to leave.
+
+**Redis** is that fridge for your backend, and the heart of it is surprisingly small: a big map in memory, and a program that lets others use it over the network. You'll build it, with expiry dates, a memory that survives a crash, and a rule for when it's full.
+
+<Flow items={["Any program", "SET tea hot", "Your store", "OK"]} note="One line of text in, one line of text out. That's the whole language." />
+
+<Step n={1} title="Answer the phone" goal="A server that repeats what you say">
+
+```bash title="Terminal 1"
+mkdir mini-redis && cd mini-redis
+```
+
+We'll use plain connections, without HTTP. Each command is one line of text.
+
+```js title="server.mjs"
+import { createServer } from "node:net";
+import { createInterface } from "node:readline";
+
+const server = createServer((socket) => {
+  socket.on("error", () => {}); // the other side left; nothing to do
+  createInterface({ input: socket }).on("line", (line) => {
+    socket.write(`You said ${line}\n`);
+  });
+});
+
+server.listen(6380, () => console.log("Store on port 6380"));
+```
+
+`readline` cuts the incoming data into lines for us. We need that, because data can arrive in any pieces, even with half a command at the end.
+
+And a small client, so that you can type commands. It takes them as arguments, or lets you type if you give it none:
+
+```js title="client.mjs"
+import { connect } from "node:net";
+import { createInterface } from "node:readline";
+
+const commands = process.argv.slice(2);
+const socket = connect(6380, "localhost");
+let answers = 0;
+
+socket.on("error", () => console.log("Can't connect. Is the server running?"));
+createInterface({ input: socket }).on("line", (line) => {
+  console.log(line);
+  if (++answers === commands.length) socket.end();
+});
+
+for (const command of commands) socket.write(command + "\n");
+if (commands.length === 0) process.stdin.pipe(socket);
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+node client.mjs "hello" "are you there"
+```
+
+<Expect>
+
+```text
+You said hello
+You said are you there
+```
+
+</Expect>
+
+</Step>
+
+<Step n={2} title="Remember things" goal="SET, GET and DEL work">
+
+Let's split it in two. `store.mjs` keeps the data, and `commands.mjs` understands the words.
+
+```js title="store.mjs"
+const data = new Map();
+
+export function set(key, value) {
+  data.set(key, value);
+}
+
+export const get = (key) => data.get(key);
+
+export const remove = (key) => data.delete(key);
+```
+
+```js title="commands.mjs"
+import * as store from "./store.mjs";
+
+const commands = {
+  SET(key, ...words) {
+    if (words.length === 0) return "ERROR usage: SET key value";
+    store.set(key, words.join(" "));
+    return "OK";
+  },
+  GET: (key) => store.get(key) ?? "(nothing)",
+  DEL: (key) => (store.remove(key) ? "1" : "0"),
+};
+
+export function run(line) {
+  const [name, ...args] = line.trim().split(/\s+/);
+  const command = commands[name.toUpperCase()];
+  if (!command) return `ERROR unknown command ${name}`;
+  if (args.length === 0) return `ERROR ${name} needs a key`;
+  return command(...args);
+}
+```
+
+```js title="server.mjs"
+import { createServer } from "node:net";
+import { createInterface } from "node:readline";
+import { run } from "./commands.mjs";
+
+const server = createServer((socket) => {
+  socket.on("error", () => {}); // the other side left; nothing to do
+  createInterface({ input: socket }).on("line", (line) => socket.write(run(line) + "\n"));
+});
+
+server.listen(6380, () => console.log("Store on port 6380"));
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+node client.mjs "SET tea very hot" "GET tea" "DEL tea" "GET tea" "DANCE now"
+```
+
+<Expect>
+
+```text
+OK
+very hot
+1
+(nothing)
+ERROR unknown command DANCE
+```
+
+</Expect>
+
+Try it from two terminals at once. Set something in one and read it in the other. Programs that know nothing about each other can now share data.
+
+Did you notice that we have no locks? Node runs one command at a time, from start to end. Real Redis runs commands on a single thread too, and that's why its simple commands never get mixed up.
+
+</Step>
+
+<Step n={3} title="Let things expire" goal="A key that disappears after two seconds">
+
+You could start a timer for every key. With a million keys, that's a million timers. Redis does something smarter, in two parts. When somebody asks for a key, it checks the date first. And now and then it looks at some keys and throws out the old ones, so that keys nobody asks for don't stay forever.
+
+```js title="store.mjs"
+const data = new Map(); // key -> { value, expiresAt }
+
+const isOld = (entry) => entry.expiresAt !== undefined && entry.expiresAt <= Date.now();
+
+/** The entry, or undefined if it's missing or too old. */
+function find(key) {
+  const entry = data.get(key);
+  if (!entry) return undefined;
+  if (isOld(entry)) {
+    data.delete(key);
+    return undefined;
+  }
+  return entry;
+}
+
+export function set(key, value) {
+  data.set(key, { value });
+}
+
+export const get = (key) => find(key)?.value;
+
+export const remove = (key) => find(key) !== undefined && data.delete(key);
+
+export function expireAt(key, time) {
+  const entry = find(key);
+  if (!entry) return false;
+  entry.expiresAt = time;
+  return true;
+}
+
+/** Seconds left, -1 if it never expires, -2 if there's no such key. Same as Redis. */
+export function secondsLeft(key) {
+  const entry = find(key);
+  if (!entry) return -2;
+  if (entry.expiresAt === undefined) return -1;
+  return Math.ceil((entry.expiresAt - Date.now()) / 1000);
+}
+
+// Keys that nobody asks for would stay forever, so clean up now and then.
+setInterval(() => {
+  for (const [key, entry] of data) if (isOld(entry)) data.delete(key);
+}, 1000).unref();
+```
+
+```js title="commands.mjs"
+import * as store from "./store.mjs";
+
+const commands = {
+  SET(key, ...words) {
+    if (words.length === 0) return "ERROR usage: SET key value";
+    store.set(key, words.join(" "));
+    return "OK";
+  },
+  GET: (key) => store.get(key) ?? "(nothing)",
+  DEL: (key) => (store.remove(key) ? "1" : "0"),
+  EXPIRE(key, seconds) {
+    if (!(Number(seconds) > 0)) return "ERROR usage: EXPIRE key seconds";
+    return store.expireAt(key, Date.now() + Number(seconds) * 1000) ? "1" : "0";
+  },
+  TTL: (key) => String(store.secondsLeft(key)),
+};
+
+export function run(line) {
+  const [name, ...args] = line.trim().split(/\s+/);
+  const command = commands[name.toUpperCase()];
+  if (!command) return `ERROR unknown command ${name}`;
+  if (args.length === 0) return `ERROR ${name} needs a key`;
+  return command(...args);
+}
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+node client.mjs "SET code 4711" "EXPIRE code 2" "TTL code" "GET code"
+sleep 2.1
+node client.mjs "GET code" "TTL code"
+```
+
+<Expect>
+
+```text
+OK
+1
+2
+4711
+(nothing)
+-2
+```
+
+</Expect>
+
+</Step>
+
+<Step n={4} title="Survive a crash" goal="Stop the server, start it again, and the data is there">
+
+Everything lives in memory, so a restart wipes it. Let's keep a diary. Every command that changes something is written to the end of a file. When we start, we read the diary from the top and do everything again. Redis has this too. It calls it the **append-only file**.
+
+```js title="diary.mjs"
+import { closeSync, existsSync, fsyncSync, openSync, readFileSync, writeSync } from "node:fs";
+
+const FILE = "diary.log";
+
+/** Runs every line that was written before. */
+export function replay(run) {
+  if (!existsSync(FILE)) return 0;
+  const lines = readFileSync(FILE, "utf8").split("\n");
+  lines.pop(); // after the last line break: empty, or half a line from a crash
+  lines.forEach(run);
+  return lines.length;
+}
+
+let file;
+let dirty = false;
+
+export function write(line) {
+  file ??= openSync(FILE, "a");
+  writeSync(file, line + "\n");
+  dirty = true;
+}
+
+// Writing hands the text to the operating system. fsync puts it on the disk.
+setInterval(() => {
+  if (!dirty) return;
+  dirty = false;
+  fsyncSync(file);
+}, 1000).unref();
+
+process.on("exit", () => file && closeSync(file));
+```
+
+`fsync` is slow, so we do it once a second. That's a deal: if the power goes out, you lose at most about a second. Redis makes the same choice by default, and lets you pick a safer or a faster one.
+
+There's a trap with expiry. If the diary says "expire in 60 seconds" and we replay it tomorrow, the key would get another 60 seconds. So we write down the exact moment instead, with a command of its own, `EXPIREAT`:
+
+```js title="commands.mjs"
+import * as diary from "./diary.mjs";
+import * as store from "./store.mjs";
+
+let replaying = false;
+const note = (line) => replaying || diary.write(line);
+
+const commands = {
+  SET(key, ...words) {
+    if (words.length === 0) return "ERROR usage: SET key value";
+    const value = words.join(" ");
+    store.set(key, value);
+    note(`SET ${key} ${value}`);
+    return "OK";
+  },
+  GET: (key) => store.get(key) ?? "(nothing)",
+  DEL(key) {
+    if (!store.remove(key)) return "0";
+    note(`DEL ${key}`);
+    return "1";
+  },
+  EXPIRE(key, seconds) {
+    if (!(Number(seconds) > 0)) return "ERROR usage: EXPIRE key seconds";
+    return commands.EXPIREAT(key, Date.now() + Number(seconds) * 1000);
+  },
+  EXPIREAT(key, time) {
+    if (!(Number(time) > 0)) return "ERROR usage: EXPIREAT key milliseconds";
+    if (!store.expireAt(key, Number(time))) return "0";
+    note(`EXPIREAT ${key} ${time}`); // the exact moment, not "in 60 seconds"
+    return "1";
+  },
+  TTL: (key) => String(store.secondsLeft(key)),
+};
+
+export function run(line) {
+  const [name, ...args] = line.trim().split(/\s+/);
+  const command = commands[name.toUpperCase()];
+  if (!command) return `ERROR unknown command ${name}`;
+  if (args.length === 0) return `ERROR ${name} needs a key`;
+  return command(...args);
+}
+
+export function restore() {
+  replaying = true;
+  const lines = diary.replay(run);
+  replaying = false;
+  return lines;
+}
+```
+
+```js title="server.mjs"
+import { createServer } from "node:net";
+import { createInterface } from "node:readline";
+import { restore, run } from "./commands.mjs";
+
+console.log(`Read ${restore()} lines from the diary`);
+
+const server = createServer((socket) => {
+  socket.on("error", () => {}); // the other side left; nothing to do
+  createInterface({ input: socket }).on("line", (line) => socket.write(run(line) + "\n"));
+});
+
+server.listen(6380, () => console.log("Store on port 6380"));
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+node client.mjs "SET city Pune" "SET tea hot" "DEL tea"
+cat diary.log
+```
+
+<Expect>
+
+```text
+OK
+OK
+1
+SET city Pune
+SET tea hot
+DEL tea
+```
+
+</Expect>
+
+Now press `Ctrl+C` in the first terminal. The server is gone, and so is everything it had in memory. Start it again and ask:
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+node client.mjs "GET city" "GET tea"
+```
+
+<Expect>
+
+```text
+Pune
+(nothing)
+```
+
+</Expect>
+
+</Step>
+
+<Step n={5} title="Make room when it's full" goal="The key nobody uses has to go">
+
+Memory runs out one day. Then you have to throw something away, and the fairest choice is what hasn't been used for the longest time. That's **LRU**, least recently used.
+
+Normally this needs [a clever structure](/topics/lru-cache). JavaScript gives us a shortcut: a `Map` remembers the order in which keys were added. If we take a key out and put it back each time it's used, the oldest one is always at the front.
+
+Change `store.mjs` in three places. Add a limit at the top, under the `data` line:
+
+```js title="store.mjs" insert-after="const data = new Map();"
+const MAX_KEYS = Number(process.env.MAX_KEYS ?? 100_000);
+```
+
+Let `set` make room:
+
+```js title="store.mjs" replace-block="export function set("
+export function set(key, value) {
+  data.delete(key); // so that it moves to the back of the line
+  if (data.size >= MAX_KEYS) data.delete(data.keys().next().value);
+  data.set(key, { value });
+}
+```
+
+And let `get` count as using it:
+
+```js title="store.mjs" replace-line="export const get = "
+export function get(key) {
+  const entry = find(key);
+  if (!entry) return undefined;
+  data.delete(key);
+  data.set(key, entry); // back of the line: just used
+  return entry.value;
+}
+```
+
+Start it with room for only three keys. We use `a` before adding a fourth, so `b` is the one that hasn't been touched:
+
+```bash title="Terminal 1" start
+rm -f diary.log; MAX_KEYS=3 node server.mjs
+```
+
+```bash title="Terminal 2"
+node client.mjs "SET a 1" "SET b 2" "SET c 3" "GET a" "SET d 4" "GET a" "GET b"
+```
+
+<Expect>
+
+```text
+OK
+OK
+OK
+1
+OK
+1
+(nothing)
+```
+
+</Expect>
+
+</Step>
+
+<Step n={6} title="Count without mistakes" goal="A hundred programs count at once, and the total is right">
+
+One more command, and it's the one that makes Redis so useful for things like [rate limits](/build/rate-limiter). `INCR` adds one and gives you the new number, in a single step.
+
+Add it to the list in `commands.mjs`, right after `GET`:
+
+```js title="commands.mjs" insert-after="GET: (key) => store.get(key)"
+  INCR(key) {
+    const number = Number(store.get(key) ?? 0);
+    if (!Number.isSafeInteger(number)) return "ERROR that is not a whole number";
+    const expiresAt = store.expiryOf(key);
+    commands.SET(key, String(number + 1));
+    if (expiresAt) commands.EXPIREAT(key, expiresAt); // counting doesn't change the expiry
+    return String(number + 1);
+  },
+```
+
+It needs to know when a key expires, so add this to the end of `store.mjs`:
+
+```js title="store.mjs" append
+export const expiryOf = (key) => find(key)?.expiresAt;
+```
+
+Now let a hundred connections count to a hundred each. First the way you'd do it without `INCR`, reading and writing back, and then with it:
+
+```js title="count.mjs"
+import { connect } from "node:net";
+import { createInterface } from "node:readline";
+
+function open() {
+  const socket = connect(6380, "localhost");
+  const waiting = [];
+  createInterface({ input: socket }).on("line", (line) => waiting.shift()(line));
+  return {
+    ask: (command) => new Promise((resolve) => waiting.push(resolve) && socket.write(command + "\n")),
+    close: () => socket.end(),
+  };
+}
+
+async function everyone(work) {
+  await Promise.all(
+    Array.from({ length: 100 }, async () => {
+      const store = open();
+      for (let i = 0; i < 100; i++) await work(store);
+      store.close();
+    }),
+  );
+}
+
+const main = open();
+await main.ask("SET careless 0");
+await everyone(async (store) => {
+  const number = Number(await store.ask("GET careless"));
+  await store.ask(`SET careless ${number + 1}`);
+});
+await everyone((store) => store.ask("INCR careful"));
+
+console.log("Should be 10000");
+console.log("GET, then SET: ", await main.ask("GET careless"));
+console.log("INCR:          ", await main.ask("GET careful"));
+main.close();
+```
+
+```bash title="Terminal 1" start
+rm -f diary.log; node server.mjs
+```
+
+```bash title="Terminal 2"
+node count.mjs
+```
+
+<Expect note="Your middle number will be different, and it'll be far too small.">
+
+```text
+Should be 10000
+GET, then SET:  103
+INCR:           10000
+```
+
+</Expect>
+
+That middle number is what happens when a hundred programs read the same value, add one, and write it back over each other. Remember it whenever you see "read, change, write" in your own code.
+
+</Step>
+
+## How far is this from the real one?
+
+Closer than it looks. Redis also has a map, a single thread for commands, lazy and regular cleaning, and an append-only file. It adds lists, sets and sorted sets, tidies up the diary when it grows too long, copies itself to other machines, and is written in C.
+
+[The Redis lesson](/topics/redis) shows what those other types are good for. You'll read it with different eyes now.
+
+<YourTurn>
+
+- The diary only grows. When the server starts, write a fresh one with a single `SET` for each key that's still there.
+- Add `KEYS`, a command that lists everything. Then add a million keys, run it, and see how long everyone else has to wait. That's why people say never to use it in production.
+- Speak the real language. Redis uses a simple format called RESP. Learn it, and `redis-cli -p 6380` will talk to your store.
+
+</YourTurn>

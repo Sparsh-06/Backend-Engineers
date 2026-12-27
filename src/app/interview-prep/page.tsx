@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Navbar from "@/modules/components/common/navbar";
+import PageIntro from "@/modules/components/common/page-intro";
 import SiteFooter from "@/modules/components/common/site-footer";
 import QuestionBank from "@/modules/layouts/interview-prep/question-bank";
 import { interviewQuestions, getCoveredTopicSlugs } from "@/data/interview-questions";
@@ -82,19 +83,9 @@ export default function InterviewPrepPage() {
       <Navbar />
       <section className="px-5 pb-16 pt-36 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-            Interview prep
-          </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
-            The questions, leveled by role.
-          </h1>
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
-            {interviewQuestions.length} real questions across {topics.length}{" "}
-            topics, each one tagged for SDE1, SDE2, or SDE3+/Senior - because
-            &ldquo;explain rate limiting&rdquo; means something different
-            depending on who&rsquo;s asking. Every question links back to the
-            full lesson behind it.
-          </p>
+          <PageIntro title="Interview questions," accent="by level.">
+            {interviewQuestions.length} real questions with answers. Pick your level, try to answer out loud, then open it and check.
+          </PageIntro>
           <QuestionBank questions={interviewQuestions} topics={topics} />
         </div>
       </section>

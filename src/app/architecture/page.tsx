@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
+import PageIntro from "@/modules/components/common/page-intro";
 import SiteFooter from "@/modules/components/common/site-footer";
 import { architectureProfiles } from "@/data/architecture-profiles";
 
@@ -58,63 +59,31 @@ export default function ArchitecturePage() {
       <Navbar />
       <section className="px-5 pb-16 pt-36 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-            How they scaled it
-          </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
-            Pick a company. See what&rsquo;s actually running underneath it.
-          </h1>
-          <p className="mt-7 max-w-2xl text-lg leading-relaxed text-black/60">
-            Real tech stacks and architecture decisions from well-known
-            platforms, based on what their own engineering teams have
-            published - not speculation about what they &ldquo;probably&rdquo;
-            do.
-          </p>
+          <PageIntro title="What the big ones" accent="run on.">
+            The real tech and the real decisions, taken from what each company&rsquo;s own engineers have published.
+          </PageIntro>
         </div>
       </section>
 
-      <section className="border-t border-black/10 px-5 py-10 sm:px-8 lg:px-12">
-        <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-2">
+      <section className="px-5 pb-24 sm:px-8 lg:px-12">
+        <ul className="mx-auto grid max-w-6xl gap-4 md:grid-cols-2">
           {architectureProfiles.map((profile) => (
-            <Link
-              key={profile.slug}
-              href={`/architecture/${profile.slug}`}
-              className="group flex min-h-56 flex-col rounded-[1.75rem] border border-black/15 bg-white/35 p-7 transition hover:-translate-y-1 hover:bg-white sm:p-9"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-black/45">
-                  {profile.techStack.length} technologies covered
-                </p>
-                <div className="flex h-8 w-22 shrink-0 items-center justify-end">
-                  <Image
-                    src={profile.logo}
-                    alt=""
-                    aria-hidden="true"
-                    width={88}
-                    height={32}
-                    style={{ width: "auto" }}
-                    className="h-full max-h-8 max-w-full object-contain object-right opacity-80 grayscale transition group-hover:opacity-100 group-hover:grayscale-0"
-                  />
-                </div>
-              </div>
-              <h2 className="mt-6 text-3xl font-semibold leading-[1.05] tracking-[-.045em]">
-                {profile.company}
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#ff4d00]">
-                {profile.tagline}
-              </p>
-              <p className="mt-3 max-w-md text-sm leading-relaxed text-black/60">
-                {profile.problem}
-              </p>
-              <div className="mt-auto flex items-center justify-between border-t border-black/10 pt-5 text-xs font-semibold uppercase tracking-wider">
-                <span>See the tech stack</span>
-                <span className="text-lg transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">
-                  ↗
+            <li key={profile.slug}>
+              <Link
+                href={`/architecture/${profile.slug}`}
+                className="group flex h-full flex-col rounded-4xl border border-black/15 bg-white/50 p-7 transition hover:bg-white sm:p-9"
+              >
+                <Image src={profile.logo} alt="" width={120} height={32} style={{ width: "auto" }} className="h-8 max-w-32 self-start object-contain object-left" />
+                <h2 className="mt-8 text-3xl font-semibold leading-none tracking-[-.045em]">{profile.company}</h2>
+                <p className="mt-3 max-w-md leading-relaxed text-black/65">{profile.tagline}</p>
+                <span className="mt-auto pt-7 text-sm font-semibold">
+                  See how it works{" "}
+                  <span aria-hidden="true" className="inline-block transition group-hover:translate-x-1">→</span>
                 </span>
-              </div>
-            </Link>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
       <SiteFooter

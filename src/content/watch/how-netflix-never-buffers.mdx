@@ -1,0 +1,19 @@
+---
+title: "How Netflix never buffers"
+---
+
+## The problem
+
+Millions of people press play at the same time. If every one of those streams had to cross an ocean from a server in America, it would be slow for the viewer and very expensive for Netflix, because the same show would travel the same cable again and again.
+
+## The trick
+
+Netflix built its own delivery network, called Open Connect. It gives internet providers servers for free, and many of them sit right inside the provider's own building, a short hop from your home.
+
+Every night, when the internet is quiet, Netflix predicts what people near you will want to watch and copies those shows onto that box. So the long trip across the world happens once, ahead of time, and not once per viewer.
+
+## What happens when you press play
+
+Netflix's cloud checks your account, finds the nearest box that has your show, and sends your phone its address. From there the video comes from close by. The cloud decides, and the box delivers.
+
+That is caching, the same idea you use when you put Redis in front of a database. The fastest data is the data that never has to travel far.

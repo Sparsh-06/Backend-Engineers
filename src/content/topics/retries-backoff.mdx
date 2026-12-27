@@ -1,0 +1,74 @@
+---
+title: "Retries and backoff"
+description: "Why trying again right away makes things worse, and how waiting a little longer and a little randomly fixes it."
+keywords: ["exponential backoff explained", "retry with jitter", "retry storm", "when to retry http request", "retry budget", "exponential backoff javascript", "429 retry-after", "thundering herd retries"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## Knocking on a door
+
+You knock, and nobody answers. You could knock again right away, and again, and again. If the person is in the shower, all that knocking won't make them faster. A sensible person waits a bit, tries again, then waits longer, and in the end leaves a note.
+
+Now imagine a thousand people at the same door, all knocking every second. The one person inside can't even get to the handle.
+
+That's a **retry storm**, and good people cause it with good intentions. A service has a short hiccup, every client retries at once, and the extra traffic keeps it down long after the first problem is gone.
+
+## Is it worth trying again?
+
+Before how, ask whether. A timeout, a dropped connection or a `503` might well work the next time. So might a `429`, once you've waited as long as it asks. But a `400` means your request is wrong, and it'll still be wrong in five seconds. The same goes for `401`, `403` and `404`.
+
+The other question is whether it's safe. If a payment request times out, the money may have moved already. Only repeat it if the other side can [recognize the repeat](/topics/idempotency).
+
+## Wait longer each time
+
+If it didn't work after one second, it probably won't after two more tries in the same second. So double the wait each time: 1 second, 2, 4, 8. This is **exponential backoff**. It gives a struggling service room to breathe, and a short hiccup still gets a quick second try.
+
+## And don't all wait the same
+
+There's one more problem. A thousand clients failed at the same moment. If they all wait exactly one second, they all come back at the same moment too. You've only moved the crowd.
+
+So add some randomness, which people call **jitter**. Instead of waiting exactly 4 seconds, wait any time between 0 and 4. The crowd spreads out, and the service sees a gentle stream instead of a wall.
+
+<Simulator
+  title="1,000 clients fail together and try again"
+  description="Calculated averages. With jitter, each client waits a random time between zero and the backoff."
+  label="Which retry it is"
+  steps={[
+    { value: "1st (1 s)", readouts: [ { label: "Same wait for all", value: "1,000 at once", status: "bad" }, { label: "With jitter", value: "~100 per 0.1 s", status: "good" } ], note: "Same number of requests. One is a wall, the other is a stream." },
+    { value: "2nd (2 s)", readouts: [ { label: "Same wait for all", value: "1,000 at once", status: "bad" }, { label: "With jitter", value: "~50 per 0.1 s", status: "good" } ], note: "Backoff alone makes the walls rarer. It doesn't make them smaller." },
+    { value: "3rd (4 s)", readouts: [ { label: "Same wait for all", value: "1,000 at once", status: "bad" }, { label: "With jitter", value: "~25 per 0.1 s", status: "good" } ], note: "By now the service is seeing a trickle, and it has time to recover." },
+  ]}
+/>
+
+Here's the whole thing:
+
+```js
+async function withRetry(work, { tries = 4, baseMs = 200, maxMs = 5_000 } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await work();
+    } catch (error) {
+      if (attempt >= tries || !error.retryable) throw error;
+      const ceiling = Math.min(maxMs, baseMs * 2 ** (attempt - 1));
+      await new Promise((resolve) => setTimeout(resolve, Math.random() * ceiling));
+    }
+  }
+}
+```
+
+Your own code sets `retryable` where it knows what went wrong. If the answer has a `Retry-After` header, use that wait instead. The server is telling you exactly when to come back.
+
+## Retries multiply
+
+This one catches careful teams. Your app calls service A, which calls B, which calls the database. Each layer tries three times. The database has a bad minute, and one click now causes 3 × 3 × 3 = 27 queries, at the worst possible time.
+
+So retry in one place, usually the layer closest to the problem, and let the others pass the failure up.
+
+<Callout>
+You can also set a budget: retries may add at most 10% on top of normal traffic. When a few requests fail, they all get another chance. When everything fails, the retries stop by themselves, which is exactly when you want them to.
+</Callout>
+
+## Knowing when to stop
+
+A person is waiting for that page. Three tries in two seconds is about all they'll sit through, so give up and say something useful. Background work can be far more patient. It can try for hours, with longer and longer gaps, and if it still fails, it goes to a [dead letter queue](/topics/dead-letter-queues) where a human can look at it.

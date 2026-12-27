@@ -1,0 +1,59 @@
+---
+title: "Network gateways"
+description: "Internet, NAT, VPN and transit gateways, told apart by one question each - who is allowed to start the conversation?"
+keywords: ["internet gateway vs NAT gateway", "what is a NAT gateway", "VPN gateway", "transit gateway", "VPC peering vs transit gateway", "API gateway vs network gateway", "NAT explained", "VPC endpoint"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## Doors with different rules
+
+A shop has a front door where anyone can walk in. The kitchen has a door for deliveries, where staff can go out but strangers can't come in. There's a corridor to the shop next door that belongs to the same owner. They're all doors. What makes them different is who may use them, and in which direction.
+
+In a cloud network those doors are called **gateways**. There are a handful, their names sound alike, and one question sorts them out: who can start the conversation?
+
+## Internet gateway: both sides
+
+An **internet gateway** connects your network to the world, in both directions. A machine with a public address can be reached from outside, and can reach out.
+
+You attach one to your network and add a line to the route table. On AWS there's no charge for the gateway itself. Your load balancer needs it, and almost nothing else should.
+
+## NAT gateway: only from inside
+
+A **NAT gateway** lets private machines call out while nobody can call in. NAT stands for network address translation, and the trick is quite charming.
+
+Your server at `10.0.2.15` wants to reach a payment provider. That address means nothing on the internet. So the NAT gateway swaps it for its own public address, and writes a note: "the answer to this one goes to 10.0.2.15." When the answer comes back, it looks at the note and passes it on. If something arrives that matches no note, it's dropped.
+
+Your home router does the same thing. That's how ten devices in your flat share one address.
+
+This explains two things that puzzle people. All your servers seem to come from the same IP, which is handy when a partner wants to put you on an allow-list. And the notes run out. One NAT gateway on AWS can hold about 55,000 connections at once to the same destination. If you open a new connection for every call to one busy API, you can hit that. Reuse connections and you won't.
+
+<Callout>
+A classic NAT gateway lives in one zone. If you have servers in two zones and one NAT gateway, then losing its zone cuts off the other one too. For anything serious, have one in each. For a test setup, one is fine and saves money.
+</Callout>
+
+## VPN gateway: a private tunnel
+
+Your office needs to reach the database in the cloud, and you don't want that on the open internet. A **VPN gateway** builds an encrypted tunnel between the two networks. The traffic still travels over the internet, but nobody on the way can read it.
+
+If you need more speed or a steadier connection, you can rent a private line instead. AWS calls it Direct Connect, Google calls it Cloud Interconnect. It takes weeks to arrange and it isn't encrypted by itself, so some teams run a VPN over it.
+
+## Peering and transit: between your own networks
+
+Two of your own networks can be joined directly. That's **peering**, and it's quick and cheap. But it only connects those two. If A is joined with B, and B with C, A still can't reach C.
+
+With three networks you need three links. With ten you need forty-five. Somewhere on that road you switch to a **transit gateway**, one hub that everybody plugs into. You pay for each plug and for the traffic, and you get one place to see and control it all.
+
+## Endpoints: a side door to the cloud's own services
+
+Object storage has a public address, so by default your private servers go out through the NAT gateway to reach it, and you pay for every gigabyte. An **endpoint** gives them a private way in. For S3 and DynamoDB on AWS, there's a free kind. Add it on day one.
+
+## And the API gateway?
+
+It has the same word in its name and a completely different job. All the ones above move packets, and don't know what's inside. An [API gateway](/topics/api-gateway) reads HTTP. It checks who's calling, counts requests, and sends `/orders` to one service and `/users` to another.
+
+## Finding out why it doesn't connect
+
+When something can't reach something else, walk the road in order. Does the name turn into the right address? Is there a line in the route table for it? Does the firewall let it out, and the one on the other side let it in? And does the answer have a way back? That last one is forgotten most often.
+
+What you see is a clue too. If it hangs and then times out, something is silently dropping it, usually a firewall or a missing route. If it says "connection refused" right away, you did reach the machine, and nothing is listening on that port.

@@ -7,6 +7,7 @@ import { architectureDeepDives } from "@/data/architecture-deep-dives";
 import { buildProjects } from "@/data/build-projects";
 import { howItWorksArticles } from "@/data/how-it-works";
 import { availableShelf } from "@/data/shelf";
+import { fullTitle, liveVideos } from "@/data/videos";
 
 /**
  * Real file mtime for a piece of MDX content, falling back to `now` only if
@@ -61,14 +62,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		"",
 		"/topics",
 		"/build",
-		"/canvas",
 		"/concepts",
 		"/architecture",
 		"/cloud",
-		"/interview-prep",
 		"/deep-dives",
 		"/blog",
 		"/shelf",
+		"/watch",
+		"/happened",
 	];
 	const coreEntries = corePages.map((path, index) => ({
 		url: `${baseUrl}${path}`,
@@ -124,6 +125,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		priority: 0.8,
 	}));
 
+	const watchEntries = liveVideos.map((video) => ({
+		url: `${baseUrl}/watch/${video.slug}`,
+		lastModified: new Date(video.youtube.publishedAt),
+		changeFrequency: "monthly" as const,
+		priority: 0.8,
+		videos: [
+			{
+				title: fullTitle(video),
+				description: video.description,
+				thumbnail_loc: `${baseUrl}${video.thumbnail ?? video.poster}`,
+				player_loc: `https://www.youtube.com/embed/${video.youtube.id}`,
+				duration: video.duration,
+				publication_date: video.youtube.publishedAt,
+			},
+		],
+	}));
+
 	return [
 		...coreEntries,
 		...topicEntries,
@@ -132,5 +150,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 		...buildEntries,
 		...howItWorksEntries,
 		...shelfEntries,
+		...watchEntries,
 	];
 }

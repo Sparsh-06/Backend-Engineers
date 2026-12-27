@@ -1,0 +1,70 @@
+---
+title: "Virtualization versus containers"
+description: "What a container really is, how it differs from a virtual machine, and why \"it works on my machine\" stopped being an excuse."
+keywords: ["virtual machine vs container", "how do containers work", "docker explained simply", "linux namespaces cgroups", "docker image layers", "dockerfile best practices", "are containers secure", "microVM firecracker"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## A house, and a room in a hotel
+
+If you want privacy, you can build a house. It has its own pipes, its own wiring, its own front door. It's solid, and it takes a while to put up. Or you can take a hotel room. You get your own key and your own bathroom, but behind the walls everybody shares the same pipes and the same power.
+
+A **virtual machine** is the house. A **container** is the hotel room. Both give your program a place of its own, and the difference is what they share.
+
+## A computer pretending to be many
+
+A virtual machine is a whole computer made of software. A program called a **hypervisor** splits one real machine into several pretend ones, and each gets its own complete operating system. They can't see each other at all. When you rent a server from a cloud, this is almost always what you get.
+
+The cost is that every one of them carries a full operating system along. That's often gigabytes of disk, a good chunk of memory, and usually tens of seconds to start.
+
+## A container is just a process
+
+This is the part that surprises people. There's no little computer inside a container. It's an ordinary program running on your machine, and Linux is lying to it.
+
+Linux has a feature called **namespaces** that controls what a program can see. In its own namespace, a program sees only its own files, its own network, and a list of processes where it's number one. Another feature, **cgroups**, controls how much it can use: this much memory, that much CPU.
+
+Put those two around a normal program and you have a container. It starts in well under a second, because there's nothing to boot.
+
+You can see it yourself. Start a container on a Linux machine, and then look at the process list from outside. There it is, among all the other programs.
+
+## Images: the box it ships in
+
+The other half of the magic is the **image**, a package with your app and everything it needs - the right version of Node, the libraries, the settings. The same package runs on your laptop, in your tests and in production.
+
+An image is built in layers, one for each instruction, and layers that didn't change are reused. That makes the order important:
+
+```dockerfile
+FROM node:22-slim
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY . .
+
+USER node
+CMD ["node", "server.js"]
+```
+
+The dependencies are installed before your code is copied in. You change your code twenty times a day and your dependencies twice a month. In this order, most builds reuse the slow step. Swap the two `COPY` lines around and every small change installs everything again.
+
+## Things that catch people out
+
+**Files disappear.** Whatever a container writes to its own disk is gone when it's removed. That's on purpose. Keep data in a database, in object storage, or on a volume that lives outside.
+
+**Memory has a hard wall.** Go over the limit and Linux kills the program on the spot. You'll see exit code 137 and no error message from your app.
+
+**It doesn't hear you say stop.** If you write `CMD npm start`, npm sits between Docker and your app and the shutdown signal may never arrive. Start your program directly, like in the example above, so it can [finish its work and leave](/topics/stateless-stateful).
+
+## Is a container safe?
+
+Safe enough for your own code. But all containers on a machine share one Linux kernel, so a hole in that kernel is a hole in every wall. That's why clouds don't run code from different customers side by side in plain containers. They put each one in a small, very fast virtual machine. AWS built one called Firecracker for this, and it runs Lambda.
+
+For your own containers, one line does a lot of good: `USER node`. Without it, your app runs as root inside the container, and an attacker who gets out has a much better start.
+
+## So which one do you use?
+
+Usually both. You rent virtual machines, and you run containers on them. The virtual machine keeps you apart from strangers, and the containers keep your own apps tidy and easy to move.
+
+Once you have more than a few containers on more than a few machines, a new question appears: who decides what runs where? That's the next lesson.

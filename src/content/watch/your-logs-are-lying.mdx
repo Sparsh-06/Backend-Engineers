@@ -1,0 +1,44 @@
+---
+title: "Your logs are lying"
+---
+
+## The bug
+
+Three people press Pay at the same moment and all three payments fail. You open the logs to see who was affected, and every line says Meera. Asha and Ravi are not in there at all.
+
+Nothing is wrong with the logger. The app kept the current user in one global variable, and while Asha's request was waiting on the payment API, two more requests came in and wrote over it. By the time the failures were logged, the variable only knew about the last person to arrive.
+
+<LostUserDemo />
+
+## The fix
+
+What you want is a variable that is global inside one request and invisible to every other request. Node has one built in, and it is called `AsyncLocalStorage`.
+
+```js
+const { AsyncLocalStorage } = require("node:async_hooks");
+
+const requestContext = new AsyncLocalStorage();
+
+// One middleware, before your routes
+app.use((req, res, next) => {
+  requestContext.run({ user: getUser(req) }, next);
+});
+
+// Any depth below it, no extra parameters
+function logError(message) {
+  const store = requestContext.getStore();
+  console.error(message, "user=" + (store?.user ?? "none"));
+}
+```
+
+## The coat check
+
+Think of handing in your coat at a theatre. You get a ticket, the coat goes on a rail with a hundred others, and nobody has to remember your face, because the ticket says which one is yours.
+
+Node does the same with your work. When Asha's code reaches an `await`, Node pins a ticket to it before running anyone else. When her payment responds, Node reads the ticket, puts her data back in place, and only then lets the code continue.
+
+## Three ways it bites
+
+- **Reading it outside a request.** A background job never went through `run`, so `getStore()` gives you `undefined`. Handle that case.
+- **Your own queues.** If a function is pushed into an array and a timer runs it later, it runs with the timer's context and not Asha's. Wrap it with `AsyncLocalStorage.bind(fn)` before you push it.
+- **Turning it into a junk drawer.** If a function truly needs a value to do its job, pass it as a parameter. Keep the store for things that follow the request, like request ids, users and transactions.

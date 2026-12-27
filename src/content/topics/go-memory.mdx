@@ -1,0 +1,84 @@
+---
+title: "Memory allocation and pointers in Go"
+description: "Where Go keeps your values, how the compiler decides, and why returning a pointer is safe but not always free."
+keywords: ["go stack vs heap", "escape analysis go", "go pointers explained", "go garbage collector", "GOGC GOMEMLIMIT", "slice memory leak go", "sync.Pool", "golang memory management"]
+phase: "Phase 1"
+group: "language-runtimes"
+---
+
+## The desk and the storage room
+
+When you're working on something small, you spread the papers on your desk. When you're done, you sweep the desk clean in one move. But if someone else needs a paper after you've gone home, you can't leave it on your desk. It goes to the storage room, and now somebody has to check that room now and then and throw out what nobody needs.
+
+Your desk is the **stack**. Each function call gets a bit of it, and it's cleared the moment the function returns. The storage room is the **heap**, and the person who checks it is the garbage collector.
+
+## Who decides?
+
+In C, you decide, and you can get it badly wrong. In Go the compiler decides. It asks one question about every value: could anybody still be using this after the function returns? If the answer is no, or the value is small and private, it stays on the desk. If the answer is maybe, it moves to the storage room. This is called **escape analysis**.
+
+```go
+func area(w, h int) int {
+	result := w * h // only used here: stays on the stack
+	return result   // the caller gets a copy
+}
+
+func newUser(name string) *User {
+	u := User{Name: name}
+	return &u // the caller keeps using it: moves to the heap
+}
+```
+
+Returning `&u` would be a serious bug in C, because the memory is gone. In Go it's fine. The compiler sees the address leave the function and puts the value somewhere that lasts.
+
+You can ask what it decided:
+
+```bash
+go build -gcflags=-m .
+```
+
+Among the output you'll see lines like `moved to heap: u`. No guessing needed.
+
+## Pointers, without the fear
+
+A pointer is just the address of a value. Pass a value to a function and it gets its own copy. Pass a pointer and it works on the original.
+
+```go
+func rename(u User)     { u.Name = "Asha" } // changes a copy, then loses it
+func renamePtr(u *User) { u.Name = "Asha" } // changes the real one
+```
+
+So use a pointer when the function has to change the thing. People also use them to avoid copying, and for a big struct that helps. For a small one it can backfire. Copying a few numbers costs almost nothing, while a pointer may push the value to the heap and give the garbage collector more to do.
+
+## What the garbage collector costs
+
+Go's collector runs mostly alongside your code, and its full pauses are normally well under a millisecond. The bigger cost is CPU. The more you allocate, the more often it runs, and that's time your requests don't get.
+
+By default it starts a new round when the heap has roughly doubled since the last one. That's `GOGC=100`. Raise the number and it runs less often but uses more memory.
+
+In a container there's a second setting to know. `GOMEMLIMIT` tells Go how much memory it should try to stay under. Without it, Go has no idea your container gets killed at 512 MB, and may happily let the heap double right past it. Set it a bit below the real limit, say 450 MB, and the collector works harder as you get close.
+
+## The small slice that holds a big one
+
+A slice is a small window onto an array. That's what makes it cheap, and it's also the most common way to waste memory in Go:
+
+```go
+func header(file []byte) []byte {
+	return file[:100] // still pins the whole file in memory
+}
+
+func headerCopy(file []byte) []byte {
+	return bytes.Clone(file[:100]) // only 100 bytes survive
+}
+```
+
+The first version returns a window of 100 bytes, but the window looks onto the full 50 MB file, so none of it can be thrown away. Keep a thousand of those in a cache and you'll wonder where your memory went. Copy the part you need and let the rest go.
+
+## Don't start here
+
+Most Go programs never need any of this tuning. Write the clear version first. If memory or CPU looks too high, take a profile with `pprof` and look at which lines allocate the most. It's usually one or two places, often a loop that builds a string piece by piece or a slice that grows from zero when you already knew its size:
+
+```go
+users := make([]User, 0, len(ids)) // room for all of them, one allocation
+```
+
+Fix those, measure again, and leave the rest alone.

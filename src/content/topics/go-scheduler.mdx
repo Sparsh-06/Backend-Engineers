@@ -1,0 +1,89 @@
+---
+title: "The Go scheduler"
+description: "How Go runs thousands of small jobs on a handful of real threads, and what the letters G, M and P stand for."
+keywords: ["go scheduler explained", "goroutines vs threads", "GMP model go", "how do goroutines work", "GOMAXPROCS", "work stealing scheduler", "goroutine preemption", "golang concurrency"]
+phase: "Phase 1"
+group: "language-runtimes"
+---
+
+## A kitchen with four stoves
+
+Picture a restaurant kitchen with four stoves and two hundred orders. You wouldn't hire two hundred cooks, because they'd spend the evening bumping into each other. You'd hire about four, give each one a stove and a small stack of orders, and tell them: while something is in the oven, start on the next order.
+
+That's how Go runs your program. The orders are **goroutines**, the small jobs you start with the word `go`. The cooks are real operating system threads. And the stoves are the number of things that can truly cook at the same moment.
+
+```go
+package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+func main() {
+	var wg sync.WaitGroup
+	start := time.Now()
+
+	for i := 0; i < 10_000; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			time.Sleep(100 * time.Millisecond) // pretend to wait for a database
+		}()
+	}
+
+	wg.Wait()
+	fmt.Println("10,000 jobs took", time.Since(start).Round(10*time.Millisecond))
+}
+```
+
+Run that and it finishes in a little over a tenth of a second. Ten thousand jobs each waited 100 milliseconds, but they all waited at the same time.
+
+## Why not just use threads?
+
+You could ask the operating system for ten thousand threads. Each one reserves a big block of address space for its stack, often 8 MB on Linux, and every switch between them has to go through the operating system. It works for hundreds. It gets painful at tens of thousands.
+
+A goroutine starts with a stack of about 2 KB, and it grows only if it needs to. Switching between two of them happens inside your own program, without asking the operating system for anything. That's why Go code starts a goroutine for every request without thinking twice.
+
+## G, M and P
+
+If you read about the scheduler you'll run into three letters, and they map straight onto our kitchen.
+
+**G** is a goroutine, one order. **M** is a machine thread, one cook. **P** is a processor, one stove, and it comes with its own short queue of orders waiting to be cooked. A cook needs a stove to run your Go code, so the number of Ps decides how many goroutines can run at the exact same time. That number is called `GOMAXPROCS`, and by default it matches the CPUs your program is allowed to use.
+
+<Callout>
+Since Go 1.25, that default also respects a container's CPU limit on Linux. Before that, a program limited to 2 CPUs on a 64-core machine would still set up 64 Ps and get slowed down for it. On an older version, set `GOMAXPROCS` yourself.
+</Callout>
+
+## What happens when a job has to wait
+
+When a goroutine waits for the network, Go parks it. The goroutine goes on a waiting list, the cook takes the next order from the queue, and when the data arrives the parked goroutine goes back in line. No thread sat there doing nothing.
+
+Some waits can't be handled that way, like many file reads. Those block the whole thread. So Go takes the stove away from the stuck cook and hands it to another one, starting a new thread if there isn't a free one. The rest of the kitchen keeps moving.
+
+## When one queue is empty
+
+Say one stove runs out of orders while another has fifty waiting. The idle one first checks a shared queue, and then it takes half of the orders from a busy neighbour. This is called **work stealing**, and it's how the load spreads out without a manager deciding who does what.
+
+## What about a job that never waits?
+
+A goroutine doing pure math never stops to wait, so it could hog its stove forever. Go keeps an eye on this. When a goroutine has been running for about 10 milliseconds, the runtime interrupts it and puts it back in line so others get a turn. Before Go 1.14 it could only do that at function calls, so a tight empty loop could freeze a program. Today it can't.
+
+## So when does this go wrong?
+
+Goroutines are cheap, but what they touch often isn't. Start ten thousand of them that each run a database query, and ten thousand queries line up for a [pool of twenty connections](/topics/connection-pooling). The usual fix is a small gate that lets only a few through at a time:
+
+```go
+gate := make(chan struct{}, 20) // at most 20 at once
+
+for _, id := range ids {
+	gate <- struct{}{} // wait for a free slot
+	go func() {
+		defer func() { <-gate }() // give the slot back
+		loadUser(id)
+	}()
+}
+```
+
+The other classic problem is a goroutine that waits for something that never comes. It stays in memory for the life of your program. If the number from `runtime.NumGoroutine()` climbs all day and never comes down, you have a leak, and it's nearly always a goroutine stuck on a channel. That's where we're going next.

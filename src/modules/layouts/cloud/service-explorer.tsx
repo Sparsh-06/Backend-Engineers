@@ -1,126 +1,66 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { CloudServiceCategory } from "@/data/cloud-services";
+import { toWords, useFilter } from "@/lib/url-state";
+import FilterBox from "@/modules/components/common/filter-box";
 
 const PROVIDERS = ["AWS", "GCP", "Azure"] as const;
-type Provider = (typeof PROVIDERS)[number];
+const columns = "lg:grid lg:grid-cols-[minmax(0,1.7fr)_repeat(3,minmax(0,1fr))] lg:gap-8";
 
-const PROVIDER_STYLES: Record<Provider, string> = {
-  AWS: "border-[#ff9900]/40 text-[#b36b00] bg-[#ff9900]/10",
-  GCP: "border-[#4285f4]/40 text-[#2a5db0] bg-[#4285f4]/10",
-  Azure: "border-[#0078d4]/40 text-[#0163ab] bg-[#0078d4]/10",
-};
-
-function serviceFor(category: CloudServiceCategory, provider: Provider) {
-  return category.services.find((s) => s.provider === provider)?.name ?? "-";
-}
-
-function ServiceExplorerInner({ categories }: { categories: CloudServiceCategory[] }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
-
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (query) {
-      params.set("q", query);
-    } else {
-      params.delete("q");
-    }
-    const next = params.toString();
-    router.replace(next ? `/cloud?${next}` : "/cloud", { scroll: false });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
-
-  const normalized = query.trim().toLowerCase();
-  const filtered = normalized
-    ? categories.filter(
-        (c) =>
-          c.category.toLowerCase().includes(normalized) ||
-          c.whatItMeans.toLowerCase().includes(normalized) ||
-          c.services.some((s) => s.name.toLowerCase().includes(normalized)),
-      )
-    : categories;
+/** One row per idea, one column per cloud. */
+export default function ServiceExplorer({ categories }: { categories: CloudServiceCategory[] }) {
+  const [query, setQuery] = useFilter();
+  const words = toWords(query);
+  const found = categories.filter((item) => {
+    const names = item.services.map((service) => service.name).join(" ");
+    const text = `${item.category} ${item.whatItMeans} ${names}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
 
   return (
     <>
-      <div className="mt-10 max-w-xl">
-        <label htmlFor="cloud-search" className="sr-only">
-          Search cloud services
-        </label>
-        <div className="flex items-center gap-3 rounded-full border border-black/10 bg-white/50 px-5 py-3 transition focus-within:border-[#ff4d00]/40 focus-within:bg-white">
-          <span className="text-black/35" aria-hidden="true">
-            ⌕
-          </span>
-          <input
-            id="cloud-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search categories or services - S3, Lambda, Cosmos DB…"
-            className="w-full bg-transparent text-sm text-black placeholder:text-black/40 focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {filtered.length === 0 ? (
-        <p className="mt-16 text-sm text-black/45">
-          No categories match &ldquo;{query}&rdquo; yet.
+      <FilterBox label="Filter, like S3 or Lambda" value={query} onChange={setQuery} className="mt-10 max-w-sm" />
+      {found.length === 0 ? (
+        <p role="status" className="mt-14 text-black/60">
+          Nothing for &ldquo;{query}&rdquo; yet. Try a shorter word.
         </p>
       ) : (
-        <div className="mt-14 grid gap-5">
-          {filtered.map((cat) => (
-            <div
-              key={cat.slug}
-              id={cat.slug}
-              className="scroll-mt-28 rounded-2xl border border-black/15 bg-white/40 p-6 sm:p-7"
-            >
-              <h3 className="text-lg font-semibold tracking-tight text-black">
-                {cat.category}
-              </h3>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-black/60">
-                {cat.whatItMeans}
-              </p>
-
-              <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
-                {PROVIDERS.map((provider) => (
-                  <div
-                    key={provider}
-                    className={`rounded-xl border px-4 py-3 ${PROVIDER_STYLES[provider]}`}
+        <div className="mt-8">
+          <div aria-hidden="true" className={`sticky top-20 z-10 hidden border-b border-black bg-[#EEE9E3] py-4 text-sm font-semibold ${columns}`}>
+            <span>What you need</span>
+            {PROVIDERS.map((provider) => (
+              <span key={provider}>{provider}</span>
+            ))}
+          </div>
+          {found.map((item) => (
+            <section key={item.slug} id={item.slug} className={`scroll-mt-36 border-b border-black/15 py-7 ${columns}`}>
+              <div>
+                <h2 className="text-xl font-semibold leading-tight tracking-tight">{item.category}</h2>
+                <p className="mt-2 max-w-md text-[15px] leading-relaxed text-black/60">{item.whatItMeans}</p>
+                {item.relatedTopicSlug && (
+                  <Link
+                    href={`/topics/${item.relatedTopicSlug}`}
+                    className="mt-2 inline-block text-sm font-semibold underline decoration-black/25 underline-offset-4 hover:decoration-black"
                   >
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] opacity-70">
-                      {provider}
-                    </p>
-                    <p className="mt-1 text-sm font-semibold leading-tight text-black">
-                      {serviceFor(cat, provider)}
-                    </p>
+                    Read the lesson
+                  </Link>
+                )}
+              </div>
+              <dl className="mt-4 grid gap-2 lg:col-span-3 lg:mt-0 lg:grid-cols-3 lg:gap-8">
+                {PROVIDERS.map((provider) => (
+                  <div key={provider} className="flex gap-4 lg:block">
+                    <dt className="w-12 shrink-0 text-sm text-black/55 lg:sr-only">{provider}</dt>
+                    <dd className="font-semibold leading-snug">
+                      {item.services.find((service) => service.provider === provider)?.name ?? "-"}
+                    </dd>
                   </div>
                 ))}
-              </div>
-
-              {cat.relatedTopicSlug && (
-                <Link
-                  href={`/topics/${cat.relatedTopicSlug}`}
-                  className="mt-4 inline-block text-xs font-semibold text-[#ff4d00] underline decoration-[#ff4d00]/30 underline-offset-4 hover:decoration-[#ff4d00]"
-                >
-                  Read the full lesson →
-                </Link>
-              )}
-            </div>
+              </dl>
+            </section>
           ))}
         </div>
       )}
     </>
-  );
-}
-
-export default function ServiceExplorer({ categories }: { categories: CloudServiceCategory[] }) {
-  return (
-    <Suspense fallback={<div className="mt-10 h-11.5 max-w-xl animate-pulse rounded-full bg-white/40" />}>
-      <ServiceExplorerInner categories={categories} />
-    </Suspense>
   );
 }

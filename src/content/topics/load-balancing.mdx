@@ -1,0 +1,72 @@
+---
+title: "Load balancing techniques"
+description: "How traffic gets shared between servers, which method to pick, and how a balancer knows a server is sick."
+keywords: ["load balancing algorithms", "round robin vs least connections", "layer 4 vs layer 7 load balancer", "health checks load balancer", "how does a load balancer work", "nginx load balancing", "power of two choices", "connection draining"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## The person at the front of the queue
+
+At a busy supermarket there's sometimes a person who points you to a till. They see all the tills at once, they know which one just closed, and they send you to one that's free. You never think about how many tills there are.
+
+A **load balancer** is that person. Everybody connects to one address, and it passes each request to one of the servers behind it. If a server goes away, it stops pointing people there.
+
+## How it picks
+
+The simplest way is **round robin**: server one, server two, server three, and back to one. It's fair when every request takes about the same time and every server is the same size.
+
+It gets unfair when some requests are heavy. If every third request builds a big report, round robin can keep handing the reports to the same server while the other two serve tiny ones. **Least connections** fixes this by looking at how many requests each server is working on right now, and choosing the one with the fewest. If you're not sure what to use, this is a good default.
+
+There's a neat third way for big setups. Checking hundreds of servers for every request is wasteful, so you pick two at random and send the request to the less busy one. It's called **power of two choices**, and that second look removes most of the bad luck of picking blindly.
+
+The last one is **hashing**. You take something from the request, like the user's ID, and use it to always choose the same server. That's useful when the server keeps a cache for that user, and [consistent hashing](/topics/consistent-hashing) keeps things stable when servers come and go.
+
+## Reading the envelope, or opening the letter
+
+Some balancers only look at the address and port, like a postman reading an envelope. That's **layer 4**. It's very fast and works for any kind of traffic, but it can't tell a login page from an image.
+
+Others open the letter and read the HTTP inside. That's **layer 7**. They can send `/api` to one group of servers and `/images` to another, handle HTTPS for you, and retry a request that failed. Most web apps want this kind. It's what nginx, HAProxy and AWS's Application Load Balancer do.
+
+## How it knows a server is sick
+
+Every few seconds the balancer calls a small address on each server, usually `/health`. After a few failures in a row it stops sending traffic there, and after a few good answers it starts again.
+
+What that page checks matters more than people expect. Suppose it also checks the database, and the database has a slow minute. Every server fails its check at the same moment, the balancer removes all of them, and a slow site becomes no site at all.
+
+```js
+// Am I alive and able to answer? Nothing about other systems.
+app.get("/health", (req, res) => res.status(200).send("ok"));
+```
+
+Keep that check about the server itself. Watch the database with your monitoring instead.
+
+## How long until people stop seeing errors?
+
+Between a server dying and the balancer noticing, some requests still go to it:
+
+<Simulator
+  title="One of four servers dies, at 400 requests per second"
+  description="Calculated: a quarter of the traffic × the time to notice. The balancer removes a server after 3 failed checks, and nothing retries."
+  label="How often the balancer checks"
+  steps={[
+    { value: "every 30 s", readouts: [ { label: "Time to notice", value: "~90 s", status: "bad" }, { label: "Failed requests", value: "~9,000", status: "bad" } ], note: "Thirty seconds is a common default. A minute and a half of one in four pages failing is a long time." },
+    { value: "every 10 s", readouts: [ { label: "Time to notice", value: "~30 s", status: "warn" }, { label: "Failed requests", value: "~3,000", status: "warn" } ], note: "Better, and the checks themselves still cost nothing." },
+    { value: "every 5 s", readouts: [ { label: "Time to notice", value: "~15 s", status: "good" }, { label: "Failed requests", value: "~1,500", status: "warn" } ], note: "A sensible setting for most web apps." },
+    { value: "every 1 s", readouts: [ { label: "Time to notice", value: "~3 s", status: "good" }, { label: "Failed requests", value: "~300", status: "good" } ], note: "Fast, but now a three-second hiccup gets a healthy server thrown out. If all of them hiccup together, you lose them all." },
+  ]}
+/>
+
+Many balancers do something smarter on top. If a server refuses the connection, they try another one right away, and the visitor never knows. That's safe for reading a page. For something like a payment, only do it if [repeating the request is harmless](/topics/idempotency).
+
+## Saying goodbye properly
+
+When you update a server, you don't want to cut off the people it's serving. So the balancer stops sending it new requests, waits for the running ones to finish, and only then lets it go. This is called **connection draining**, and together with a server that [shuts down politely](/topics/stateless-stateful), it's what makes a deploy invisible.
+
+## Who balances the balancer?
+
+Good question, and everybody asks it. If there's one balancer and it dies, all your healthy servers are unreachable. So you run at least two. One stands by and takes over the address when the other stops answering, or DNS lists both. A cloud load balancer does this for you behind the scenes, and for most teams that's reason enough to use one.
+
+<Callout>
+Behind a balancer, every request seems to come from the balancer's own address. The visitor's real IP is passed along in a header called `X-Forwarded-For`. Only trust it when it was set by your own balancer, because anyone can send that header themselves.
+</Callout>

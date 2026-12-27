@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Navbar from "@/modules/components/common/navbar";
+import PageIntro from "@/modules/components/common/page-intro";
 import SiteFooter from "@/modules/components/common/site-footer";
 import ServiceExplorer from "@/modules/layouts/cloud/service-explorer";
 import { cloudServiceCategories } from "@/data/cloud-services";
@@ -76,21 +77,13 @@ export default function CloudPage() {
       <Navbar />
       <section className="px-5 pb-16 pt-36 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-            Cloud & platform
-          </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.065em] sm:text-7xl">
-            AWS, GCP, and Azure, mapped to what they actually do.
-          </h1>
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
-            Every provider names the same idea differently. This is a
-            category-first reference - what a service actually is, then
-            what each of the big three calls it.
-          </p>
+          <PageIntro title="Same thing," accent="three names.">
+            AWS, GCP and Azure each name the same idea differently. Find what you need, then see what each cloud calls it.
+          </PageIntro>
           <ServiceExplorer categories={cloudServiceCategories} />
         </div>
       </section>
-      <SiteFooter note="Backend engineering, cloud, and systems thinking in one place." />
+      <SiteFooter note="Free to read, no sign-up." />
     </main>
   );
 }

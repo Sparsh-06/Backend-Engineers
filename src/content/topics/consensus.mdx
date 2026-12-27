@@ -1,0 +1,62 @@
+---
+title: "Distributed consensus"
+description: "How a group of machines agrees on one answer when some of them are down, and why the number is always three or five."
+keywords: ["distributed consensus explained", "raft explained simply", "leader election", "quorum explained", "split brain problem", "etcd zookeeper", "paxos vs raft", "why odd number of nodes"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## Five friends and one restaurant
+
+Five friends want to pick a restaurant over text. Some messages arrive late. One friend's phone is dead. Another gets the messages in the wrong order. How do they end up at the same place?
+
+Here's a rule that works: a choice counts when three of the five agree. With three votes, it doesn't matter what the other two think. And there can't be a second choice with three votes, because that would need six people.
+
+That's the heart of **consensus**. A group of machines agrees on one answer, and the answer sticks even if some of them are gone.
+
+## Why you'd ever need this
+
+Say you keep two copies of your database, and only one may take changes. The connection between them breaks. Both are alive, and each thinks the other is dead. So both start taking changes. When the line comes back, you have two different truths and no way to join them. This is called **split brain**, and it's one of the worst things that can happen to data.
+
+Two machines can't solve this by themselves. When they stop hearing from each other, neither can tell "you died" from "the cable is cut." You need a third vote.
+
+## A majority decides
+
+The smallest group that may decide is called a **quorum**, and it's more than half. If the network splits five machines into three and two, the three carry on. The two know they're a minority, so they stop and wait. That feels harsh, but it's what keeps the two sides from disagreeing.
+
+<Simulator
+  title="How many failures can you take?"
+  description="Calculated: a majority is half the machines, rounded down, plus one."
+  label="Machines in the group"
+  steps={[
+    { value: "1", readouts: [ { label: "Votes needed", value: "1", status: "good" }, { label: "Can lose", value: "0", status: "bad" } ], note: "Simple, and it stops when that machine stops." },
+    { value: "2", readouts: [ { label: "Votes needed", value: "2", status: "warn" }, { label: "Can lose", value: "0", status: "bad" } ], note: "Worse than one. Both must be up, so now there are two machines that can stop you." },
+    { value: "3", readouts: [ { label: "Votes needed", value: "2", status: "good" }, { label: "Can lose", value: "1", status: "good" } ], note: "The usual choice. You can lose one, or update one, and carry on." },
+    { value: "4", readouts: [ { label: "Votes needed", value: "3", status: "warn" }, { label: "Can lose", value: "1", status: "warn" } ], note: "One more machine, and you still can only lose one. That's why these groups are odd-sized." },
+    { value: "5", readouts: [ { label: "Votes needed", value: "3", status: "good" }, { label: "Can lose", value: "2", status: "good" } ], note: "You can update one and still survive another one failing. Past this, each write waits for more votes and gets slower." },
+  ]}
+/>
+
+## Raft, in plain words
+
+**Raft** is the best-known way to do this, and it was designed to be easy to understand. The machines pick a **leader**. All changes go to the leader. The leader writes the change down, sends it to the others, and when a majority has written it down too, it's official.
+
+The leader keeps saying "I'm here" several times a second. If the others hear nothing for a while, one of them says "I'd like to lead" and asks for votes. Each machine waits a random moment before asking, so they don't all ask at once. Whoever gets a majority is the new leader, usually within a second or so.
+
+Every election gets a new number, called a **term**. If an old leader wakes up after a long nap and starts giving orders, the others see its old number and ignore it. And a machine that's missing official changes can't win an election, because the others won't vote for it. So nothing that was agreed gets lost.
+
+## Where you'll meet it
+
+You'll probably never write this yourself, and you shouldn't. But you'll use it. Kubernetes keeps everything it knows in **etcd**, which runs Raft. Older Kafka setups used ZooKeeper, which does a similar job, and newer ones have Raft built in. CockroachDB runs it for every slice of its data.
+
+When you need one small thing agreed, like "which of my servers runs the nightly job," use one of those tools. They give you a **lease**: you're the leader for the next ten seconds, and you have to keep renewing it.
+
+<Callout>
+A lease has a trap. Your server gets the lease, freezes for fifteen seconds, and wakes up still thinking it's in charge. Meanwhile someone else took over. So the lease comes with a number that goes up each time, called a fencing token, and whatever you write to should refuse an older number.
+</Callout>
+
+## It isn't free
+
+Every agreed change means a trip to other machines and back. Within one data center that's a millisecond or two. Between continents it can be a hundred or more. That's why these systems hold small, precious things like who's the leader and what the settings are, and not every like on every photo.
+
+So ask how bad it would be if two machines disagreed for a second. For a like count, it's nothing, so skip consensus. For "who owns this money," pay the price.

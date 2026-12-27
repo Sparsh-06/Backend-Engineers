@@ -1,0 +1,67 @@
+---
+title: "VPC architecture"
+description: "How to lay out a private network in the cloud so the internet can reach your website and never your database."
+keywords: ["what is a VPC", "public vs private subnet", "VPC explained simply", "CIDR notation explained", "NAT gateway", "bastion host", "aws vpc architecture", "availability zones subnets"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## An office building
+
+Walk into an office building and you're in the lobby. Anyone can stand there. Behind a locked door are the desks, and behind another one is the room with the safe. The safe has no door to the street. To get to it, you have to be inside already.
+
+A **VPC**, a virtual private cloud, is your building inside the cloud. It's a network that belongs to you, with rooms you lay out yourself. The rule is simple: put things only as close to the street as they need to be.
+
+## Rooms are subnets
+
+A **subnet** is a room in the building, a slice of your network's addresses.
+
+A **public** subnet has a way to the internet. The load balancer lives here. A **private** subnet doesn't, not directly. Your app servers live in one, and your database in another.
+
+So a visitor reaches the load balancer, the load balancer reaches the app, and the app reaches the database. Someone on the internet who tries to connect to the database gets nothing. It isn't refused. There's simply no road.
+
+What makes a subnet public isn't its name. It's its **route table**, a little list that says where traffic goes. If the list has a line sending everything to the internet gateway, the subnet is public. That's all there is to it.
+
+## Reading addresses like 10.0.0.0/16
+
+When you create a VPC you choose a range, written like `10.0.0.0/16`. The number after the slash says how many bits are fixed. A smaller number means a bigger range:
+
+<Simulator
+  title="How many addresses is that?"
+  description="Calculated: 2 to the power of (32 minus the number after the slash)."
+  label="Size of the range"
+  steps={[
+    { value: "/28", readouts: [ { label: "Addresses", value: "16", status: "warn" } ], note: "The smallest AWS allows. It keeps 5 in each subnet for itself, so you really get 11." },
+    { value: "/24", readouts: [ { label: "Addresses", value: "256", status: "good" } ], note: "A comfortable size for one subnet with ordinary servers." },
+    { value: "/20", readouts: [ { label: "Addresses", value: "4,096", status: "good" } ], note: "Good for a subnet with lots of containers, since on some setups each one takes an address of its own." },
+    { value: "/16", readouts: [ { label: "Addresses", value: "65,536", status: "good" } ], note: "The usual choice for the whole VPC, and the biggest AWS allows." },
+  ]}
+/>
+
+Two pieces of advice will save you pain. Pick a generous range, because growing it later is awkward. And pick one that nothing else uses, not your office and not your other VPCs. Two networks with the same addresses can't be connected without tricks.
+
+## Two buildings, not one
+
+A cloud region has several **availability zones**, separate data centers with their own power. A subnet lives in exactly one of them. So you draw each room twice: a public subnet in zone A and one in zone B, and the same for the app and the database.
+
+If a zone goes dark, the other half keeps working. Doing this on the first day costs almost nothing. Doing it later means moving everything.
+
+## Getting out without letting anyone in
+
+Your private servers still need the internet sometimes, to download an update or call a payment provider. A **NAT gateway** lets them go out, while nobody outside can start a conversation with them. It's like a phone that can call out but has no number.
+
+It also costs money, by the hour and for every gigabyte that passes. If your servers read a lot from object storage, that traffic can go through the NAT and quietly become the biggest line on the bill. Add a **gateway endpoint** for S3. It's a private side door, it's free, and it takes a few minutes.
+
+## How do you get in?
+
+If the database has no road from the internet, how do you look at it? The old answer is a **bastion host**, one small server with a public address that you log in to first. It works, and it's one more thing to keep patched.
+
+The newer answer has no open door at all. Services like AWS Session Manager or Google's Identity-Aware Proxy check who you are, and open a tunnel just for you. If you're starting fresh, use one of those.
+
+<Callout>
+A private subnet protects you from the internet. It doesn't protect you from your own app. If someone breaks into the web server, they're standing inside the building. So the doors between the rooms need locks too, and that's what [firewalls](/topics/firewalls) are for.
+</Callout>
+
+## Keep it boring
+
+One VPC, two or three zones, and in each zone a public, an app and a database subnet. This plain layout serves a surprising number of companies very well. Write it as code, with something like Terraform, so that you can read it, review it, and build an identical one for testing.

@@ -1,0 +1,110 @@
+---
+title: "Design a distributed financial ledger"
+description: "How to keep track of money so that nothing is ever lost, counted twice, or impossible to explain a year later."
+keywords: ["design a payment ledger", "double entry bookkeeping database", "ledger system design", "how to store money in database", "idempotent payments", "concurrent balance update", "wallet system design", "reconciliation"]
+phase: "Phase 7"
+group: "production-scenarios"
+---
+
+## The notebook behind the counter
+
+An old shopkeeper has a notebook. Every sale and every payment gets a line, in pen. When there's a mistake, he doesn't scratch it out. He writes a new line that corrects it. At the end of the day he adds everything up, and if it doesn't match the money in the drawer, he goes through the lines until he finds out why.
+
+That notebook is a **ledger**, and it's still the best design we have. Most software that loses money does so because it replaced the notebook with a single number.
+
+## Why one number isn't enough
+
+Here's what almost everyone writes first:
+
+```sql
+UPDATE accounts SET balance = balance - 500 WHERE id = 1;
+UPDATE accounts SET balance = balance + 500 WHERE id = 2;
+```
+
+It works, until a customer calls and says, "I'm missing 500." You look, and you see a number. Not how it got there, not when, not why. If a bug took the money, there's no trace of it.
+
+## Every movement has two sides
+
+The fix is around 500 years old and is called **double-entry bookkeeping**. Money never appears or disappears. It moves from one place to another, so every transfer is written down twice: minus here, plus there. Together, the lines of one transfer always add up to zero.
+
+```sql
+CREATE TABLE transfers (
+  id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  idempotency_key text NOT NULL UNIQUE,
+  reason          text NOT NULL,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE entries (
+  id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  transfer_id bigint NOT NULL REFERENCES transfers (id),
+  account_id  bigint NOT NULL REFERENCES accounts (id),
+  amount      bigint NOT NULL CHECK (amount <> 0)
+);
+```
+
+Asha sends Ravi ₹500, and two rows appear: −50000 for Asha and +50000 for Ravi. The balance of an account is the sum of its rows.
+
+And the world outside gets accounts too. When Asha adds money from her card, it comes from an account called "card provider." When you keep a fee, it goes to an account called "fees." So nothing ever comes out of thin air. If all the entries together don't add up to exactly zero, you have a bug, and you know it today and not at the end of the year.
+
+## Count in the smallest coin
+
+Did you notice 50000 instead of 500? That's paise. Never keep money in a normal decimal number, because computers can't store most of them exactly. In JavaScript, `0.1 + 0.2` is `0.30000000000000004`. It's a tiny error, and after a million payments somebody has to explain it.
+
+So use whole numbers of the smallest coin, and store the currency next to it. Not every currency has a hundred of them. The Japanese yen has no smaller coin at all, and the Kuwaiti dinar has a thousand.
+
+## Asha has 500 and spends it twice
+
+She taps "pay" on her phone and on her laptop in the same second. Both requests read a balance of 500, both say fine, and both spend it. Now she's at −500.
+
+You need to make those two wait for each other. The simplest way is to lock her account's row first:
+
+```js
+await db.transaction(async (tx) => {
+  // Always lock in the same order, or two transfers can wait for each other forever
+  await tx.query("SELECT id FROM accounts WHERE id = ANY($1) ORDER BY id FOR UPDATE", [[from, to]]);
+
+  const { rows } = await tx.query(
+    "SELECT COALESCE(SUM(amount), 0)::bigint AS balance FROM entries WHERE account_id = $1",
+    [from],
+  );
+  if (BigInt(rows[0].balance) < BigInt(amount)) throw new Error("Not enough money");
+
+  const transfer = await tx.query(
+    "INSERT INTO transfers (idempotency_key, reason) VALUES ($1, $2) RETURNING id",
+    [key, reason],
+  );
+  await tx.query(
+    "INSERT INTO entries (transfer_id, account_id, amount) VALUES ($1, $2, $3), ($1, $4, $5)",
+    [transfer.rows[0].id, from, -amount, to, amount],
+  );
+});
+```
+
+Everything happens inside one [transaction](/topics/acid-transactions). Either both lines are written or none is. There's no moment when the money has left Asha and hasn't reached Ravi.
+
+## The same payment, sent twice
+
+Asha's connection drops, and her app tries again. Was the first one saved? The app can't know. So it sends the same `idempotency_key` with both tries. The key must be unique, so the second insert fails, and the server looks up the first transfer and answers with that. She pays once. There's [a whole lesson](/topics/idempotency) on this, and money is the best reason to read it.
+
+## Adding up a million rows
+
+Summing all entries is fine for a while. For an account with a million of them, it's slow. So keep the balance too, in its own column, and change it in the same transaction that writes the entries.
+
+But remember who's the boss. The entries are the truth, and the balance is a note that makes reading faster. A nightly job adds up the entries and compares. If they differ, believe the entries.
+
+## Never change, only add
+
+No `UPDATE` and no `DELETE` on entries, ever. Take that permission away from your app in the database itself, so that a mistake is impossible and not only forbidden. If a transfer was wrong, write another one in the opposite direction. A year from now you can still see what happened, in order, and who fixed it.
+
+## When the other side is a bank
+
+Inside your database, a transaction protects you. A payment to a bank is outside of it. You send the request, and the answer never comes. Did it work?
+
+So a payment passes through stages. First move the money to an account called "on its way," and save that. Then call the bank with your own ID. If it says yes, move the money on. If it says no, move it back. If it says nothing, wait and *ask*, and don't guess. The money sits safely in "on its way" the whole time, and everyone can see that it does.
+
+And every day, compare your notebook with the bank's. This is called **reconciliation**. Any line that's in one and not in the other gets looked at by a person. It sounds dull. It's how you find the bugs that all your tests missed.
+
+<Callout>
+You don't need a fancy distributed database for this. One Postgres, two tables, and these rules will take you very far. If the day comes when you have to split it, keep both sides of most transfers in the same place, because moving money between two databases safely is where the hard part really starts.
+</Callout>

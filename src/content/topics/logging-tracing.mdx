@@ -1,0 +1,89 @@
+---
+title: "Structured logging and distributed tracing"
+description: "How to write logs you can search, and how to follow one request through ten services without losing it."
+keywords: ["structured logging explained", "distributed tracing explained", "opentelemetry for beginners", "correlation id request id", "logs vs metrics vs traces", "json logging nodejs", "what not to log", "trace context propagation"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## A diary, and a parcel tracking page
+
+If you want to know what happened in one house last Tuesday, a diary is perfect. If you want to know why your parcel is late, ten diaries from ten warehouses won't help much. You want the tracking page: picked up here, sorted there, stuck at customs for two days.
+
+**Logs** are the diary. A **trace** is the tracking page. [Metrics](/topics/metrics) tell you that something is wrong, a trace shows you where, and the logs tell you why.
+
+## Write logs for a computer to read
+
+This is what most of us write at first:
+
+```js
+console.log("Payment failed for user " + userId + " amount " + amount);
+```
+
+It's nice to read, and hard to search. How many payments over 1,000 failed today? You'd have to pull numbers out of sentences. So write fields instead:
+
+```js
+log.error({ event: "payment_failed", userId, amount, reason: error.code }, "Payment failed");
+```
+
+Out comes one line of JSON. Now "event is payment_failed and amount is over 1,000" is a simple question. This is called **structured logging**, and in Node a library like pino does it for you, quickly.
+
+Pick names and stick to them. If one service says `userId`, another `user_id` and a third `uid`, every search needs three tries.
+
+## Give every request a name
+
+When a hundred people use your site at once, their log lines are shuffled together. So give each request an ID when it arrives, and put it on every line it causes. Then you can pull out one person's story and read it from start to end.
+
+You don't have to pass that ID through every function by hand. In Node, [AsyncLocalStorage](/topics/nodejs-async-local-storage) keeps it for you. Send the ID back to the visitor too, in a header or on the error page. "Something went wrong, code 7f3a" turns a useless complaint into a five-second search.
+
+## Following a request between services
+
+Now the request leaves your service and goes to another one. If you pass the ID along, the story continues. There's a standard header for it called `traceparent`, so tools from different companies understand each other.
+
+In a trace, each piece of work is a **span**, with a start, an end, and the span that caused it. Draw them under each other and you get a picture like this:
+
+```text
+GET /checkout              ████████████████████████████████  820 ms
+  load cart                ██                                 40 ms
+  reserve stock              ███                              70 ms
+  charge card                   ███████████████████████      590 ms
+    fraud check                 ██████████████████           470 ms
+  send receipt                                         ██     50 ms
+```
+
+You could stare at the logs of five services for an hour, or look at this for two seconds. The fraud check is slow.
+
+Traces also show things nobody planned. Forty small bars one after another, all the same query, is the classic one. That's a loop asking the database for one item at a time.
+
+## Getting it without much work
+
+**OpenTelemetry** is the common way to produce traces, and nearly every tool can read it. For Node you can start without changing your code. It hooks into the libraries you use:
+
+```bash
+npm install @opentelemetry/api @opentelemetry/auto-instrumentations-node
+OTEL_SERVICE_NAME=checkout \
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 \
+node --require @opentelemetry/auto-instrumentations-node/register server.js
+```
+
+HTTP calls and queries from popular database clients appear on their own. Add spans by hand only for your own steps that matter.
+
+Keeping every trace gets expensive. Many teams keep a small part of the normal ones and all of the failed and slow ones. If the choice is made after the request is finished, you don't lose the interesting ones. That's called tail sampling.
+
+<Callout>
+Queues break the chain. The worker that picks up a job later has no idea which request created it, unless you put the trace ID into the message. Do that, and the trace continues in the background.
+</Callout>
+
+## What should never be in there
+
+Passwords, card numbers, session tokens, and private things people typed. Logs get copied to more places than you think, and more people can read them than your database. The accident is nearly always the same: somebody logs the whole request to find a bug, and the login form is a request too. Let the logger remove those fields for you, so that nobody has to remember:
+
+```js
+const log = pino({ redact: ["password", "token", "req.headers.authorization", "req.headers.cookie"] });
+```
+
+## How much is enough?
+
+One line when a request ends, with the route, the status, the time and the user, is the most useful log there is. Add a line when something important happens, and a line with details when something fails. Skip "entering function" and "leaving function."
+
+Use the levels for what they say. If `error` means that a person should look at it, then a mistyped password isn't an error. Keep that line clean, and it'll be the first place you look, and the right one.

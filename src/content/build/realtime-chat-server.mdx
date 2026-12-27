@@ -1,164 +1,551 @@
 ---
 title: "Build a real-time chat server"
-description: "A minimal real-time chat server over WebSockets - connection state, broadcasting to a room, and what changes the moment you need more than one server process handling connections."
+description: "A chat that works in your browser, over WebSockets. You'll add rooms and history, clean up after people who vanish, and connect two servers so they share one conversation."
 keywords: ["how to build a chat server", "websocket server node js tutorial", "real-time chat architecture", "websocket vs http explained", "how does websocket broadcasting work", "scaling websockets across servers", "redis pub sub websocket", "build a chat app backend", "websocket connection state", "real-time messaging system design"]
 difficulty: "Intermediate"
 ---
 
-## Why not just poll over HTTP
+## How it works
 
-HTTP is request-response: the client asks, the server answers, the connection is done. Chat needs the opposite direction too - the server needs to push a message to a client the moment someone else sends one, without that client asking first. You could poll every second with regular HTTP requests, but that means constant overhead and up to a second of lag on every message. WebSockets solve this properly: one TCP connection, upgraded once via an HTTP handshake, then left open so either side can send data at any time.
+A normal web page is like sending letters. You ask, the server answers, and that's the end of it. If someone writes to you a minute later, the server can't tell you, because you didn't ask.
 
-## Setting up a raw WebSocket server
+A **WebSocket** is like a phone call. You dial once, the line stays open, and either side can speak whenever they like. A chat server is a room full of open calls, and one simple job: when one person speaks, repeat it to everyone in the same room.
 
-The `ws` package is deliberately low-level - it gives you the connection and lets you decide everything else, which is exactly what makes the mechanics visible instead of hidden behind a framework.
+<Flow items={["Asha speaks", "Chat server", "Everyone in the room hears it"]} note="The server doesn't wait to be asked. It pushes the message down every open line." />
 
-```js
+<Step n={1} title="Open a line" goal="Your browser and your server are connected">
+
+We need one small package this time, `ws`. Node can open WebSockets, but it can't accept them without help.
+
+```bash title="Terminal 1"
+mkdir chat && cd chat
+npm init -y > /dev/null && npm install ws
+```
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 import { WebSocketServer } from "ws";
 
-const wss = new WebSocketServer({ port: 8080 });
+const server = createServer(async (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.end(await readFile("index.html"));
+});
+
+const wss = new WebSocketServer({ server });
 
 wss.on("connection", (socket) => {
-  console.log("client connected");
+  console.log("Someone joined");
+  socket.on("message", (data) => socket.send(`You said: ${data}`));
+  socket.on("close", () => console.log("Someone left"));
+});
+
+const port = process.env.PORT ?? 3000;
+server.listen(port, () => console.log(`Open http://localhost:${port}`));
+```
+
+One port does two jobs. It serves the page over HTTP, and then the page asks to upgrade to a WebSocket on the same address. Here's the page:
+
+```html title="index.html"
+<!doctype html>
+<title>Chat</title>
+<style>
+  body { font: 18px/1.5 Arial, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem }
+  input { font: inherit; width: 100%; padding: .6rem 1rem; box-sizing: border-box }
+</style>
+<div id="messages"></div>
+<form><input placeholder="Say something" autofocus autocomplete="off"></form>
+<script>
+  const socket = new WebSocket(`ws://${location.host}`);
+  const input = document.querySelector("input");
+
+  function show(text) {
+    const line = document.createElement("p");
+    line.textContent = text; // textContent, so nobody can sneak in HTML
+    document.querySelector("#messages").append(line);
+  }
+
+  socket.onmessage = (event) => show(event.data);
+  document.querySelector("form").onsubmit = (event) => {
+    event.preventDefault();
+    socket.send(input.value);
+    input.value = "";
+  };
+</script>
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+Open `http://localhost:3000`, type `hello` and press Enter. You should see `You said: hello`. Close the tab, and look at the terminal:
+
+<Expect manual>
+
+```text
+Open http://localhost:3000
+Someone joined
+Someone left
+```
+
+</Expect>
+
+</Step>
+
+<Step n={2} title="Put people in rooms" goal="Two tabs can talk to each other">
+
+A room is just a list of open lines. When a message comes in, we go through the list of that room. Let's keep it in its own file:
+
+```js title="rooms.mjs"
+const rooms = new Map(); // room name -> Set of sockets
+
+export function join(roomName, socket) {
+  if (!rooms.has(roomName)) rooms.set(roomName, new Set());
+  rooms.get(roomName).add(socket);
+}
+
+export function leave(roomName, socket) {
+  const room = rooms.get(roomName);
+  room?.delete(socket);
+  if (room?.size === 0) rooms.delete(roomName); // don't collect empty rooms
+}
+
+export function sendToRoom(roomName, message) {
+  const text = JSON.stringify(message); // once, not once per person
+  for (const socket of rooms.get(roomName) ?? []) {
+    if (socket.readyState === socket.OPEN) socket.send(text);
+  }
+}
+```
+
+From now on, both sides speak JSON. The room and the name come from the page's address, so you can try several without building a login:
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { WebSocketServer } from "ws";
+import { join, leave, sendToRoom } from "./rooms.mjs";
+
+const server = createServer(async (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.end(await readFile("index.html"));
+});
+
+const wss = new WebSocketServer({ server, maxPayload: 4096 });
+
+wss.on("connection", (socket, req) => {
+  const params = new URL(req.url, "http://localhost").searchParams;
+  const room = params.get("room") ?? "lobby";
+  const name = (params.get("name") ?? "Guest").slice(0, 30);
+
+  join(room, socket);
+  sendToRoom(room, { text: `${name} joined` });
 
   socket.on("message", (data) => {
-    console.log("received:", data.toString());
+    const text = data.toString().trim();
+    if (text) sendToRoom(room, { name, text });
   });
 
   socket.on("close", () => {
-    console.log("client disconnected");
+    leave(room, socket);
+    sendToRoom(room, { text: `${name} left` });
   });
+
+  socket.on("error", () => {}); // "close" always follows, and cleans up there
 });
+
+const port = process.env.PORT ?? 3000;
+server.listen(port, () => console.log(`Open http://localhost:${port}`));
 ```
 
-`wss.on("connection", ...)` fires once per client that completes the handshake. Each `socket` is a full-duplex connection - `socket.send(data)` pushes data to that one client, and the `message` event fires whenever that client sends something. Nothing here is chat-specific yet; this is just the transport.
+`maxPayload` is a small thing that matters. Without it, somebody can send you a 100 MB "message," and you'd hold it in memory and pass it on to everyone.
 
-## Tracking clients and rooms
+In the page, only the script changes:
 
-A chat server needs to answer two questions fast: who's connected, and who's in which room. An in-memory Map per room, holding the set of sockets currently in it, is enough for a single process:
+```html title="index.html"
+<!doctype html>
+<title>Chat</title>
+<style>
+  body { font: 18px/1.5 Arial, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem }
+  input { font: inherit; width: 100%; padding: .6rem 1rem; box-sizing: border-box }
+</style>
+<div id="messages"></div>
+<form><input placeholder="Say something" autofocus autocomplete="off"></form>
+<script>
+  const input = document.querySelector("input");
+  const socket = new WebSocket(`ws://${location.host}/${location.search}`);
 
-```js
-const rooms = new Map(); // roomName -> Set<socket>
-
-function joinRoom(socket, roomName) {
-  if (!rooms.has(roomName)) {
-    rooms.set(roomName, new Set());
+  function show({ name, text }) {
+    const line = document.createElement("p");
+    line.textContent = name ? `${name}: ${text}` : text;
+    document.querySelector("#messages").append(line);
   }
-  rooms.get(roomName).add(socket);
-  socket.roomName = roomName; // stash it on the socket for cleanup later
+
+  socket.onmessage = (event) => show(JSON.parse(event.data));
+  document.querySelector("form").onsubmit = (event) => {
+    event.preventDefault();
+    socket.send(input.value);
+    input.value = "";
+  };
+</script>
+```
+
+Restart the server and open two tabs next to each other:
+
+- `http://localhost:3000/?name=Asha&room=tea`
+- `http://localhost:3000/?name=Ravi&room=tea`
+
+Say something in one, and it appears in both. Open a third tab with `room=coffee`, and it hears nothing.
+
+It's handy to test this without clicking, so here's a small script that plays both people:
+
+```js title="talk.mjs"
+const [ashaPort = 3000, raviPort = 3000] = process.argv.slice(2);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function enter(name, port) {
+  const socket = new WebSocket(`ws://localhost:${port}/?room=tea&name=${name}`);
+  socket.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    console.log(`[${name}'s screen]`, message.name ? `${message.name}: ${message.text}` : message.text);
+  };
+  return new Promise((resolve) => (socket.onopen = () => resolve(socket)));
 }
 
-function leaveRoom(socket) {
-  const room = rooms.get(socket.roomName);
-  if (!room) return;
+const asha = await enter("Asha", ashaPort);
+await wait(100);
+const ravi = await enter("Ravi", raviPort);
+await wait(100);
+asha.send("Chai?");
+await wait(100);
+ravi.send("Always");
+await wait(100);
+asha.close();
+await wait(100);
+ravi.close();
+```
 
-  room.delete(socket);
-  if (room.size === 0) {
-    rooms.delete(socket.roomName); // don't let empty rooms pile up forever
-  }
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+node talk.mjs
+```
+
+<Expect note="Both screens print at the same time, so two neighbouring lines can swap places.">
+
+```text
+[Asha's screen] Asha joined
+[Asha's screen] Ravi joined
+[Ravi's screen] Ravi joined
+[Asha's screen] Asha: Chai?
+[Ravi's screen] Asha: Chai?
+[Asha's screen] Ravi: Always
+[Ravi's screen] Ravi: Always
+[Ravi's screen] Asha left
+```
+
+</Expect>
+
+</Step>
+
+<Step n={3} title="Notice when someone vanishes" goal="Dead connections get cleaned up">
+
+When you close a tab, the browser says goodbye and `close` runs. But when a phone goes into a tunnel, nobody says anything. The server keeps that line in the room, and sends messages into nowhere, maybe for hours.
+
+So we ask from time to time: are you there? WebSockets have this built in, called **ping** and **pong**. The browser answers by itself, without any code on the page.
+
+```js title="heartbeat.mjs"
+/** Asks every connection "are you there?" and drops the ones that didn't answer last time. */
+export function startHeartbeat(wss, everyMs = 30_000) {
+  wss.on("connection", (socket) => {
+    socket.isAlive = true;
+    socket.on("pong", () => (socket.isAlive = true));
+  });
+
+  setInterval(() => {
+    for (const socket of wss.clients) {
+      if (!socket.isAlive) {
+        console.log("No answer, hanging up");
+        socket.terminate(); // this runs "close", so the room is cleaned too
+        continue;
+      }
+      socket.isAlive = false;
+      socket.ping();
+    }
+  }, everyMs).unref();
 }
 ```
 
-Wire that into the connection lifecycle, and parse incoming messages as JSON so the client can send structured events instead of raw strings:
+Add two lines to `server.mjs`. The import goes to the top, with the others:
 
-```js
-wss.on("connection", (socket) => {
+```js title="server.mjs" insert-after="from \"./rooms.mjs\";"
+import { startHeartbeat } from "./heartbeat.mjs";
+```
+
+And this one right below the line that creates `wss`:
+
+```js title="server.mjs" insert-after="maxPayload: 4096 });"
+startHeartbeat(wss, Number(process.env.HEARTBEAT_MS ?? 30_000));
+```
+
+How do you test a phone in a tunnel? Connect with something that never answers. This script does the handshake by hand and then plays dead:
+
+```js title="tunnel.mjs"
+import { connect } from "node:net";
+
+const socket = connect(3000, "localhost");
+socket.write(
+  "GET /?room=tea&name=Ghost HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\n" +
+    "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n",
+);
+socket.resume(); // receives everything, answers nothing
+console.log("Connected, and now silent...");
+socket.on("close", () => console.log("The server hung up on me"));
+```
+
+Run the server with a one-second heartbeat, so you don't have to wait a minute:
+
+```bash title="Terminal 1" start
+HEARTBEAT_MS=1000 node server.mjs
+```
+
+```bash title="Terminal 2"
+node tunnel.mjs
+```
+
+<Expect>
+
+```text
+Connected, and now silent...
+The server hung up on me
+```
+
+</Expect>
+
+</Step>
+
+<Step n={4} title="Remember the last messages" goal="People who join late can read what they missed">
+
+Right now, if you reload the page, the conversation is gone. Let's keep the last fifty messages of each room and give them to anyone who joins.
+
+```js title="history.mjs"
+const KEEP = 50;
+const history = new Map(); // room name -> last messages
+
+export function remember(roomName, message) {
+  const messages = history.get(roomName) ?? [];
+  messages.push(message);
+  if (messages.length > KEEP) messages.shift();
+  history.set(roomName, messages);
+}
+
+export const recall = (roomName) => history.get(roomName) ?? [];
+```
+
+The server file has changed in a few places, so here's the whole thing again:
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { WebSocketServer } from "ws";
+import { join, leave, sendToRoom } from "./rooms.mjs";
+import { startHeartbeat } from "./heartbeat.mjs";
+import { recall, remember } from "./history.mjs";
+
+const server = createServer(async (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.end(await readFile("index.html"));
+});
+
+const wss = new WebSocketServer({ server, maxPayload: 4096 });
+startHeartbeat(wss, Number(process.env.HEARTBEAT_MS ?? 30_000));
+
+function say(room, message) {
+  if (message.name) remember(room, message); // what people said, not who came and went
+  sendToRoom(room, message);
+}
+
+wss.on("connection", (socket, req) => {
+  const params = new URL(req.url, "http://localhost").searchParams;
+  const room = params.get("room") ?? "lobby";
+  const name = (params.get("name") ?? "Guest").slice(0, 30);
+
+  for (const message of recall(room)) socket.send(JSON.stringify(message));
+
+  join(room, socket);
+  say(room, { text: `${name} joined` });
+
   socket.on("message", (data) => {
-    let msg;
-    try {
-      msg = JSON.parse(data.toString());
-    } catch {
-      return; // ignore malformed frames rather than crashing the handler
-    }
-
-    if (msg.type === "join") {
-      joinRoom(socket, msg.room);
-    } else if (msg.type === "chat") {
-      broadcast(socket.roomName, { type: "chat", user: msg.user, text: msg.text });
-    }
+    const text = data.toString().trim();
+    if (text) say(room, { name, text });
   });
 
-  socket.on("close", () => leaveRoom(socket));
+  socket.on("close", () => {
+    leave(room, socket);
+    say(room, { text: `${name} left` });
+  });
+
+  socket.on("error", () => {}); // "close" always follows, and cleans up there
+});
+
+const port = process.env.PORT ?? 3000;
+server.listen(port, () => console.log(`Open http://localhost:${port}`));
+```
+
+Restart, and run the script twice. The second time, Asha walks into a room where people have been talking:
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+node talk.mjs > first.txt
+node talk.mjs > second.txt
+head -3 second.txt
+```
+
+<Expect>
+
+```text
+[Asha's screen] Asha: Chai?
+[Asha's screen] Ravi: Always
+[Asha's screen] Asha joined
+```
+
+</Expect>
+
+</Step>
+
+<Step n={5} title="Run two servers, and watch it break" goal="See why this needs one more piece">
+
+Start a second copy on another port, and let Asha connect to one and Ravi to the other:
+
+```bash title="Terminal 1" start
+PORT=3000 node server.mjs & PORT=3001 node server.mjs
+```
+
+```bash title="Terminal 2"
+node talk.mjs 3000 3001
+```
+
+<Expect>
+
+```text
+[Asha's screen] Asha joined
+[Ravi's screen] Ravi joined
+[Asha's screen] Asha: Chai?
+[Ravi's screen] Ravi: Always
+```
+
+</Expect>
+
+They're in the same room, and they can't hear each other. Every server only knows its own open lines. Asha's words never leave server 3000.
+
+Nothing in your code is wrong. The room just isn't in one place any more.
+
+</Step>
+
+<Step n={6} title="Connect the servers" goal="Two servers, one conversation">
+
+We need something in the middle that all servers listen to. When one has news, it tells the middle, and the middle tells everyone. That's **publish and subscribe**, and it's about ten lines:
+
+```js title="hub.mjs"
+import { WebSocketServer } from "ws";
+
+const hub = new WebSocketServer({ port: 4000 });
+
+hub.on("connection", (server) => {
+  server.on("message", (data) => {
+    for (const other of hub.clients) other.send(data.toString()); // the sender hears it too
+  });
+});
+
+console.log("Hub on port 4000");
+```
+
+Now a message doesn't go straight to the room. It goes to the hub, and comes back to every server, including the one that sent it. Only then does each server tell its own people.
+
+```js title="bus.mjs"
+import WebSocket from "ws";
+
+const hub = new WebSocket("ws://localhost:4000");
+hub.on("error", () => {
+  console.log("Can't reach the hub. Start it first: node hub.mjs");
+  process.exit(1);
+});
+
+export function publish(room, message) {
+  hub.send(JSON.stringify({ room, message }));
+}
+
+export function onNews(listener) {
+  hub.on("message", (data) => {
+    const { room, message } = JSON.parse(data);
+    listener(room, message);
+  });
+}
+
+await new Promise((resolve) => hub.once("open", resolve));
+```
+
+In `server.mjs`, add this import at the top:
+
+```js title="server.mjs" insert-after="from \"./history.mjs\";"
+import { onNews, publish } from "./bus.mjs";
+```
+
+Then replace the `say` function with these lines:
+
+```js title="server.mjs" replace-block="function say("
+const say = publish;
+
+onNews((room, message) => {
+  if (message.name) remember(room, message); // what people said, not who came and went
+  sendToRoom(room, message);
 });
 ```
 
-The `close` handler matters as much as `connection` does. Without it, `leaveRoom` never runs, and the room's Set keeps a reference to a socket that's no longer connected to anything - a slow, steady leak that only becomes visible after enough churn.
+Start the hub first, and then both servers:
 
-## Broadcasting to a room
-
-```js
-function broadcast(roomName, message) {
-  const room = rooms.get(roomName);
-  if (!room) return;
-
-  const payload = JSON.stringify(message);
-  for (const client of room) {
-    if (client.readyState === client.OPEN) {
-      client.send(payload);
-    }
-  }
-}
+```bash title="Terminal 1" start
+node hub.mjs & sleep 1; PORT=3000 node server.mjs & PORT=3001 node server.mjs
 ```
 
-The `readyState` check matters under real load. A socket can be in the room's Set but no longer actually `OPEN` - it might be `CLOSING`, in the brief window between the client disconnecting and the `close` event finishing its handler. Calling `.send()` on a socket that isn't open either throws or silently drops the message depending on the exact state, so checking first avoids both.
-
-<Callout>
-`JSON.stringify(message)` runs once per broadcast call above, not once per recipient, and that's deliberate. Serializing the payload separately for every client in a large room is wasted CPU work repeated N times for identical output - stringify once, send the same buffer to everyone.
-</Callout>
-
-## The problem with more than one server instance
-
-Everything above works correctly right up until you need a second server process - which happens fast, since one Node process handling every WebSocket connection for your whole user base doesn't scale past a certain point, and you'll want at least two instances behind a load balancer for redundancy alone.
-
-Here's the failure: client A connects to server instance 1. Client B connects to server instance 2. Both are in the same chat room, as far as the application is concerned. Client A sends a message. Server 1's `broadcast()` function loops over its local `rooms` Map - which only knows about sockets that connected to *this* process. Client B's socket lives in server 2's memory, in a completely separate `rooms` Map that server 1 has no access to. Client B never receives the message. Not because of a bug in `broadcast()` - the function is correct - but because the room state itself is fragmented across processes that don't know about each other.
-
-## Fixing it with Redis Pub/Sub
-
-The fix is to stop treating in-memory broadcast as the source of truth for "everyone in the room," and instead have every server instance publish outgoing messages to a shared Redis channel, while also subscribing to that same channel so it hears what every *other* instance publishes.
-
-```js
-import { createClient } from "redis";
-
-const publisher = createClient();
-const subscriber = createClient(); // pub/sub requires a dedicated connection
-await publisher.connect();
-await subscriber.connect();
-
-await subscriber.subscribe("chat-broadcast", (rawMessage, channel) => {
-  const { room, payload } = JSON.parse(rawMessage);
-  broadcastLocal(room, payload); // only reaches sockets connected to THIS instance
-});
+```bash title="Terminal 2" sort
+node talk.mjs 3000 3001
 ```
 
-`redis` requires a separate client for subscribing, because once a connection issues `SUBSCRIBE` it's dedicated to receiving pub/sub messages and can't be used for normal commands anymore - that's why `publisher` and `subscriber` are two different clients here, not one reused connection. The subscribe callback receives the message first and the channel name second, which only matters once you're subscribed to more than one channel on the same client.
+<Expect note="Two servers print at once, so the lines may come in a slightly different order.">
 
-The broadcast function changes to publish instead of (or in addition to) sending locally:
-
-```js
-function broadcastLocal(roomName, message) {
-  const room = rooms.get(roomName);
-  if (!room) return;
-
-  const payload = JSON.stringify(message);
-  for (const client of room) {
-    if (client.readyState === client.OPEN) {
-      client.send(payload);
-    }
-  }
-}
-
-async function broadcast(roomName, message) {
-  await publisher.publish(
-    "chat-broadcast",
-    JSON.stringify({ room: roomName, payload: message }),
-  );
-}
+```text
+[Asha's screen] Asha joined
+[Asha's screen] Ravi joined
+[Ravi's screen] Ravi joined
+[Asha's screen] Asha: Chai?
+[Ravi's screen] Asha: Chai?
+[Asha's screen] Ravi: Always
+[Ravi's screen] Ravi: Always
+[Ravi's screen] Asha left
 ```
 
-Every instance - including the one that received the original message from its own client - publishes to the channel and also subscribes to it. When server 1 publishes, Redis delivers that message to every subscriber, including server 1 itself and server 2. Server 1's subscription handler calls `broadcastLocal`, which reaches client A. Server 2's subscription handler, running the identical code on a different process, calls its own `broadcastLocal`, which reaches client B. Neither server needs to know the other exists, or how many other instances are running - Redis is the only thing both sides need a connection to.
+</Expect>
 
-This is the same shape of fix that shows up anywhere state needs to be shared across processes: stop keeping the source of truth in one process's memory, and move it to something every process can reach.
+They can hear each other again, and you could start ten more servers without changing a line.
 
-## Where to go from here
+</Step>
 
-Real chat systems need message history - Redis Pub/Sub only delivers to clients connected *right now*, so a client that reconnects after a drop needs a separate mechanism (a database query for recent messages) to catch up on what it missed while disconnected. Presence - who's currently online in a room - needs its own tracking, since Pub/Sub tells you about messages, not connection state, and that state has to be reconciled per instance the same way room membership does. And at meaningful scale, a single Redis Pub/Sub channel becomes a bottleneck all its own, which is usually when teams move to a dedicated message broker or a managed WebSocket/real-time service built for exactly this fan-out pattern.
+## What you'd change for real
+
+Your hub is a small version of what **Redis Pub/Sub** does, and most teams use that. `publish` and `onNews` would call Redis, and nothing else in your code would change.
+
+Two things are still missing. The history lives in memory, so a restart wipes it, and a real app saves each message in a database *before* sending it. And anyone can call themselves Asha, so you'd check [a login](/build/login-system) when the line opens. [The chat design lesson](/topics/chat-system) goes on from here, with phones that are switched off and groups of thousands.
+
+<YourTurn>
+
+- Show "Ravi is typing..." without ever saving it.
+- Let the page reconnect by itself when the server restarts. Wait a little longer after each failed try.
+- Add `/who`, a command that lists the people in the room. It's easy with one server. What about two?
+
+</YourTurn>

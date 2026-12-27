@@ -1,0 +1,93 @@
+---
+title: "Design a real-time chat system"
+description: "How a message gets from one phone to another, what happens when the other one is off, and why the order is harder than it looks."
+keywords: ["design a chat system", "whatsapp system design", "websocket chat architecture", "message ordering chat", "offline message delivery", "read receipts design", "group chat fan out", "presence system design"]
+phase: "Phase 7"
+group: "production-scenarios"
+---
+
+## Passing notes in class
+
+Passing a note to the person beside you is easy. Now the class has a million people, they're in different buildings, some are asleep, and every note has to arrive once, in the right order. That's a chat app.
+
+Let's build it up one problem at a time. If you'd rather write code first, start with [the chat server project](/build/realtime-chat-server).
+
+## A line that stays open
+
+Normally a browser asks and a server answers. In a chat, the server has something to say when nobody asked. So every phone keeps one [WebSocket](/topics/realtime-communication) open to a server, and both sides can talk whenever they want.
+
+One server can hold a lot of these, because a quiet connection costs mostly a bit of memory. Tens of thousands is normal. With a million people online, you need a group of them. And that's our first real problem.
+
+## Which server is Ravi on?
+
+Asha is connected to server 3, and Ravi to server 17. Asha's message lands on server 3, which has never heard of Ravi.
+
+So we keep a small shared list in Redis: Ravi is on 17. When somebody connects, their server writes it down, with a time limit that it keeps renewing. If a server dies, its entries run out by themselves. Server 3 looks up Ravi, and passes the message to 17.
+
+## Save first, send second
+
+It's tempting to pass the message on right away and save it later. Then a server crashes in between, and Asha's phone shows a message that no longer exists anywhere.
+
+So the order is strict. Save the message. Tell Asha "got it," and her phone shows one tick. Only then try to deliver it. From here on, whatever breaks, the message is safe.
+
+```js
+async function onMessage(sender, { clientId, chatId, text }) {
+  const message = await saveMessage({ clientId, chatId, senderId: sender.id, text });
+  sender.send({ type: "saved", clientId, seq: message.seq });
+  await deliver(message);
+}
+```
+
+What's `clientId`? Asha's phone makes it up before sending. If the "got it" gets lost, the phone sends the message again with the same ID, and the server sees that it already has it. Without that, bad reception gives you double messages.
+
+## When the other phone is off
+
+Ravi's phone is in a drawer. The list says he's not connected, so we send a push notification through Apple or Google, and we're done. We don't need a special box of waiting messages, because the message is already saved.
+
+When Ravi comes back, his phone says "in this chat, I have everything up to number 341." The server sends what came after. That one sentence handles a lost connection, a new phone and a week of holiday, all with the same code.
+
+## The right order
+
+Why number the messages, and not just use the time? Because clocks disagree. Asha's phone can be a minute ahead, and even two servers differ by a few milliseconds. Then an answer can appear above its question.
+
+So each chat has its own counter, and the server gives every message the next number. People in the same chat see the same order. Between two different chats there's no order at all, and nobody has ever missed it.
+
+Those numbers also show gaps. If a phone has 341 and gets 343, it knows to ask for 342.
+
+## Groups multiply everything
+
+In a chat of two, one message means one delivery. In a group of 500 it means 499. You still save it only once. What multiplies is the sending:
+
+<Simulator
+  title="100 messages per second, all in groups of this size"
+  description="Calculated: messages × (members − 1), if everybody is online."
+  label="People in the group"
+  steps={[
+    { value: "2", readouts: [ { label: "Deliveries", value: "100/s", status: "good" } ], note: "A normal chat. One in, one out." },
+    { value: "50", readouts: [ { label: "Deliveries", value: "4,900/s", status: "good" } ], note: "A big family. Still easy." },
+    { value: "500", readouts: [ { label: "Deliveries", value: "49,900/s", status: "warn" } ], note: "Now sending is the main thing your servers do. Group the members by server, so each server gets the message once and hands it out itself." },
+    { value: "100,000", readouts: [ { label: "Deliveries", value: "10 million/s", status: "bad" } ], note: "This isn't a chat any more. It's a broadcast. Don't push to everyone. Let phones fetch the messages when somebody opens the channel." },
+  ]}
+/>
+
+## Ticks, dots and "typing..."
+
+A **read receipt** is just one number per person per chat: Asha has read up to 340. Don't store "read" on every message for every member.
+
+**Online** is trickier than it sounds. Phones lose their connection all the time, in lifts and tunnels. If you announce each one, contacts flicker. So wait half a minute before you say someone left, and only tell people who have that chat open right now.
+
+**Typing** doesn't get saved at all. If it's lost, it's lost. Knowing what you may lose is as important as knowing what you may not.
+
+## Where the messages live
+
+We always ask the same thing: the last fifty messages of this chat. So keep each chat's messages together, sorted by number. A [wide-column store](/topics/wide-column-stores) is made for this, with the chat as the partition. Postgres with an index on the chat and the number will also take you a very long way.
+
+Photos don't go through here. They go to [object storage](/topics/object-storage), and the message only carries a link.
+
+<Callout>
+If messages are end-to-end encrypted, your server carries sealed envelopes. It can still save, number and deliver them. It can't search them, or show a preview in the notification. Decide this at the start, because it's very hard to add later.
+</Callout>
+
+## What breaks, and what happens then
+
+A chat server crashes, and its fifty thousand phones reconnect. If they all do it in the same second, the next server falls over too. So each phone waits [a random moment](/topics/retries-backoff) first. Then each one says "I have everything up to 341," and nobody lost a word. That's how you know the design is good: the bad day is handled by the same few lines as the normal one.
