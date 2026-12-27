@@ -1,0 +1,76 @@
+---
+title: "Delivery semantics"
+description: "Why a message can arrive twice, why \"exactly once\" is mostly marketing, and the small table that makes duplicates harmless."
+keywords: ["at least once vs exactly once delivery", "message delivery semantics", "idempotent consumer", "exactly once kafka", "at most once delivery", "duplicate messages queue", "visibility timeout", "two generals problem"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## Did you get my text?
+
+You text a friend, "lend me 500, please." No answer. Maybe the text never arrived. Maybe it did, and the *reply* got lost. If you send it again, you might get 1,000. If you don't, you might get nothing.
+
+There's no way to tell from where you sit. Silence looks the same in both cases. Every system that sends messages lives with this, and there are only a few honest ways to deal with it.
+
+## Three promises
+
+**At most once** means send it and never repeat. You might lose a message, but you'll never get two. That's fine for a stream of temperature readings, where the next one comes in a second anyway.
+
+**At least once** means keep sending until you hear back. Nothing gets lost, but some messages arrive twice. This is what almost every queue does by default, and it's the right choice for anything that matters.
+
+**Exactly once** is the one everybody wants. Over a network that can lose messages, you can't promise that a message is *delivered* only once. What you can do is make sure it only *counts* once. More on that in a minute.
+
+## Where the second copy comes from
+
+It's nearly always the same story. A worker takes a message, does the work, and dies before saying "done." The queue waited, heard nothing, and gave the message to someone else. The queue did the right thing. It had no way to know.
+
+You can move the "done" to before the work. Then a crash means the work never happens, and you're back to at most once. So the order of two lines decides which promise you've made:
+
+```js
+// At least once: the work first, then "done"
+await sendInvoice(message);
+await message.ack();
+
+// At most once: "done" first, then the work
+await message.ack();
+await sendInvoice(message);
+```
+
+Slow work causes it too. Queues give a worker a fixed time to finish, often 30 seconds. If your job takes 40, the queue thinks you died and hands it to a second worker while you're still busy. Now two workers do the same job at once. If your jobs can be slow, make that time longer than your slowest job.
+
+## Making the second copy harmless
+
+Some work is safe to repeat without any help. "Set the status to shipped" gives the same result ten times in a row. "Add 500 to the balance" doesn't.
+
+For the second kind, give every message an ID and remember which ones you've handled. The trick is to save that memory in the same transaction as the work:
+
+```js
+await db.transaction(async (tx) => {
+  const first = await tx.query(
+    "INSERT INTO handled_messages (id) VALUES ($1) ON CONFLICT DO NOTHING RETURNING id",
+    [message.id],
+  );
+  if (first.rowCount === 0) return; // seen it before
+
+  await tx.query("UPDATE accounts SET balance = balance + $1 WHERE id = $2", [
+    message.amount,
+    message.accountId,
+  ]);
+});
+
+await message.ack();
+```
+
+If the worker dies anywhere before the end, both the note and the money are undone, and the retry starts clean. If it dies after, the retry finds the note and does nothing. The message came twice, and it counted once. That's what people really mean by exactly once.
+
+<Callout>
+Use an ID that comes from the thing itself, like the payment's ID, not one the queue makes up. If the *sender* sends the same payment twice, the queue sees two different messages. Only an ID from the payment itself will catch that.
+</Callout>
+
+## What about systems that promise it?
+
+Kafka does offer exactly-once processing, and it's real, within limits. It covers reading from Kafka, doing something, and writing back to Kafka, all inside one transaction. The moment you send an email or charge a card, you've left that circle, and you're back to at least once. So for anything outside, pass an ID along. Good payment providers accept an [idempotency key](/topics/idempotency) for exactly this reason.
+
+## The rule to remember
+
+Choose at least once, and make your workers safe to repeat. Then test it, which is easier than it sounds: take one message, send it twice, and check that the second one changed nothing. If you do this for every worker you write, you'll skip a whole family of three-in-the-morning problems.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
+import PageIntro from "@/modules/components/common/page-intro";
 import SiteFooter from "@/modules/components/common/site-footer";
 import { fieldNotes } from "@/data/field-notes";
 
@@ -83,17 +84,9 @@ export default function BlogPage() {
       <Navbar />
       <section className="px-5 pb-16 pt-36 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-4xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-            Field notes
-          </p>
-          <h1 className="mt-5 max-w-3xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
-            Reactions, not summaries.
-          </h1>
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
-            Short takes on real engineering blog posts, postmortems, and
-            incidents worth understanding: what they actually teach, not
-            just what happened.
-          </p>
+          <PageIntro title="Reactions," accent="not summaries.">
+            Short takes on engineering posts, postmortems and incidents: what they teach, not just what happened.
+          </PageIntro>
         </div>
       </section>
 
@@ -101,16 +94,11 @@ export default function BlogPage() {
         <div className="mx-auto max-w-4xl">
           {fieldNotes.length === 0 ? (
             <div className="rounded-[1.75rem] border border-dashed border-black/20 bg-white/30 p-10 text-center sm:p-16">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-black/45">
-                Nothing here yet
-              </p>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight text-black sm:text-3xl">
-                No notes curated yet. This section is genuinely empty, not a placeholder.
+                The first note is still being written.
               </h2>
               <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-black/60">
-                Field notes get added as real, worthwhile engineering writing
-                comes up worth reacting to. Check back, or explore the
-                published lessons in the meantime.
+                Until then, there are plenty of lessons to read.
               </p>
               <Link
                 href="/topics"
@@ -149,7 +137,7 @@ export default function BlogPage() {
         </div>
       </section>
 
-      <SiteFooter note="Backend engineering, cloud, and systems thinking in one place." />
+      <SiteFooter note="Free to read, no sign-up." />
     </main>
   );
 }

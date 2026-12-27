@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import TopicDetail from "@/modules/layouts/topic-detail";
+import { paths, shortTitle } from "@/data/curriculum";
 import { getTopicBySlug, getTopicGroupBySlug, topicGroupsFlat } from "@/data/topics";
 import { getTopicContent, type TocEntry } from "@/lib/markdown";
-import { getQuestionsByTopic } from "@/data/interview-questions";
 
 type Params = {
   slug: string;
@@ -93,14 +93,15 @@ export default async function TopicPage({
   // `topic.visuals` is the pool that inline `<Visual id="..." />` tags draw from.
   const markdown = await getTopicContent(slug, topic.visuals ?? []);
 
-  const relatedTopics = group.topics
-    .filter((relatedTopic) => relatedTopic.slug !== topic.slug)
-    .slice(0, 3)
-    .map((relatedTopic) => ({
-      slug: relatedTopic.slug,
-      title: relatedTopic.title,
-      description: relatedTopic.description,
-    }));
+  // Every published lesson has a content file; one without is a mistake, not a page.
+  if (!markdown) {
+    notFound();
+  }
+
+  // Lessons run on from one path into the next.
+  const position = topicGroupsFlat.findIndex((lesson) => lesson.slug === slug);
+  const stop = (lesson?: { slug: string; title: string }) =>
+    lesson && { slug: lesson.slug, title: shortTitle(lesson.title) };
 
   const markdownToc: TocEntry[] = markdown?.toc ?? [];
   const pageUrl = `https://www.backendengineer.in/topics/${slug}`;
@@ -158,19 +159,15 @@ export default async function TopicPage({
         slug={topic.slug}
         title={markdown?.frontmatter.title ?? topic.title}
         description={markdown?.frontmatter.description ?? topic.description}
-        phase={topic.phase}
-        keywords={markdown?.frontmatter.keywords ?? topic.keywords}
-        groupTitle={group.title}
-        groupDescription={group.description}
-        intro={group.intro}
+        groupTitle={paths.find((path) => path.slug === group.slug)?.name ?? group.title}
         groupSlug={group.slug}
-        groupTopics={group.topics}
-        relatedTopics={relatedTopics}
+        groupTopics={group.topics.map(({ slug: id, title }) => ({ slug: id, title: shortTitle(title) }))}
+        previous={stop(topicGroupsFlat[position - 1])}
+        next={stop(topicGroupsFlat[position + 1])}
         visual={topic.visual}
         image={articleImage}
-        content={markdown?.content ?? null}
+        content={markdown.content}
         markdownToc={markdownToc}
-        interviewQuestionCount={getQuestionsByTopic(topic.slug).length}
       />
     </>
   );

@@ -8,7 +8,7 @@ const shortTitles = new Map(phases.map((phase) => [phase.slug, phase.title]));
 
 export default function TopicCards() {
   return (
-    // Three cards, then two wider ones.
+    // Three cards, two wider ones, then three more.
     <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-14 lg:grid-cols-6 lg:gap-5">
       {visibleTopicGroups.map((group, index) => {
         const picture = topicVisuals[group.slug];
@@ -16,7 +16,7 @@ export default function TopicCards() {
         return (
           <li
             key={group.slug}
-            className={`${index < 3 ? "lg:col-span-2" : "lg:col-span-3"} sm:max-lg:last:odd:col-span-2`}
+            className={`${index === 3 || index === 4 ? "lg:col-span-3" : "lg:col-span-2"} sm:max-lg:last:odd:col-span-2`}
           >
             <Link
               href={`/topics#${group.slug}`}

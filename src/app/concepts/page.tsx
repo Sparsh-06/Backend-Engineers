@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Navbar from "@/modules/components/common/navbar";
+import PageIntro from "@/modules/components/common/page-intro";
 import SiteFooter from "@/modules/components/common/site-footer";
 import GlossaryList from "@/modules/layouts/concepts/glossary-list";
 import { glossaryTerms } from "@/data/glossary";
@@ -72,21 +73,13 @@ export default function ConceptsPage() {
       <Navbar />
       <section className="px-5 pb-16 pt-36 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-            Glossary
-          </p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
-            Every term, in plain English.
-          </h1>
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
-            A quick-reference glossary for backend engineering, no jargon
-            explaining jargon. Each term links to the full lesson when one
-            exists.
-          </p>
+          <PageIntro title="Backend words," accent="in plain English.">
+            {glossaryTerms.length} terms you keep hearing, explained without more jargon.
+          </PageIntro>
           <GlossaryList terms={glossaryTerms} />
         </div>
       </section>
-      <SiteFooter note="Backend engineering, cloud, and systems thinking in one place." />
+      <SiteFooter note="Free to read, no sign-up." />
     </main>
   );
 }

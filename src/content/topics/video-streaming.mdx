@@ -1,0 +1,84 @@
+---
+title: "Design video streaming infrastructure"
+description: "From one uploaded file to a million screens: cutting, converting, and choosing the right quality every few seconds."
+keywords: ["design video streaming system", "how does netflix streaming work", "HLS vs DASH", "adaptive bitrate streaming", "video transcoding pipeline", "youtube system design", "video cdn", "live streaming latency"]
+phase: "Phase 7"
+group: "production-scenarios"
+---
+
+## Water from a tap, not a delivery
+
+If you wanted a glass of water, you wouldn't order a tank and wait for it. You turn the tap, drink what comes out, and stop when you've had enough. Early internet video was the tank. You downloaded the whole file and then watched it.
+
+Streaming is the tap. You get the next few seconds just before you need them. The idea is simple, and it has one hard part: the pipe keeps changing its width while you drink.
+
+## Cut it into small pieces
+
+So we cut the video into pieces of a few seconds, often somewhere between 2 and 6. Each piece is a normal file. The player downloads one, plays it, and fetches the next while you watch.
+
+Look at what we get for free. Skipping ahead means fetching a different piece. If you stop after a minute, nobody paid for the other hour. And since these are plain files over plain HTTP, every CDN in the world already knows how to deliver them.
+
+## Make every piece in several sizes
+
+A phone on a train can't use the same video as a TV on fast internet. So we convert each piece into several versions, called a **ladder**: maybe 240p, 480p, 720p, 1080p and 4K.
+
+Next to the pieces lies a small text file, the **manifest**. It lists the versions and where their pieces are. With HLS, which came from Apple, it looks like this:
+
+```text
+#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+360p/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=2800000,RESOLUTION=1280x720
+720p/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080
+1080p/index.m3u8
+```
+
+DASH is the other common format and works the same way. You can store the pieces once and offer both lists.
+
+## The player decides
+
+This is the clever part, and it doesn't happen on your servers. The player measures how fast the last pieces arrived. If things go well, it asks for a better version of the next one. If your train enters a tunnel, it asks for a smaller one. That's **adaptive bitrate**.
+
+It'd rather show you a blurry picture for ten seconds than a spinning circle for three. People forgive blurry.
+
+<Simulator
+  title="A 5 Mbit/s video in 4-second pieces"
+  description="Calculated: each piece is 5 Mbit/s × 4 s = 20 megabits."
+  label="Speed of your connection"
+  steps={[
+    { value: "20 Mbit/s", readouts: [ { label: "Time to get a piece", value: "1 s", status: "good" }, { label: "The buffer", value: "Fills up", status: "good" } ], note: "Each second of downloading buys four seconds of video. The player soon has plenty saved, and may try a better quality." },
+    { value: "6 Mbit/s", readouts: [ { label: "Time to get a piece", value: "3.3 s", status: "warn" }, { label: "The buffer", value: "Grows slowly", status: "warn" } ], note: "It works, with little to spare. One hiccup eats what you've saved." },
+    { value: "4 Mbit/s", readouts: [ { label: "Time to get a piece", value: "5 s", status: "bad" }, { label: "The buffer", value: "Runs empty", status: "bad" } ], note: "Five seconds to download four seconds of video. It has to stop sooner or later, so the player steps down to 720p at 2.8 Mbit/s and carries on." },
+  ]}
+/>
+
+## What happens after an upload
+
+Somebody uploads a two-hour film. It goes straight to [object storage](/topics/object-storage), not through our servers. Then a message in a queue says "there's a new video."
+
+Converting video is heavy work. Done in one go, a film can take hours. So first we cut it, and then many workers each convert one small piece in one size. A hundred workers can finish in minutes what one would need all day for. If a worker dies, only its little piece has to be done again.
+
+A coordinator keeps the list, and when the pieces for one size are ready, it writes that manifest. You can make the small sizes first, so people can start watching while the 4K version is still cooking. YouTube does that, which is why a new video looks blurry for a while.
+
+## Getting it to a million people
+
+A million people watching at 5 Mbit/s is 5 terabits a second. No single place can send that out. So nearly everything has to come from [a CDN](/topics/cdn-acceleration), close to the viewer.
+
+The pieces never change once they're made, so they can be cached for as long as you like. A new film gets watched by everyone on the same evening, so you can put it in the CDN the night before. Netflix goes a step further, and places its own boxes with popular titles right inside internet providers' networks.
+
+The hard ones are the videos that almost nobody watches. There are very many of them, and each request comes from far away. For those, keep fewer versions, and make the big ones only if somebody asks.
+
+## The part that isn't video
+
+Starting the video fast is mostly about small things. Load the manifest early. Begin with a smaller version, and go up after a few seconds. "Continue watching" is a tiny message every ten seconds or so, which adds up: a million viewers send 100,000 of them per second. Collect them and keep only the last one for each person.
+
+If the content is paid for, the pieces are encrypted, and the player gets the key only after you've checked the subscription. That way the files can still sit in any CDN, and they're useless without the key.
+
+<Callout>
+Live is a different game. You can't save anything ahead, because it hasn't happened yet. With 6-second pieces and three of them in the buffer, you're about 20 seconds behind the real match, and you'll hear the neighbours cheer first. Shorter pieces cut the delay, and leave less room for a bad connection.
+</Callout>
+
+## Which numbers tell you it's good?
+
+Not the server's CPU. Ask how long it takes until the first picture, how often it stops to load, what quality people really get, and how many give up before it starts. Those come from the players. If they look good, your viewers are happy, whatever the servers say.

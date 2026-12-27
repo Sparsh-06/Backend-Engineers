@@ -1,0 +1,450 @@
+---
+title: "Build a web server"
+description: "A web server made from a raw network connection. You read what browsers really send, answer by hand, handle forms, and serve a small website safely."
+keywords: ["build a web server from scratch", "http server without express", "node js net module tutorial", "how does a web server work", "http request parsing explained", "content-length explained", "raw http request example", "path traversal prevention node", "write your own http server", "http from scratch"]
+difficulty: "Beginner"
+---
+
+## How it works
+
+Express, Fastify, Django, Rails: under all of them there's the same plain thing. Somebody opens a connection and sends a bit of text. The server reads it and sends a bit of text back. That's HTTP, and the text is so readable you could type it by hand.
+
+In this project you *will* write it by hand. We won't use Node's `http` module, only `net`, which gives us a raw connection and nothing else. When you're done, `req` and `res` will never feel like magic again.
+
+<Flow items={["Browser", "GET /hello", "Your code reads the text", "HTTP/1.1 200 OK"]} note="A request and an answer. Both are just lines of text with an empty line at the end." />
+
+<Step n={1} title="See what a browser really sends" goal="A raw request on your screen">
+
+```bash title="Terminal 1"
+mkdir web-server && cd web-server
+```
+
+```js title="server.mjs"
+import { createServer } from "node:net";
+
+const server = createServer((socket) => {
+  socket.on("data", (data) => {
+    console.log(data.toString());
+    socket.end();
+  });
+  socket.on("error", () => {}); // the visitor left; nothing to do
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+Now ask it something from a second terminal. `curl` will complain that it got nothing back, and it's right.
+
+```bash title="Terminal 2" show-server
+curl -s http://localhost:3000/hello
+```
+
+Look at the first terminal:
+
+<Expect note="Your version of curl will be different.">
+
+```text
+Listening on http://localhost:3000
+GET /hello HTTP/1.1
+Host: localhost:3000
+User-Agent: curl/8.15.0
+Accept: */*
+```
+
+</Expect>
+
+There it is. The first line says what they want. Then come the **headers**, one per line. An empty line means "that's all." Open the same address in your browser and you'll see it sends a lot more headers, but in exactly the same shape.
+
+</Step>
+
+<Step n={2} title="Answer by hand" goal="A web page in your browser, made from a string">
+
+An answer looks almost the same: a line with a status, some headers, an empty line, and then the content.
+
+```js title="server.mjs"
+import { createServer } from "node:net";
+
+const server = createServer((socket) => {
+  socket.on("data", () => {
+    const body = "<h1>I wrote this by hand</h1>\n";
+    socket.write("HTTP/1.1 200 OK\r\n");
+    socket.write("Content-Type: text/html\r\n");
+    socket.write(`Content-Length: ${Buffer.byteLength(body)}\r\n`);
+    socket.write("\r\n"); // the empty line: headers are over
+    socket.write(body);
+  });
+  socket.on("error", () => {}); // the visitor left; nothing to do
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+HTTP wants every line to end with `\r\n`, a habit from the days of typewriters.
+
+`Content-Length` is there because we don't hang up any more. The connection stays open for the next request, so the browser has to know where this answer ends. And we use `Buffer.byteLength`, not `body.length`, because it counts bytes. A letter like `é` is one character and two bytes.
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+curl -si http://localhost:3000
+```
+
+<Expect>
+
+```text
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 30
+
+<h1>I wrote this by hand</h1>
+```
+
+</Expect>
+
+Open it in your browser too. It has no idea that this isn't a "real" web server. Well, it is one.
+
+</Step>
+
+<Step n={3} title="Read the request properly" goal="Text goes in, a tidy object comes out">
+
+So far we ignore what people ask. Let's turn the text into something useful. This function gets everything before the empty line:
+
+```js title="parse.mjs"
+/** Turns the text before the empty line into { method, path, headers }. */
+export function parseHead(text) {
+  const [firstLine, ...lines] = text.split("\r\n");
+  const [method, path, version] = firstLine.split(" ");
+  if (!method || !path?.startsWith("/") || !version?.startsWith("HTTP/1.")) return undefined;
+
+  const headers = {};
+  for (const line of lines) {
+    const colon = line.indexOf(":");
+    if (colon < 1) return undefined;
+    // Names can come in any case: "Host", "host" and "HOST" are the same
+    headers[line.slice(0, colon).toLowerCase()] = line.slice(colon + 1).trim();
+  }
+  return { method, path, headers };
+}
+```
+
+It returns `undefined` for nonsense. People will send you nonsense, sometimes by accident, and a server that crashes on it isn't much of a server.
+
+Now something that surprises almost everybody. The data doesn't have to arrive in one piece. A long request can come in several chunks, and a chunk can end in the middle of a word. So we collect until we find the empty line:
+
+```js title="server.mjs"
+import { createServer } from "node:net";
+import { parseHead } from "./parse.mjs";
+
+const MAX_HEAD = 16_384; // nobody needs more than 16 KB of headers
+
+function send(socket, status, body) {
+  socket.write(
+    `HTTP/1.1 ${status}\r\n` +
+      "Content-Type: text/plain; charset=utf-8\r\n" +
+      `Content-Length: ${Buffer.byteLength(body)}\r\n` +
+      "\r\n" +
+      body,
+  );
+}
+
+const server = createServer((socket) => {
+  let received = Buffer.alloc(0);
+
+  socket.on("data", (chunk) => {
+    received = Buffer.concat([received, chunk]);
+
+    const end = received.indexOf("\r\n\r\n");
+    if (end === -1) {
+      if (received.length > MAX_HEAD) socket.destroy();
+      return; // not complete yet, wait for more
+    }
+
+    const request = parseHead(received.toString("utf8", 0, end));
+    received = received.subarray(end + 4);
+
+    if (!request) {
+      send(socket, "400 Bad Request", "I don't understand that\n");
+      return socket.end();
+    }
+    send(socket, "200 OK", `You asked for ${request.path} with ${request.method}\n`);
+  });
+
+  socket.on("error", () => {}); // the visitor left; nothing to do
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+Let's test it with a normal request, with nonsense, and with one that arrives very slowly:
+
+```js title="slow.mjs"
+import { connect } from "node:net";
+
+const socket = connect(3000, "localhost");
+socket.on("data", (data) => {
+  console.log(data.toString().split("\r\n\r\n")[1].trim());
+  socket.end();
+});
+
+for (const piece of ["GE", "T /slow HT", "TP/1.1\r\nHost: loc", "alhost\r\n\r", "\n"]) {
+  socket.write(piece);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+}
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+curl -s http://localhost:3000/tea?milk=yes
+node slow.mjs
+node -e 'const s = require("net").connect(3000, "localhost", () => s.write("blah\r\n\r\n")); s.on("data", (d) => console.log(String(d).split("\r\n")[0]))'
+```
+
+<Expect>
+
+```text
+You asked for /tea?milk=yes with GET
+You asked for /slow with GET
+HTTP/1.1 400 Bad Request
+```
+
+</Expect>
+
+</Step>
+
+<Step n={4} title="Read what people send you" goal="POST requests with a body">
+
+When someone submits a form, there's content after the empty line. `Content-Length` says how many bytes. So a request is complete only when we have the head *and* that many bytes after it.
+
+This is a good moment to split things up. One file turns bytes into requests, and the other decides what to answer.
+
+```js title="http.mjs"
+import { createServer as createTcpServer } from "node:net";
+import { parseHead } from "./parse.mjs";
+
+const MAX_HEAD = 16_384;
+const MAX_BODY = 1_000_000;
+
+function send(socket, { status = "200 OK", type = "text/plain; charset=utf-8", body = "" }) {
+  const content = Buffer.from(body);
+  socket.write(`HTTP/1.1 ${status}\r\nContent-Type: ${type}\r\nContent-Length: ${content.length}\r\n\r\n`);
+  socket.write(content);
+}
+
+/** Takes one complete request off the front of the bytes, if there is one. */
+function takeRequest(bytes) {
+  const end = bytes.indexOf("\r\n\r\n");
+  if (end === -1) return bytes.length > MAX_HEAD ? { problem: "431 Request Header Fields Too Large" } : {};
+
+  const request = parseHead(bytes.toString("utf8", 0, end));
+  if (!request) return { problem: "400 Bad Request" };
+  // We only understand bodies that say how long they are
+  if (request.headers["transfer-encoding"]) return { problem: "501 Not Implemented" };
+
+  const length = Number(request.headers["content-length"] ?? 0);
+  if (!Number.isInteger(length) || length < 0) return { problem: "400 Bad Request" };
+  if (length > MAX_BODY) return { problem: "413 Content Too Large" };
+
+  const start = end + 4;
+  if (bytes.length < start + length) return {}; // the body isn't all here yet
+
+  request.body = bytes.toString("utf8", start, start + length);
+  return { request, rest: bytes.subarray(start + length) };
+}
+
+export function createServer(handler) {
+  return createTcpServer((socket) => {
+    let bytes = Buffer.alloc(0);
+    let working = false;
+
+    async function next() {
+      if (working) return; // answer one at a time, in order
+      working = true;
+      for (;;) {
+        const { request, rest, problem } = takeRequest(bytes);
+        if (problem) {
+          send(socket, { status: problem });
+          socket.end();
+          break;
+        }
+        if (!request) break;
+        bytes = rest;
+        try {
+          send(socket, await handler(request));
+        } catch (error) {
+          console.error(error);
+          send(socket, { status: "500 Internal Server Error", body: "Something broke\n" });
+        }
+      }
+      working = false;
+    }
+
+    socket.on("data", (chunk) => {
+      bytes = Buffer.concat([bytes, chunk]);
+      next();
+    });
+    socket.on("error", () => {}); // the visitor left; nothing to do
+  });
+}
+```
+
+Take a minute with `takeRequest`. It looks at the bytes we have so far and says one of three things: here's a complete request, there's a problem, or not yet. Everything else is built around that.
+
+And one bug in your code no longer takes the whole server down. The `try` catches it and sends a `500`, and everybody else is still served.
+
+```js title="server.mjs"
+import { createServer } from "./http.mjs";
+
+const notes = [];
+
+const server = createServer(({ method, path, body }) => {
+  if (method === "POST" && path === "/notes") {
+    notes.push(body);
+    return { status: "201 Created", body: `Saved note ${notes.length}\n` };
+  }
+  if (method === "GET" && path === "/notes") {
+    return { type: "application/json", body: JSON.stringify(notes) + "\n" };
+  }
+  if (path === "/crash") throw new Error("Oops");
+  return { status: "404 Not Found", body: "Nothing here\n" };
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+```bash title="Terminal 2"
+curl -s http://localhost:3000/notes -d "Buy milk"
+curl -s http://localhost:3000/notes -d "Learn HTTP ✓"
+curl -s http://localhost:3000/notes
+curl -s http://localhost:3000/crash
+curl -s http://localhost:3000/notes
+```
+
+<Expect>
+
+```text
+Saved note 1
+Saved note 2
+["Buy milk","Learn HTTP ✓"]
+Something broke
+["Buy milk","Learn HTTP ✓"]
+```
+
+</Expect>
+
+</Step>
+
+<Step n={5} title="Serve real files" goal="A small website, and one break-in that fails">
+
+Make a folder called `public` and put two files in it:
+
+```html title="public/index.html"
+<!doctype html>
+<link rel="stylesheet" href="/style.css">
+<h1>Served by my own server</h1>
+```
+
+```css title="public/style.css"
+body { background: #eee9e3; font-family: Arial, sans-serif; padding: 4rem }
+```
+
+The browser asks for a path, and we send the file with that name. It sounds easy, and there's a trap. What if somebody asks for `/../server.mjs`? That's a path out of the folder, and with some bad luck they'd read your code, your passwords, anything.
+
+```js title="files.mjs"
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize, sep } from "node:path";
+
+const ROOT = join(import.meta.dirname, "public");
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".png": "image/png",
+};
+
+export async function serveFile(path) {
+  let name;
+  try {
+    name = decodeURIComponent(path.split("?")[0]);
+  } catch {
+    return { status: "400 Bad Request" };
+  }
+  if (name.endsWith("/")) name += "index.html";
+
+  const file = normalize(join(ROOT, name));
+  // After all the "../" are worked out, are we still inside our folder?
+  if (!file.startsWith(ROOT + sep)) return { status: "403 Forbidden", body: "Nice try\n" };
+
+  try {
+    return { type: TYPES[extname(file)] ?? "application/octet-stream", body: await readFile(file) };
+  } catch {
+    return { status: "404 Not Found", body: "Nothing here\n" };
+  }
+}
+```
+
+The order matters. First decode, then work out the real path, and only then check. If you check first, somebody writes the dots as `%2e%2e` and walks past you.
+
+```js title="server.mjs"
+import { createServer } from "./http.mjs";
+import { serveFile } from "./files.mjs";
+
+const server = createServer(({ method, path }) => {
+  if (method !== "GET") return { status: "405 Method Not Allowed" };
+  return serveFile(path);
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+Look at it in your browser first. Then try to break in. `--path-as-is` tells `curl` not to tidy up the path for us:
+
+```bash title="Terminal 2"
+curl -s http://localhost:3000/ | tail -1
+curl -s --path-as-is http://localhost:3000/../server.mjs
+curl -s --path-as-is http://localhost:3000/%2e%2e/server.mjs
+curl -s http://localhost:3000/missing.png
+```
+
+<Expect>
+
+```text
+<h1>Served by my own server</h1>
+Nice try
+Nice try
+Nothing here
+```
+
+</Expect>
+
+</Step>
+
+## What you've built
+
+You wrote a web server that reads requests in pieces, keeps connections open, survives bugs and bad input, and serves a website. The one inside Node does the same things, with twenty years of strange clients and special cases on top.
+
+So use Node's version for real work. But the next time you see `Content-Length` in an error, or a request that hangs forever, you'll know exactly which line to think about. If you want to see how the real one does it, there's [a lesson on that](/topics/nodejs-http-internals).
+
+<YourTurn>
+
+- Add `HEAD`, which is a `GET` that sends only the headers.
+- Close connections that say nothing for ten seconds. `socket.setTimeout` will help.
+- Send `Cache-Control` and an `ETag`, and answer `304 Not Modified` when nothing changed.
+
+</YourTurn>

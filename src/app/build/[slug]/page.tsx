@@ -98,9 +98,7 @@ export default async function BuildProjectPage({
     .filter((t): t is NonNullable<typeof t> => Boolean(t))
     .map((t) => ({ slug: t.slug, title: t.title, description: t.description }));
 
-  const otherProjects = buildProjects
-    .filter((p) => p.slug !== project.slug)
-    .map((p) => ({ slug: p.slug, title: p.title, tagline: p.tagline, difficulty: p.difficulty }));
+  const next = buildProjects[(buildProjects.indexOf(project) + 1) % buildProjects.length];
 
   const pageUrl = `https://www.backendengineer.in/build/${slug}`;
   const breadcrumbSchema = {
@@ -146,9 +144,9 @@ export default async function BuildProjectPage({
       <BuildDetail
         project={project}
         content={markdown.content}
-        toc={markdown.toc}
+        steps={markdown.steps}
         relatedTopics={relatedTopics}
-        otherProjects={otherProjects}
+        next={next}
       />
     </>
   );

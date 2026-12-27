@@ -1,0 +1,76 @@
+---
+title: "Object storage"
+description: "Where photos, videos and backups should live, why it isn't a normal disk, and how to let people upload without touching your server."
+keywords: ["object storage explained", "what is S3", "object storage vs block storage vs file storage", "presigned url upload", "S3 storage classes", "how to store user uploads", "S3 consistency", "bucket security"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## The coat check
+
+At a theatre you hand over your coat and get a ticket with a number. You don't know where it hangs, and you don't care. Show the number, get the coat. You can't walk in and sew on a button, though. If you want a different coat, you hand in a different coat.
+
+**Object storage** is a coat check for files. You give it a file and a name, and later you ask for it by that name. Amazon S3 is the famous one, and Google Cloud Storage, Azure Blob Storage and Cloudflare R2 work the same way.
+
+```js
+await s3.send(new PutObjectCommand({
+  Bucket: "shop-uploads",
+  Key: "avatars/42/photo.jpg",
+  Body: file,
+  ContentType: "image/jpeg",
+}));
+```
+
+The container is called a **bucket**, the name is a **key**, and the file is an **object**.
+
+## Why not just use a disk?
+
+A disk belongs to one machine. With two servers, a photo saved on the first is missing on the second. A disk also fills up, and it can die and take everything with it.
+
+Object storage has no size you need to plan for. It keeps your data on several devices in several buildings. S3 is designed for eleven nines of durability, 99.999999999% a year, so losing a file to a broken disk isn't something you plan around. Deleting it yourself by mistake still is, so turn on versioning for anything precious.
+
+## Things that look like a folder but aren't
+
+`avatars/42/photo.jpg` looks like folders. It's one long name with slashes in it. That's why there's no real "rename folder." The tool has to copy every object to a new name and delete the old one, and for a million files that takes a while.
+
+You also can't change a few bytes in the middle. You replace the whole object. So it's wonderful for photos, videos, backups and logs, and the wrong place for a database that changes tiny pieces all day. That needs a disk, which clouds call **block storage**.
+
+## Let people upload straight to it
+
+The obvious way to handle uploads is through your server. The browser sends you 200 MB, you hold it, and you pass it along. Your server is now a very expensive pipe.
+
+There's a better way. Your server makes a **presigned URL**, a link that allows exactly one upload, to exactly one name, for a few minutes. The browser sends the file directly to storage:
+
+```js
+// on your server
+const url = await getSignedUrl(
+  s3,
+  new PutObjectCommand({ Bucket: "shop-uploads", Key: `avatars/${user.id}/${randomUUID()}` }),
+  { expiresIn: 300 },
+);
+
+// in the browser
+await fetch(url, { method: "PUT", body: file });
+```
+
+Your server only wrote a short note. Choose the name yourself, and never use the one the user sends. Otherwise somebody will call their file `../admin/logo.png`, or overwrite someone else's.
+
+You can do the same for private downloads. Check that this person may see the invoice, and then give them a link that works for one minute.
+
+## Who can see it?
+
+Every year there's news of a company that left a bucket open to the world. New buckets on S3 are private by default, and it takes some effort to open one. Leave it that way. If files should be public, put [a CDN](/topics/cdn-acceleration) in front and let only the CDN read the bucket.
+
+## Paying for the attic
+
+Storing a gigabyte costs a couple of cents a month. Sending it out to the internet usually costs several times that, so a popular video on a plain bucket can surprise you. That's another reason for the CDN.
+
+Files you rarely open can move to a cheaper class. The deep archive costs a tiny fraction, but getting something back can take hours. You don't have to move things by hand. A **lifecycle rule** does it: after 30 days, move to the cheap shelf, and after a year, delete.
+
+<Callout>
+Add one lifecycle rule on the first day: clean up uploads that were started and never finished. Large files are sent in parts, and parts from failed uploads stay there, invisible in the normal file list, and you pay for them every month.
+</Callout>
+
+## Keep the list in your database
+
+Storage is good at keeping files, and bad at answering questions like "which photos did Asha upload last week?" So save a small row for each file in your database, with the key, the owner, the size and the date. The file lives in the bucket, and everything you know about it lives in a table.

@@ -15,10 +15,12 @@ export default function CodeBlock(props: HTMLAttributes<HTMLPreElement>) {
   const [copied, setCopied] = useState(false);
 
   const language = (props as Record<string, unknown>)["data-language"];
+  const title = (props as Record<string, unknown>)["data-title"];
   const label = typeof language === "string" && language ? language : "text";
 
   async function handleCopy() {
-    const text = preRef.current?.innerText ?? "";
+    // Empty lines are rendered with one space in them.
+    const text = (preRef.current?.textContent ?? "").replace(/^ $/gm, "");
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -32,7 +34,7 @@ export default function CodeBlock(props: HTMLAttributes<HTMLPreElement>) {
   return (
     <div className="code-block-shell">
       <div className="code-block-header">
-        <span>{label}</span>
+        {typeof title === "string" ? <strong>{title}</strong> : <span>{label}</span>}
         <button type="button" onClick={handleCopy} className="code-block-copy">
           {copied ? "Copied" : "Copy"}
         </button>

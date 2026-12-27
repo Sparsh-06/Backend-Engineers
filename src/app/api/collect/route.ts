@@ -10,6 +10,12 @@ const ALLOWED_EVENT_TYPES = new Set([
   "deep_dive_opened",
   "interview_question_opened",
   "shelf_download",
+  "video_play",
+  "happened_copy",
+  "happened_demo",
+  "search_pick",
+  "lesson_done",
+  "build_step_done",
 ]);
 
 type CollectPayload = {

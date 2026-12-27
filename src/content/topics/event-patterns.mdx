@@ -1,0 +1,72 @@
+---
+title: "Event patterns"
+description: "Pub/sub, the outbox, sagas, event sourcing and CQRS, each explained by the everyday problem it solves."
+keywords: ["event driven architecture explained", "publish subscribe pattern", "transactional outbox pattern", "saga pattern explained", "event sourcing vs CQRS", "event notification vs event carried state", "microservices communication", "choreography vs orchestration"]
+phase: "Phase 5"
+group: "distributed-architecture"
+---
+
+## Telling everyone, once
+
+When you move house, you could call your bank, your dentist, your gym and your grandmother one by one. If the gym doesn't pick up, you stand there holding the phone. Or you could put up one notice that says "we've moved," and let everybody who cares read it.
+
+Most backends start with the phone calls. The order service calls the warehouse, then email, then analytics. If email is slow, the customer waits. If analytics is down, the order fails, which is silly. And every new idea means editing the order service again.
+
+With events, the order service says one thing, "an order was paid," and goes back to work. Whoever cares listens. That's **publish and subscribe**, and it's the base for everything else on this page.
+
+## How much to put in the notice
+
+You can write a short notice: "order 81 was paid." Anyone who needs the details has to come and ask you, so you get a rush of questions after every event. Or you can include what people usually need: the items, the total, the address. Now they can work without you, even when you're down. The price is that they hold a copy that can go out of date.
+
+Send the details when many readers need them. Send only the ID when the data is private or changes a lot.
+
+## The gap between saving and telling
+
+Here's a bug that sits in a surprising number of systems:
+
+```js
+await db.query("UPDATE orders SET status = 'paid' WHERE id = $1", [id]);
+// the server crashes right here
+await events.publish("OrderPaid", { id });
+```
+
+The order is paid, and nobody hears about it. The warehouse never ships. Swap the lines and you get the opposite: everyone is told about a payment that was never saved.
+
+The **outbox** fixes this. You write the event into a table in the same database, in the same transaction as the change. Either both are saved or neither is. A small worker then reads that table and sends the events:
+
+```js
+await db.transaction(async (tx) => {
+  await tx.query("UPDATE orders SET status = 'paid' WHERE id = $1", [id]);
+  await tx.query("INSERT INTO outbox (type, payload) VALUES ($1, $2)", ["OrderPaid", { id }]);
+});
+```
+
+If the worker crashes after sending but before marking the row as sent, it sends it again. So readers must be fine with seeing an event twice.
+
+## When a job spans several services
+
+Booking a trip needs a flight, a hotel and a car. They're three services with three databases, so one transaction can't cover them. If the car fails, the flight is still booked.
+
+A **saga** is a list of steps where each step has an undo. Book the flight, book the hotel, and if the car fails, cancel the hotel, then cancel the flight. It isn't a rewind. For a moment the flight really was booked, and somebody might have seen it. That's why the undo is a real action, like a cancellation or a refund.
+
+You can run a saga in two ways. Each service can listen and react to the others, which is fine for two or three steps. Beyond that, nobody can say where a booking is stuck. Then it's better to have one place that runs the list and remembers how far each booking got.
+
+## Keeping the history as the truth
+
+Your bank doesn't store "balance: 500" and overwrite it. It stores every deposit and withdrawal, and the balance is what you get when you add them up. Doing that in software is **event sourcing**. You keep the events forever, and work out the current state from them.
+
+You get a perfect history, and you can answer questions you didn't think of at the time. You also get old events in old formats that your code must understand for years. It fits money, bookings and anything with an auditor. For a blog, it's a lot of trouble for nothing.
+
+## One side for writing, one for reading
+
+Sometimes the shape that's good for saving is bad for showing. An order is saved across five neat tables, but the "my orders" page needs one quick answer. **CQRS** means keeping a second copy, shaped for reading, and updating it from events.
+
+It's often mentioned together with event sourcing, but you can use it alone. You've probably done it already, if you've ever copied products into a search engine. The one thing to accept is that the reading side is slightly behind.
+
+<Callout>
+You don't need all of these. Many healthy systems use plain function calls inside one app, one outbox, and a queue. Add a saga when a job truly spans services, and event sourcing only when the history itself is the product.
+</Callout>
+
+## The part nobody mentions
+
+With direct calls you can read the code and see what happens next. With events you can't. "Who sends the refund email?" becomes a search through many projects. So write down which events exist, who sends them and who listens, and pass one ID along with every event so you can [follow it through the logs](/topics/logging-tracing). You'll thank yourself at the first incident.

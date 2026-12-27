@@ -1,0 +1,72 @@
+---
+title: "CDN acceleration"
+description: "Why distance makes a site slow, how copies around the world fix it, and the header that controls everything."
+keywords: ["how does a CDN work", "what is a CDN", "CDN cache hit ratio", "cache-control header explained", "s-maxage vs max-age", "edge caching", "CDN purge", "origin shield"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## The bakery across the ocean
+
+Imagine one bakery, in one city, sending bread to the whole world. It's great bread. But if you live on the other side of the planet, you wait a day for each loaf. The bakery could buy faster ovens and it wouldn't help you at all. What helps is a small shop on your street that keeps some of the bread.
+
+A **CDN**, a content delivery network, is thousands of those small shops. They keep copies of your files in many cities, and each visitor gets them from one nearby.
+
+## Distance is a real limit
+
+Light in a glass fiber covers about 200,000 kilometres a second. That sounds like plenty. Mumbai to New York is around 12,500 km in a straight line, so there and back takes at least 125 milliseconds, and real cables take longer because they don't run straight.
+
+And one trip isn't enough. Opening a secure connection takes a trip for TCP and another for TLS before your request even leaves. Three trips there and back, and you've spent more than a third of a second before the first byte of the page. No faster server can fix this. You have to move closer.
+
+## What happens on a visit
+
+DNS or the network itself guides the visitor to a nearby location, called an **edge**. If the edge has a fresh copy, it answers right there. That's a **hit**. If not, it fetches it from your server, the **origin**, gives it to the visitor, and keeps a copy for the next one. That's a **miss**.
+
+So the first visitor in each city pays the full price, and everyone after them gets it fast. And your server only hears about the misses:
+
+<Simulator
+  title="10,000 requests per second"
+  description="Calculated: total requests × the share that misses."
+  label="Hit ratio"
+  steps={[
+    { value: "0%", readouts: [ { label: "Reach your server", value: "10,000/s", status: "bad" } ], note: "No CDN, or one that's not allowed to keep anything. This is more common than you'd think." },
+    { value: "80%", readouts: [ { label: "Reach your server", value: "2,000/s", status: "warn" } ], note: "Sounds great, and one in five requests still travels the whole way." },
+    { value: "95%", readouts: [ { label: "Reach your server", value: "500/s", status: "good" } ], note: "Four times less than at 80%. The last few percent matter more than the first eighty." },
+    { value: "99%", readouts: [ { label: "Reach your server", value: "100/s", status: "good" } ], note: "Now a modest server can stand behind a very busy site." },
+  ]}
+/>
+
+## You're in charge, through one header
+
+The CDN keeps what you tell it to keep. You say it with `Cache-Control`:
+
+```js
+// The name changes when the file changes, so keep it for a year
+res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+
+// A page: browsers check each time, the CDN may keep it for a minute
+res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+
+// Somebody's account page: nobody may keep it
+res.setHeader("Cache-Control", "private, no-store");
+```
+
+`max-age` speaks to everyone, and `s-maxage` only to shared caches like the CDN. `stale-while-revalidate` lets the CDN hand out the old copy right away while it fetches a new one in the background, so nobody waits.
+
+<Callout>
+The worst CDN mistake is keeping a page that belongs to one person. Asha opens her account, the CDN saves it, and Ravi gets Asha's account. Anything that depends on who's logged in must be `private` or `no-store`. Check that before you turn on caching for HTML.
+</Callout>
+
+## Changing something that's already out there
+
+You fixed a mistake, but hundreds of cities still have the old copy. You can send a **purge**, and most CDNs clear it everywhere within seconds. But you can't purge the copy inside people's browsers.
+
+So the trick is to never change a file. Put a piece of its content's fingerprint in the name, like `app.3f9c1b.js`. A new version gets a new name. The old one can stay cached forever, because no one asks for it any more. Your build tool probably does this for you already.
+
+## When the ratio is low
+
+Usually there's a small reason. Links with tracking bits like `?utm_source=...` look like a different page each time, so tell the CDN to ignore those. A cookie set on every response makes many CDNs refuse to keep it. And if you have many edges with few visitors each, turn on a shield, a middle layer where all edges look before they bother your server.
+
+## More than copies
+
+Since it stands in front of everything anyway, a CDN does other jobs too. It handles HTTPS close to the visitor, soaks up floods of fake traffic, and can shrink images on the way. Even requests it can't cache get a little faster, because the edge keeps warm connections to your server and the visitor only has to shake hands with someone nearby.

@@ -1,0 +1,88 @@
+---
+title: "Kubernetes and orchestration"
+description: "What Kubernetes does all day, the five words you need to know, and an honest answer to whether you need it."
+keywords: ["kubernetes explained simply", "what is a pod", "kubernetes deployment vs service", "liveness vs readiness probe", "kubernetes requests and limits", "do I need kubernetes", "crashloopbackoff", "kubernetes for beginners"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## The thermostat
+
+You don't tell a thermostat "turn on the heating for twelve minutes." You tell it "21 degrees," and it works out the rest. It's cold, so it heats. Someone opens a window, so it heats more. You said what you want, and it keeps checking.
+
+**Kubernetes** does this with your apps. You say "I want three copies of the shop running." It looks around, sees two, and starts another one. A machine dies at night and takes a copy with it. Kubernetes sees two again, and starts a new one somewhere else. Nobody wakes up.
+
+That's the whole idea. You describe what you want, and it keeps comparing that with what's there.
+
+## Five words
+
+A **node** is a machine. A **cluster** is a group of them.
+
+A **pod** is the smallest thing Kubernetes runs. It's usually one container. Pods are meant to be thrown away, and a replaced pod gets a new address, so never get attached to one.
+
+A **Deployment** says how many copies of a pod you want and which version. When you change the version, it starts new pods and removes old ones a few at a time, so your site stays up.
+
+A **Service** is one stable name and address in front of those pods. The pods come and go, and `http://shop` keeps working.
+
+An **Ingress** is the front door from the internet. It looks at the address people typed and passes them to the right Service. A newer version of the same idea is called Gateway API.
+
+Here's a Deployment:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: shop }
+  template:
+    metadata:
+      labels: { app: shop }
+    spec:
+      containers:
+        - name: shop
+          image: registry.example.com/shop:1.4.2
+          ports:
+            - containerPort: 3000
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          readinessProbe:
+            httpGet: { path: /ready, port: 3000 }
+```
+
+You hand it over with `kubectl apply -f shop.yaml`. Change `1.4.2` to `1.4.3`, apply it again, and the update rolls out by itself.
+
+## Requests and limits
+
+These two lines cause more trouble than any others.
+
+A **request** is a reservation. Kubernetes uses it to choose a machine with enough room. Ask for too little and too many pods get squeezed onto one machine. Ask for too much and you pay for air.
+
+A **limit** is a wall. Go over your memory limit and the program is killed. Go over your CPU limit and it's only slowed down, which is sneakier. Your app gets slow for no reason you can see in the code. That's why many teams set a memory limit and leave the CPU limit off.
+
+## Two questions it keeps asking
+
+**Are you ready?** That's the readiness probe. If the answer is no, the pod keeps running but gets no visitors. It's useful while an app warms up.
+
+**Are you alive?** That's the liveness probe. If the answer is no, the pod is restarted.
+
+Mix them up and you'll have a bad day. If your liveness check asks the database, then a slow database makes Kubernetes restart all your pods. They all come back at once, connect to the database at once, and make it slower. Keep the liveness check tiny, and leave other systems out of it.
+
+## When something's wrong
+
+Two commands answer most questions. `kubectl describe pod <name>` tells you what Kubernetes thinks, and `kubectl logs <name> --previous` shows what the app said before it died.
+
+`CrashLoopBackOff` means your app keeps starting and dying, and Kubernetes is waiting longer between tries. Read the logs. It's often a missing setting. `ImagePullBackOff` means it can't download your image. Check the name and the password. `Pending` means there's no machine with enough room.
+
+## Do you need it?
+
+If you have one app and a database, probably not. A service like Cloud Run, Render, Fly.io or AWS Fargate runs your container and keeps it alive, and you'll never have to learn what a pod is.
+
+Kubernetes starts to pay off when you have many services, several teams, and somebody whose job includes looking after it. It solves real problems, and it brings a few of its own: upgrades, networking, and a lot of YAML.
+
+<Callout>
+If you do go for it, use a managed one like GKE, EKS or AKS. They run the difficult center of it for you. Learn it on your own laptop first, with a tool like kind or minikube, where breaking everything costs nothing.
+</Callout>

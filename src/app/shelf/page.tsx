@@ -55,8 +55,7 @@ export default function ShelfPage() {
 
       <section className="px-5 pb-14 pt-36 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">The Shelf</p>
-          <h1 className="mt-5 max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
+          <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[.94] tracking-[-.03em] sm:text-7xl">
             References worth <em className="font-normal text-[#ff4d00]">keeping.</em>
           </h1>
           <p className="mt-7 max-w-2xl text-lg leading-relaxed text-black/60">

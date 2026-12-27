@@ -1,0 +1,468 @@
+---
+title: "Build a login system"
+description: "Sign up, log in, log out. You store passwords safely, hand out session cookies, prove that a stolen one stops working, and slow down people who guess."
+keywords: ["build a login system", "node js authentication from scratch", "session cookies explained", "password hashing scrypt node", "httponly samesite cookie", "session vs jwt", "login rate limiting", "how to store passwords", "logout invalidate session", "timing attack login"]
+difficulty: "Intermediate"
+---
+
+## How it works
+
+A hotel doesn't ask for your passport every time you open your room. You show it once at the desk, and you get a key card. The card has no name on it. It's just a number, and the hotel knows which room that number opens. When you check out, the card stops working.
+
+A login is the same. You prove who you are once, with a password. You get a card, called a **session**, and your browser shows it on every visit. Logging out makes the card worthless.
+
+<Flow items={["Email and password", "Server checks", "Session cookie", "You're in"]} note="The password travels once. After that, only the card does." />
+
+For a real product you'll often use a ready-made login. Build this one anyway. Afterwards you'll know what all those settings are for, and which mistakes to look for.
+
+<Step n={1} title="Save a password without knowing it" goal="A users table that's useless to a thief">
+
+Never save passwords as they are. Databases leak, and people use the same password everywhere. So we save a **hash**, a kind of fingerprint. You can check a password against it, and you can't turn it back.
+
+```bash title="Terminal 1"
+mkdir login && cd login
+```
+
+```js title="password.mjs"
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+
+const hash = promisify(scrypt);
+
+export async function hashPassword(password) {
+  const salt = randomBytes(16);
+  const key = await hash(password, salt, 64);
+  return `${salt.toString("hex")}:${key.toString("hex")}`;
+}
+
+export async function checkPassword(password, saved) {
+  const [salt, key] = saved.split(":").map((part) => Buffer.from(part, "hex"));
+  return timingSafeEqual(key, await hash(password, salt, 64));
+}
+```
+
+There are three small decisions in here. `scrypt` is slow on purpose. You check one password and don't notice, but a thief who wants to try a billion of them does. The **salt** is random for each person, so two people with the same password get different hashes. And `timingSafeEqual` always takes the same time, so nobody can learn anything by measuring how fast we say no.
+
+```bash title="Terminal 1"
+node -e 'import("./password.mjs").then(async ({ hashPassword, checkPassword }) => {
+  const a = await hashPassword("tea and biscuits");
+  const b = await hashPassword("tea and biscuits");
+  console.log("Same hash twice?", a === b);
+  console.log("Right password?", await checkPassword("tea and biscuits", a));
+  console.log("Wrong password?", await checkPassword("coffee", a));
+})'
+```
+
+<Expect>
+
+```text
+Same hash twice? false
+Right password? true
+Wrong password? false
+```
+
+</Expect>
+
+</Step>
+
+<Step n={2} title="Let people sign up" goal="An account in the database">
+
+```js title="db.mjs"
+import { DatabaseSync } from "node:sqlite";
+
+export const db = new DatabaseSync("login.db");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id       INTEGER PRIMARY KEY,
+    email    TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    id         TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users (id),
+    expires_at INTEGER NOT NULL
+  );
+`);
+```
+
+```js title="users.mjs"
+import { db } from "./db.mjs";
+import { hashPassword } from "./password.mjs";
+
+const insert = db.prepare(
+  "INSERT INTO users (email, password) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING id, email",
+);
+
+const clean = (email) => String(email ?? "").trim().toLowerCase();
+
+/** Returns { user } or { problem }. */
+export async function signUp(input) {
+  const email = clean(input.email);
+  const password = String(input.password ?? "");
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { problem: "That is not an email address" };
+  if (password.length < 10) return { problem: "Use at least 10 characters" };
+  if (password.length > 200) return { problem: "That is a bit long" };
+
+  const user = insert.get(email, await hashPassword(password));
+  return user ? { user } : { problem: "Could not create that account" };
+}
+```
+
+We ask for length, and not for a capital letter and a symbol. Long passwords are hard to guess. The other rules mostly give you `Password1!`.
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { signUp } from "./users.mjs";
+
+async function readJson(req) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 10_000) return {};
+  }
+  try {
+    return JSON.parse(body) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data) + "\n");
+}
+
+const routes = {
+  async "POST /signup"(req, res) {
+    const { user, problem } = await signUp(await readJson(req));
+    if (problem) return send(res, 400, { error: problem });
+    send(res, 201, { email: user.email });
+  },
+};
+
+const server = createServer((req, res) => {
+  const route = routes[`${req.method} ${req.url}`];
+  if (!route) return send(res, 404, { error: "Not found" });
+  route(req, res).catch((error) => {
+    console.error(error);
+    send(res, 500, { error: "Something broke" });
+  });
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+```bash title="Terminal 1" start
+node --no-warnings server.mjs
+```
+
+```bash title="Terminal 2"
+curl -s localhost:3000/signup -d '{"email":"asha@example.com","password":"tea and biscuits"}'
+curl -s localhost:3000/signup -d '{"email":"Asha@Example.com","password":"another password"}'
+curl -s localhost:3000/signup -d '{"email":"ravi@example.com","password":"short"}'
+```
+
+<Expect>
+
+```text
+{"email":"asha@example.com"}
+{"error":"Could not create that account"}
+{"error":"Use at least 10 characters"}
+```
+
+</Expect>
+
+</Step>
+
+<Step n={3} title="Log in and get a card" goal="A cookie that proves who you are">
+
+The card is a long random number. We give it to the browser in a **cookie**, and keep only its hash. So if somebody steals the database, they can't use the cards either.
+
+```js title="sessions.mjs"
+import { createHash, randomBytes } from "node:crypto";
+import { db } from "./db.mjs";
+
+const WEEK = 7 * 24 * 60 * 60;
+
+const insert = db.prepare("INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)");
+const find = db.prepare(`
+  SELECT users.id, users.email FROM sessions
+  JOIN users ON users.id = sessions.user_id
+  WHERE sessions.id = ? AND sessions.expires_at > ?
+`);
+const remove = db.prepare("DELETE FROM sessions WHERE id = ?");
+
+const fingerprint = (token) => createHash("sha256").update(token).digest("hex");
+const readToken = (req) => /(?:^|;\s*)session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
+
+function setCookie(res, value, maxAge) {
+  // Behind HTTPS, also add "; Secure"
+  res.setHeader("Set-Cookie", `session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}`);
+}
+
+export function startSession(res, user) {
+  const token = randomBytes(32).toString("base64url");
+  insert.run(fingerprint(token), user.id, Date.now() + WEEK * 1000);
+  setCookie(res, token, WEEK);
+}
+
+/** Who is this? The user, or undefined. */
+export function currentUser(req) {
+  const token = readToken(req);
+  return token && find.get(fingerprint(token), Date.now());
+}
+
+export function endSession(req, res) {
+  const token = readToken(req);
+  if (token) remove.run(fingerprint(token));
+  setCookie(res, "", 0);
+}
+```
+
+Those words behind the cookie do real work. `HttpOnly` means that scripts on the page can't read it, so a bad script can't steal it. `SameSite=Lax` means that other websites can't make your browser use it to submit something in your name. `Secure` means it's never sent without encryption. Leave that one out on your own computer, and always add it on a real site.
+
+Now the login itself. Add this to the end of `users.mjs`:
+
+```js title="users.mjs" append
+const findByEmail = db.prepare("SELECT id, email, password FROM users WHERE email = ?");
+
+// Checked when the email doesn't exist, so that both cases take the same time.
+const nobody = await hashPassword("nobody has this password");
+
+/** The user, or undefined if the email or the password is wrong. */
+export async function logIn(input) {
+  const user = findByEmail.get(clean(input.email));
+  const right = await checkPassword(String(input.password ?? "").slice(0, 200), user?.password ?? nobody);
+  return user && right ? user : undefined;
+}
+```
+
+And change its import line, because we need `checkPassword` now:
+
+```js title="users.mjs" replace-line="from \"./password.mjs\";"
+import { checkPassword, hashPassword } from "./password.mjs";
+```
+
+Why compare against a pretend password? If we said no at once for unknown emails, a stranger could measure the time and find out who has an account here. For the same reason, the answer never says *which* part was wrong.
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { currentUser, endSession, startSession } from "./sessions.mjs";
+import { logIn, signUp } from "./users.mjs";
+
+async function readJson(req) {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 10_000) return {};
+  }
+  try {
+    return JSON.parse(body) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data) + "\n");
+}
+
+const routes = {
+  async "POST /signup"(req, res) {
+    const { user, problem } = await signUp(await readJson(req));
+    if (problem) return send(res, 400, { error: problem });
+    startSession(res, user);
+    send(res, 201, { email: user.email });
+  },
+
+  async "POST /login"(req, res) {
+    const user = await logIn(await readJson(req));
+    if (!user) return send(res, 401, { error: "Wrong email or password" });
+    startSession(res, user);
+    send(res, 200, { email: user.email });
+  },
+
+  async "POST /logout"(req, res) {
+    endSession(req, res);
+    send(res, 200, { bye: true });
+  },
+
+  async "GET /me"(req, res) {
+    const user = currentUser(req);
+    if (!user) return send(res, 401, { error: "Please log in" });
+    send(res, 200, { email: user.email });
+  },
+};
+
+const server = createServer((req, res) => {
+  const route = routes[`${req.method} ${req.url}`];
+  if (!route) return send(res, 404, { error: "Not found" });
+  route(req, res).catch((error) => {
+    console.error(error);
+    send(res, 500, { error: "Something broke" });
+  });
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+`curl` can keep cookies in a file. `-c` writes them, `-b` sends them:
+
+```bash title="Terminal 1" start
+node --no-warnings server.mjs
+```
+
+```bash title="Terminal 2"
+curl -s localhost:3000/me
+curl -s localhost:3000/login -d '{"email":"asha@example.com","password":"coffee"}'
+curl -s localhost:3000/login -c cookies.txt -d '{"email":"asha@example.com","password":"tea and biscuits"}'
+curl -s localhost:3000/me -b cookies.txt
+```
+
+<Expect>
+
+```text
+{"error":"Please log in"}
+{"error":"Wrong email or password"}
+{"email":"asha@example.com"}
+{"email":"asha@example.com"}
+```
+
+</Expect>
+
+</Step>
+
+<Step n={4} title="Log out for real" goal="A stolen card stops working">
+
+Many apps "log out" by deleting the cookie in your browser. If someone copied that cookie earlier, their copy still works. We delete the session on the server, so let's prove it with a copy:
+
+```bash title="Terminal 2"
+cp cookies.txt stolen.txt
+curl -s localhost:3000/me -b stolen.txt
+curl -s -X POST localhost:3000/logout -b cookies.txt
+curl -s localhost:3000/me -b stolen.txt
+```
+
+<Expect>
+
+```text
+{"email":"asha@example.com"}
+{"bye":true}
+{"error":"Please log in"}
+```
+
+</Expect>
+
+This is the biggest advantage of sessions over tokens that carry everything inside them, like a JWT. A session can be ended right now. A JWT works until it expires, unless you keep a list of blocked ones, and then you're looking things up again anyway.
+
+</Step>
+
+<Step n={5} title="Slow down the guessers" goal="Ten wrong tries, and the door stays shut for a while">
+
+People leave their password in one leak, and programs try it on every other website. So we count wrong tries, by email *and* by address:
+
+```js title="guard.mjs"
+const MAX_WRONG = 10;
+const WINDOW_MS = 15 * 60 * 1000;
+
+const wrong = new Map(); // key -> { count, until }
+
+function get(key) {
+  const entry = wrong.get(key);
+  if (entry && entry.until > Date.now()) return entry;
+  wrong.delete(key);
+  return undefined;
+}
+
+export const isBlocked = (...keys) => keys.some((key) => (get(key)?.count ?? 0) >= MAX_WRONG);
+
+export function countWrong(...keys) {
+  for (const key of keys) {
+    const entry = get(key) ?? { count: 0, until: Date.now() + WINDOW_MS };
+    entry.count++;
+    wrong.set(key, entry);
+  }
+}
+
+export const forgive = (key) => wrong.delete(key);
+```
+
+Then use it in the login route of `server.mjs`. Add the import at the top:
+
+```js title="server.mjs" insert-after="from \"./sessions.mjs\";"
+import { countWrong, forgive, isBlocked } from "./guard.mjs";
+```
+
+And replace the whole login route with this:
+
+```js title="server.mjs" replace-block="  async \"POST /login\""
+  async "POST /login"(req, res) {
+    const input = await readJson(req);
+    const byEmail = `email:${String(input.email).trim().toLowerCase()}`;
+    const byAddress = `address:${req.socket.remoteAddress}`;
+    if (isBlocked(byEmail, byAddress)) {
+      return send(res, 429, { error: "Too many tries. Come back in 15 minutes." });
+    }
+
+    countWrong(byEmail, byAddress); // count first, so 1,000 tries at once don't slip through
+    const user = await logIn(input);
+    if (!user) return send(res, 401, { error: "Wrong email or password" });
+
+    forgive(byEmail);
+    forgive(byAddress);
+    startSession(res, user);
+    send(res, 200, { email: user.email });
+  },
+```
+
+Look at the comment in there. Checking a password takes a moment, and in that moment a thousand other tries can arrive. If we counted only afterwards, they'd all get in before the first one was counted.
+
+```js title="guess.mjs"
+const tries = Array.from({ length: 50 }, (_, i) =>
+  fetch("http://localhost:3000/login", {
+    method: "POST",
+    body: JSON.stringify({ email: "asha@example.com", password: `guess number ${i}` }),
+  }),
+);
+const statuses = (await Promise.all(tries)).map((response) => response.status);
+console.log("Checked:", statuses.filter((status) => status === 401).length);
+console.log("Blocked:", statuses.filter((status) => status === 429).length);
+```
+
+```bash title="Terminal 1" start
+node --no-warnings server.mjs
+```
+
+```bash title="Terminal 2"
+node guess.mjs
+```
+
+<Expect>
+
+```text
+Checked: 10
+Blocked: 40
+```
+
+</Expect>
+
+There's a price here. Somebody could lock Asha out by typing nonsense with her email. Big sites solve this by asking for a second step, like a code from her phone, and not by shutting the door. For a start, fifteen minutes is a fair deal.
+
+</Step>
+
+## Before you use this for real
+
+Your login handles the parts people usually get wrong. A complete one also has a way to confirm the email address, a safe "forgot my password," and a second step or a passkey. Each of those has traps of its own, and that's the honest reason to use a well-known library or service in a product with real users.
+
+If you want to go on, [the lesson on authentication](/topics/auth-and-security) covers tokens and OAuth, and what "log in with Google" really does.
+
+<YourTurn>
+
+- Add "log me out everywhere." It's one `DELETE` with the right `WHERE`.
+- Delete expired sessions once an hour, so that the table doesn't grow forever.
+- Let people change their password, and end all their other sessions when they do. Why does that matter?
+
+</YourTurn>

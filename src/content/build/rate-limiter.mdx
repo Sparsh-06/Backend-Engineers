@@ -1,169 +1,420 @@
 ---
 title: "Build a rate limiter"
-description: "A token-bucket rate limiter from scratch in Node.js, the same core idea behind every 'too many requests' response you've ever hit, built so you actually understand the trade-offs instead of just importing a library."
+description: "Build the obvious version first, watch it fail, and fix it with a token bucket. Then see what happens when two servers have to share one limit."
 keywords: ["how to build a rate limiter", "token bucket algorithm explained", "rate limiting node js", "build rate limiter from scratch", "sliding window vs token bucket", "redis rate limiter", "api rate limiting tutorial", "how does rate limiting work", "distributed rate limiter", "leaky bucket vs token bucket"]
 difficulty: "Beginner"
 ---
 
-## The naive approach, and why it breaks
+## How it works
 
-The obvious first attempt: keep a counter per client, reset it every N seconds.
+Picture a bucket with five coins in it. Every request takes a coin. A machine drops a new coin in every two seconds, and the bucket never holds more than five. If you come once in a while, there's always a coin waiting. If you come twenty times in a second, you take five, and then you wait like everybody else.
 
-```js
-const counts = new Map(); // clientId -> { count, windowStart }
-const LIMIT = 100;
-const WINDOW_MS = 60_000;
+That's a **token bucket**, and it's what we'll end up with. We won't start there, though. We'll build the obvious version first, watch it fail, and then fix it, because that's how you remember why it looks the way it does.
 
-function isAllowed(clientId) {
+<Flow items={["Visitor", "Rate limiter", "Your API"]} note="The limiter sits in front. It answers 'too many requests' itself, so your API never sees the extra ones." />
+
+<Step n={1} title="Make an API worth protecting" goal="A tiny server that says hello">
+
+Make a folder and go into it:
+
+```bash title="Terminal 1"
+mkdir rate-limiter && cd rate-limiter
+```
+
+Create this file inside it. There's nothing to install, because everything we use comes with Node.
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+
+const server = createServer((req, res) => {
+  res.end("Hello!\n");
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+Start it:
+
+```bash title="Terminal 1" start
+node server.mjs
+```
+
+It keeps running, so open a second terminal and talk to it:
+
+```bash title="Terminal 2"
+curl -s http://localhost:3000
+```
+
+<Expect>
+
+```text
+Hello!
+```
+
+</Expect>
+
+<Stuck title="It says the address is already in use">
+
+Another program is using port 3000. Stop it, or change `3000` to `3001` here and in the commands.
+
+</Stuck>
+
+</Step>
+
+<Step n={2} title="Count the requests" goal="Five requests every ten seconds, then a polite no">
+
+The obvious idea: remember how many times each visitor came, and start again every ten seconds. Put it in its own file:
+
+```js title="limiter.mjs"
+const LIMIT = 5;
+const WINDOW_MS = 10_000;
+
+const visitors = new Map(); // who -> { count, startedAt }
+
+export function check(who) {
   const now = Date.now();
-  const entry = counts.get(clientId);
+  const visitor = visitors.get(who);
 
-  if (!entry || now - entry.windowStart >= WINDOW_MS) {
-    counts.set(clientId, { count: 1, windowStart: now });
+  if (!visitor || now - visitor.startedAt >= WINDOW_MS) {
+    visitors.set(who, { count: 1, startedAt: now });
     return true;
   }
 
-  if (entry.count >= LIMIT) return false;
-  entry.count++;
-  return true;
+  visitor.count++;
+  return visitor.count <= LIMIT;
 }
 ```
 
-This is the "fixed window" approach, and it has a real problem at the boundary. Say the limit is 100 requests per minute. A client sends 100 requests at 0:59, right before the window resets, then another 100 at 1:00, right after. Both batches are individually within the limit, but the client just sent 200 requests in about two seconds. The window resets on a wall-clock boundary, not relative to when the client's traffic actually started, so bursts that straddle that boundary slip through twice.
+Now let the server ask it before doing anything else:
 
-That's not a bug in the code above. It's a property of fixed windows. Any fixed-window limiter, no matter how carefully implemented, has this edge.
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { check } from "./limiter.mjs";
 
-## The token-bucket algorithm
+const server = createServer((req, res) => {
+  const who = req.socket.remoteAddress;
 
-Token bucket fixes this by tracking a continuously refilling budget instead of a count tied to a clock boundary. Picture a bucket that holds up to `capacity` tokens. Tokens drip in at a steady rate. Every request costs one token. No tokens, no request.
-
-The trick that makes this cheap: you don't need a timer ticking every millisecond to "add" tokens. You just compute how many tokens *should* have accumulated since the last time you checked, based on elapsed real time.
-
-```js
-class TokenBucket {
-  constructor({ capacity, refillRatePerSec }) {
-    this.capacity = capacity;
-    this.refillRatePerSec = refillRatePerSec;
-    this.tokens = capacity;
-    this.lastRefill = Date.now();
-  }
-
-  refill() {
-    const now = Date.now();
-    const elapsedSec = (now - this.lastRefill) / 1000;
-    const newTokens = elapsedSec * this.refillRatePerSec;
-
-    if (newTokens > 0) {
-      this.tokens = Math.min(this.capacity, this.tokens + newTokens);
-      this.lastRefill = now;
-    }
-  }
-
-  tryConsume(cost = 1) {
-    this.refill();
-    if (this.tokens >= cost) {
-      this.tokens -= cost;
-      return true;
-    }
-    return false;
-  }
-}
-```
-
-A client bucket with `capacity: 100, refillRatePerSec: 1.67` (roughly 100/min) allows a burst of up to 100 requests immediately if the bucket is full, then throttles down to the steady refill rate. That burst tolerance is a deliberate feature, not a leftover flaw. It's what lets a client that's been idle for a while make a quick handful of requests without being punished for the idle time.
-
-Wiring it into requests just means keeping one bucket per client:
-
-```js
-const buckets = new Map();
-
-function rateLimit(clientId) {
-  if (!buckets.has(clientId)) {
-    buckets.set(clientId, new TokenBucket({ capacity: 20, refillRatePerSec: 0.5 }));
-  }
-  return buckets.get(clientId).tryConsume();
-}
-
-app.use((req, res, next) => {
-  const clientId = req.ip;
-  if (!rateLimit(clientId)) {
-    res.status(429).json({ error: "Too many requests" });
+  if (!check(who)) {
+    res.statusCode = 429; // the official code for "too many requests"
+    res.end("Slow down!\n");
     return;
   }
-  next();
+
+  res.end("Hello!\n");
 });
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
 ```
 
-This works fine for a single process. The moment you run more than one server instance behind a load balancer, each instance has its own `buckets` Map, and a client can get roughly `capacity * instanceCount` requests through before any single instance's bucket empties. The state needs to live somewhere shared.
+Stop the server with `Ctrl+C` and start it again. Then knock seven times:
 
-## Making it distributed with Redis
+```bash title="Terminal 1" start
+node server.mjs
+```
 
-Redis is the obvious shared store: fast, and every instance can reach it. The examples below use `ioredis`'s client API. The naive port looks like this:
+```bash title="Terminal 2"
+for i in 1 2 3 4 5 6 7; do curl -s http://localhost:3000; done
+```
 
-```js
-async function isAllowedNaive(clientId) {
-  const key = `ratelimit:${clientId}`;
-  const count = await redis.get(key);
+<Expect>
 
-  if (count === null) {
-    await redis.set(key, 1, "EX", 60);
-    return true;
+```text
+Hello!
+Hello!
+Hello!
+Hello!
+Hello!
+Slow down!
+Slow down!
+```
+
+</Expect>
+
+You've built a rate limiter. Many real ones aren't much more than this. Now let's cheat it.
+
+</Step>
+
+<Step n={3} title="Break it on purpose" goal="Proof that nine requests get through in under a second">
+
+The limit is five in ten seconds. But the counter starts again at a fixed moment, so what if we send some just before it and some just after?
+
+```js title="cheat.mjs"
+const url = "http://localhost:3000";
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function send(times) {
+  let allowed = 0;
+  for (let i = 0; i < times; i++) {
+    const response = await fetch(url);
+    if (response.status === 200) allowed++;
   }
+  return allowed;
+}
 
-  if (Number(count) >= 100) return false;
+await send(1); // this starts the ten seconds
+console.log("Waiting for the window to nearly end...");
+await wait(9_500);
 
-  await redis.incr(key);
+const before = await send(4);
+await wait(600);
+const after = await send(5);
+
+console.log(`${before + after} of 9 requests got through in under a second`);
+```
+
+Wait ten seconds so that your counter is fresh, and run it:
+
+```bash title="Terminal 2" sleep=10
+node cheat.mjs
+```
+
+<Expect>
+
+```text
+Waiting for the window to nearly end...
+9 of 9 requests got through in under a second
+```
+
+</Expect>
+
+Nine, when the rule says five. There's no bug in the code. The idea itself has a hole: a window that starts and ends at a fixed moment always lets people stand on the edge and get nearly double.
+
+</Step>
+
+<Step n={4} title="Use a bucket instead" goal="The same trick stops working">
+
+Now the bucket of coins. You might think we need a timer that adds coins. We don't. When somebody comes, we look at how long it's been since their last visit and work out how many coins would have fallen in. It's the same result, with nothing running in the background.
+
+```js title="limiter.mjs"
+const CAPACITY = 5; // the most coins a bucket can hold
+const COINS_PER_SECOND = 0.5; // one new coin every two seconds
+
+const buckets = new Map(); // who -> { coins, updatedAt }
+
+export function check(who) {
+  const now = Date.now();
+  const bucket = buckets.get(who) ?? { coins: CAPACITY, updatedAt: now };
+
+  const seconds = (now - bucket.updatedAt) / 1000;
+  bucket.coins = Math.min(CAPACITY, bucket.coins + seconds * COINS_PER_SECOND);
+  bucket.updatedAt = now;
+  buckets.set(who, bucket);
+
+  if (bucket.coins < 1) return false;
+  bucket.coins -= 1;
   return true;
 }
 ```
 
-This has a race condition. Two requests from the same client can both call `GET`, both see `count = 99`, both conclude "under the limit," and both proceed. Now the client is at 101 with a limit of 100. The check and the increment are two separate round trips, and nothing stops another request from landing in between them.
+`server.mjs` doesn't change at all, because the limiter still answers yes or no. Restart it and try the same trick:
 
-`INCR` on its own is atomic in Redis: a single command, no read-modify-write gap. The fix is to increment first, then look at the result, rather than reading first:
+```bash title="Terminal 1" start
+node server.mjs
+```
 
-```js
-async function isAllowed(clientId) {
-  const key = `ratelimit:${clientId}`;
-  const count = await redis.incr(key); // atomic: returns the new value
+```bash title="Terminal 2"
+node cheat.mjs
+```
 
-  if (count === 1) {
-    // first request in this window - set the expiry now
-    await redis.expire(key, 60);
+<Expect>
+
+```text
+Waiting for the window to nearly end...
+5 of 9 requests got through in under a second
+```
+
+</Expect>
+
+Five, exactly as promised. There's no edge to stand on any more, because every visitor's bucket fills at its own pace.
+
+</Step>
+
+<Step n={5} title="Say no nicely" goal="Visitors know when they can come back">
+
+"Slow down" isn't very helpful. How long should they wait? We know the answer, so let's say it. Let `check` return a little more:
+
+```js title="limiter.mjs"
+const CAPACITY = 5; // the most coins a bucket can hold
+const COINS_PER_SECOND = 0.5; // one new coin every two seconds
+
+const buckets = new Map(); // who -> { coins, updatedAt }
+
+export function check(who) {
+  const now = Date.now();
+  const bucket = buckets.get(who) ?? { coins: CAPACITY, updatedAt: now };
+
+  const seconds = (now - bucket.updatedAt) / 1000;
+  bucket.coins = Math.min(CAPACITY, bucket.coins + seconds * COINS_PER_SECOND);
+  bucket.updatedAt = now;
+  buckets.set(who, bucket);
+
+  if (bucket.coins < 1) {
+    const waitSeconds = Math.ceil((1 - bucket.coins) / COINS_PER_SECOND);
+    return { allowed: false, left: 0, waitSeconds };
   }
 
-  return count <= 100;
+  bucket.coins -= 1;
+  return { allowed: true, left: Math.floor(bucket.coins), waitSeconds: 0 };
 }
+
+// A full bucket is the same as no bucket, so forget people who stopped coming.
+const timeToFill = (CAPACITY / COINS_PER_SECOND) * 1000;
+setInterval(() => {
+  for (const [who, bucket] of buckets) {
+    if (Date.now() - bucket.updatedAt > timeToFill) buckets.delete(who);
+  }
+}, 60_000).unref();
 ```
 
-This closes the race for the counting itself, but there's still a small gap between the `INCR` and the `EXPIRE`. If the process crashes between those two lines, the key never expires and that client stays blocked forever. For anything that needs to be airtight, push the whole check into a Lua script, which Redis runs as a single atomic unit with no other command able to interleave:
+The last part keeps memory from growing forever. Without it, every address that ever visited you stays in the map.
 
-```js
-const RATE_LIMIT_SCRIPT = `
-  local current = redis.call("INCR", KEYS[1])
-  if current == 1 then
-    redis.call("EXPIRE", KEYS[1], ARGV[1])
-  end
-  return current
-`;
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { check } from "./limiter.mjs";
 
-async function isAllowedAtomic(clientId) {
-  const count = await redis.eval(RATE_LIMIT_SCRIPT, 1, `ratelimit:${clientId}`, 60);
-  return count <= 100;
-}
+const server = createServer((req, res) => {
+  const { allowed, left, waitSeconds } = check(req.socket.remoteAddress);
+  res.setHeader("X-RateLimit-Remaining", left);
+
+  if (!allowed) {
+    res.statusCode = 429;
+    res.setHeader("Retry-After", waitSeconds);
+    res.end(`Slow down! Try again in ${waitSeconds}s.\n`);
+    return;
+  }
+
+  res.end("Hello!\n");
+});
+
+const port = process.env.PORT ?? 3000;
+server.listen(port, () => console.log(`Listening on http://localhost:${port}`));
 ```
 
-<Callout>
-This isn't Redis-specific paranoia. Any time two processes read a value, decide something based on it, then write a new value back, there's a window for another process to sneak in between the read and the write. Redis just makes the fix cheap: `INCR` and Lua scripts run atomically on the Redis server itself, so there's no read-modify-write gap for a second request to land in.
-</Callout>
+`Retry-After` is a standard header, and good clients wait exactly that long by themselves. Restart, use up your coins, and look at the whole answer with `-i`:
 
-## Token bucket vs sliding window vs fixed window
+```bash title="Terminal 1" start
+node server.mjs
+```
 
-Fixed window (what we started with) is the cheapest to implement and reason about, but it allows the boundary-burst problem above. It's fine when the limit is a soft guideline rather than a hard guarantee, protecting against abuse, not billing accuracy.
+```bash title="Terminal 2"
+for i in 1 2 3 4 5; do curl -s http://localhost:3000; done
+curl -si http://localhost:3000 | grep -iE "HTTP|retry|remaining|slow"
+```
 
-Token bucket is a good default. It naturally tolerates short bursts up to the bucket capacity, which usually matches how real clients behave: a page load firing eight requests at once, then going quiet. The trade-off is that "burst up to capacity, then throttle" is a deliberate leniency, and if your actual requirement is "never more than X in any Y-second window, full stop," token bucket technically allows brief excursions above the average rate.
+<Expect>
 
-Sliding-window-log tracks the actual timestamp of every request in the window (a Redis sorted set works well: score and value both the timestamp, trimming anything older than the window on each check) and checks the count precisely, with no boundary artifact and no burst allowance beyond the true limit. It's the most accurate, and the most expensive: memory and computation scale with request volume instead of being one counter per client. Reach for it when you need a hard, auditable guarantee (billing enforcement, or a limit written into a contract), rather than general abuse protection.
+```text
+Hello!
+Hello!
+Hello!
+Hello!
+Hello!
+HTTP/1.1 429 Too Many Requests
+X-RateLimit-Remaining: 0
+Retry-After: 2
+Slow down! Try again in 2s.
+```
 
-## Where to go from here
+</Expect>
 
-A production limiter usually keys on more than IP. IP alone punishes an entire office or NAT gateway for one bad actor's traffic, so most real systems combine an API key or user ID with IP as a fallback. Rejected requests should come back with a `Retry-After` header telling the client how many seconds to wait, rather than leaving it to guess and hammer the endpoint again immediately. And it's worth emitting a metric on every rejection. A sudden spike in 429s is often the earliest signal that something upstream changed, whether that's a legitimate traffic surge or a client retrying too aggressively after a deploy.
+</Step>
+
+<Step n={6} title="Now with two servers" goal="One shared bucket, however many servers you run">
+
+Your site grows and you start a second server. Each has its own `buckets` in its own memory. So a visitor who goes to both gets ten requests, not five. With fifty servers, it's 250.
+
+The buckets have to live in one place that everybody asks. Let's build that place. It's the limiter you already have, with a door:
+
+```js title="buckets.mjs"
+import { createServer } from "node:http";
+import { check } from "./limiter.mjs";
+
+createServer((req, res) => {
+  const who = new URL(req.url, "http://localhost").searchParams.get("who");
+  res.end(JSON.stringify(check(who)));
+}).listen(4000, () => console.log("Buckets on http://localhost:4000"));
+```
+
+And the server asks it over the network:
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+
+async function check(who) {
+  try {
+    const response = await fetch(`http://localhost:4000/?who=${encodeURIComponent(who)}`, {
+      signal: AbortSignal.timeout(100),
+    });
+    return await response.json();
+  } catch {
+    // The bucket service is down. Better to let people in than to close the shop.
+    return { allowed: true, left: 0, waitSeconds: 0 };
+  }
+}
+
+const server = createServer(async (req, res) => {
+  const { allowed, left, waitSeconds } = await check(req.socket.remoteAddress);
+  res.setHeader("X-RateLimit-Remaining", left);
+
+  if (!allowed) {
+    res.statusCode = 429;
+    res.setHeader("Retry-After", waitSeconds);
+    res.end(`Slow down! Try again in ${waitSeconds}s.\n`);
+    return;
+  }
+
+  res.end(`Hello from ${port}!\n`);
+});
+
+const port = process.env.PORT ?? 3000;
+server.listen(port, () => console.log(`Listening on http://localhost:${port}`));
+```
+
+Start all three. The `&` lets them share one terminal:
+
+```bash title="Terminal 1" start
+node buckets.mjs & PORT=3000 node server.mjs & PORT=3001 node server.mjs
+```
+
+```bash title="Terminal 2"
+for i in 1 2 3 4; do curl -s http://localhost:3000; curl -s http://localhost:3001; done
+```
+
+<Expect>
+
+```text
+Hello from 3000!
+Hello from 3001!
+Hello from 3000!
+Hello from 3001!
+Hello from 3000!
+Slow down! Try again in 2s.
+Slow down! Try again in 2s.
+Slow down! Try again in 2s.
+```
+
+</Expect>
+
+Five in total, no matter which server they went to. Look at what makes this safe: the bucket service looks *and* takes a coin in one go. If the servers read the number, decided, and wrote it back themselves, two of them could both see the last coin and both take it.
+
+<Stuck title="How do I stop all three?">
+
+`Ctrl+C` stops the last one. Type `kill %1 %2` for the other two, or just close that terminal.
+
+</Stuck>
+
+</Step>
+
+## What you'd use for real
+
+In production, that bucket service is nearly always **Redis**. It does the same job, is very fast, and many programs can use it at once. The "look and take in one go" part becomes a small script that Redis runs without interruption. You can see one in [the lesson on designing a rate limiter](/topics/rate-limiter-api).
+
+You'd also think about *who* you count. We used the network address, and a whole office can share one of those. For people who are logged in, count by user or API key.
+
+<YourTurn>
+
+- Give some visitors a bigger bucket. Read an `x-api-key` header, and give the key `gold` fifty coins.
+- Make some requests cost more. A search could take three coins and a normal page one.
+- Stop `buckets.mjs` while the servers run. What do visitors see? Is that what you'd want on a login page?
+
+</YourTurn>

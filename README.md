@@ -13,19 +13,20 @@ Most backend content assumes you already know the fundamentals and jumps straigh
 
 Nothing on this list is a placeholder page. If it's linked in the nav, it has real content behind it.
 
-- **[Topics](https://www.backendengineer.in/topics)** - 52 published lessons across 5 live curriculum groups, each with plain-English explanations, real code, and at least one interactive visual (a request-flow diagram, a side-by-side comparison, a step-through timeline, or a memory map).
+- **[Topics](https://www.backendengineer.in/topics)** - 84 published lessons across 8 curriculum groups, each with plain-English explanations, real code, and, in most of them, something interactive (a request-flow diagram, a side-by-side comparison, a step-through simulator, or a memory map).
   - **Backend fundamentals** (14 lessons) - what a server is, the client-server model, HTTP basics, statelessness, APIs, idempotency, middleware, and more.
-  - **Language runtimes** (8 lessons) - the Node.js event loop, async I/O, worker threads vs. cluster, streams, garbage collection, modules, error handling, and how the HTTP server actually works underneath.
+  - **Language runtimes** (14 lessons) - the Node.js event loop, async I/O, worker threads vs. cluster, streams, garbage collection, modules, error handling, and how the HTTP server actually works underneath, plus the Go scheduler, channels and memory, the Python GIL, and JVM threads.
   - **Protocols & APIs** (10 lessons) - TCP/TLS, HTTP/1.1 vs. 2 vs. 3, REST & OpenAPI, GraphQL, gRPC & Protobuf, real-time communication (WebSockets/SSE/long-polling), proxies, API gateways, auth (JWT/OAuth/OIDC), and rate limiting.
   - **Data structures and algorithms, in context** (10 lessons) - hash tables, LRU caches, consistent hashing, B-trees, LSM-trees, bloom filters, skip lists, tries, priority queues, and Merkle trees - each grounded in the specific backend problem it actually solves, not a generic interview-prep drill.
   - **Data storage and caching** (10 lessons) - ACID transactions, isolation levels, indexing, connection pooling, MongoDB, Redis, wide-column and time-series stores, cache placement, caching patterns, and cache invalidation.
-- **[Build It](https://www.backendengineer.in/build)** - guided, from-scratch projects with real working code and the specific problems that only show up once you build the thing yourself: a token-bucket rate limiter, a URL shortener, a real-time chat server with Redis pub/sub for scaling across instances.
+  - **Distributed architecture** (11 lessons) - scaling, load balancing, partitioning, queues and streams, delivery semantics, fault tolerance, retries, dead letter queues, and consensus.
+  - **Cloud platform** (10 lessons) - containers, Kubernetes, serverless, object storage, CDNs, VPCs, gateways, firewalls, metrics, logging and tracing.
+  - **Production scenarios** (5 lessons) - designing a URL shortener, a chat system, a rate limiter API, a financial ledger, and video streaming.
+- **[Build It](https://www.backendengineer.in/build)** - 9 projects built step by step, with every file, every command and the output to expect: a web server, a rate limiter, a URL shortener, a small Redis, a login system, a job queue, a load balancer, a real-time chat server, and a payment API. `node scripts/try-build.mjs <slug>` follows a guide for real and checks its output.
 - **[Architecture](https://www.backendengineer.in/architecture)** - how Netflix, Uber, Discord, Stripe, Airbnb, and Spotify actually scale, with named tech stacks and plain-language explanations of what each piece does. Includes deep dives grounded in real published engineering blog posts (Netflix's real-time graph, Uber's gRPC migration) - explained in our own words, properly credited, not copied.
-- **[Canvas](https://www.backendengineer.in/canvas)** - an interactive system design tool. Drag components onto a canvas, wire them into a system, and run a load simulation that shows exactly where it breaks and why - a load balancer, cache, or database becoming a bottleneck or a single point of failure.
-- **[Interview Prep](https://www.backendengineer.in/interview-prep)** - 54 real interview questions across 18 topics, each leveled for SDE1, SDE2, or SDE3+/Senior, with a model answer and a link back to the full lesson.
 - **[Deep Dives](https://www.backendengineer.in/deep-dives)** - 12 standalone explainers for the systems behind things people use every day - how a VPN actually works, how BitTorrent finds strangers with your file, how to scale an API to 1M req/s - written in the same no-fluff style as the curriculum, not a separate voice.
 - **[Cloud](https://www.backendengineer.in/cloud)** - a category-first reference mapping the same concept across AWS, GCP, and Azure (18 categories: compute, storage, databases, caching, networking, secrets management, observability, and more), so you can see what each provider actually calls the thing you're looking for.
-- **[Concepts](https://www.backendengineer.in/concepts)** - a searchable glossary of 36 backend terms in plain English, cross-linked to the full lessons where one exists.
+- **[Concepts](https://www.backendengineer.in/concepts)** - a searchable glossary of 133 backend terms in plain English, cross-linked to the full lessons where one exists.
 - **[Field Notes](https://www.backendengineer.in/blog)** - reactions to real engineering postmortems and incidents. Honestly empty until there's something real worth reacting to - no filler posts.
 
 ## Tech stack
@@ -105,16 +106,9 @@ pnpm lint    # eslint
 - Found a real vulnerability? See [SECURITY.md](./SECURITY.md) - please
   don't open a public issue for it.
 
-## Curriculum roadmap
+## Curriculum
 
-52 lessons are live. The full planned curriculum is larger - these groups are scaffolded in `src/data/topics.ts` (title, description, keywords already written) but don't have lesson content yet, so they're not published:
-
-- **Distributed architecture** - scaling, load balancing, queues vs. streams, delivery semantics, fault tolerance, consensus
-- **Cloud & platform** - containers, Kubernetes, serverless, CDNs, VPCs, observability
-- **Production scenarios** - end-to-end system design walkthroughs
-- A few additional language-runtime lessons (Go, Python, JVM) alongside the Node.js group
-
-Nothing here is published until it's actually written - the site would rather have a shorter curriculum than a padded one.
+All 84 planned lessons are live. New ones are only listed on the site once they're actually written - it would rather have a shorter curriculum than a padded one.
 
 ## Contributing
 

@@ -43,7 +43,6 @@ export const metadata: Metadata = {
     "Microservices Architecture",
     "Monolith to Microservices",
     "Cloud Architecture",
-    "System Design Interview",
     "System Design Cheatsheet",
     
     // API & Protocols

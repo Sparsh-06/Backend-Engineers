@@ -1,0 +1,112 @@
+---
+title: "Channels and CSP concurrency"
+description: "How goroutines hand work to each other safely, when to use a buffer, and how to stop a job nobody needs any more."
+keywords: ["go channels explained", "buffered vs unbuffered channels", "go select statement", "CSP concurrency", "goroutine leak", "go context cancel", "race condition go", "go race detector"]
+phase: "Phase 1"
+group: "language-runtimes"
+---
+
+## Pass the note, don't share the notebook
+
+Two people writing in the same notebook at the same time make a mess. One is halfway through a sentence, the other flips the page. You can solve it with a rule: only the person holding the pen may write. Or you can stop sharing the notebook, and pass notes across the table instead.
+
+The first way is a lock. The second is a **channel**, and it's the one Go nudges you toward. The idea is older than Go. It comes from a 1978 paper by Tony Hoare called Communicating Sequential Processes, which is what the letters CSP stand for.
+
+```go
+prices := make(chan int)
+
+go func() {
+	prices <- fetchPrice("lamp") // put a note in
+}()
+
+p := <-prices // wait for the note
+```
+
+The arrow shows which way the value moves. Once you've sent something, treat it as gone. The other side owns it now, so there's no moment when both of you are changing it.
+
+## Hand to hand, or through a mailbox
+
+A plain channel has no storage. The sender waits until somebody takes the note from their hand, so when the send finishes, you know the other side has it.
+
+A **buffered** channel is a mailbox with a fixed number of slots. `make(chan int, 10)` lets a sender drop off ten values and walk away, and it only waits when the box is full.
+
+People often add a buffer to make a stuck program move again. Usually it just takes longer to get stuck. If the sender is always faster than the receiver, any box fills up in the end. Use a buffer when you know how many values are coming, or to smooth out a short burst.
+
+## Waiting for whichever comes first
+
+Real code waits for several things. The answer might arrive, or the user might give up. `select` waits on all of them and runs the first one that's ready:
+
+```go
+func priceWithTimeout(ctx context.Context, item string) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+
+	result := make(chan int, 1)
+	go func() { result <- fetchPrice(item) }()
+
+	select {
+	case p := <-result:
+		return p, nil
+	case <-ctx.Done():
+		return 0, ctx.Err() // took too long, or the caller left
+	}
+}
+```
+
+Look at the `1` in `make(chan int, 1)`. Suppose we time out and leave. A moment later the price arrives, and the goroutine tries to send it. With no buffer, nobody is there to take it, so that goroutine waits forever. With one slot it drops off the value and finishes. This tiny detail is behind a lot of real goroutine leaks.
+
+## Closing time
+
+When there's nothing more to send, the sender closes the channel, and a loop on the other side ends by itself:
+
+```go
+go func() {
+	defer close(jobs)
+	for _, id := range ids {
+		jobs <- id
+	}
+}()
+
+for id := range jobs { // stops when jobs is closed and empty
+	process(id)
+}
+```
+
+Only the sender should close, because sending on a closed channel crashes the program. If there are several senders, wait for all of them to finish and close it once, in one place.
+
+## A worker pool in a few lines
+
+Put those pieces together and you get the most useful pattern in Go. Several workers read from the same channel, and each job goes to exactly one of them:
+
+```go
+jobs := make(chan int)
+var wg sync.WaitGroup
+
+for w := 0; w < 5; w++ {
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for id := range jobs {
+			process(id)
+		}
+	}()
+}
+
+for _, id := range ids {
+	jobs <- id
+}
+close(jobs)
+wg.Wait()
+```
+
+Five workers, any number of jobs, and never more than five running at once. If the workers fall behind, the loop that feeds them slows down by itself. That's backpressure, and you got it for free.
+
+## When a lock is the better choice
+
+Channels are for passing something along. If you only need to protect a value that many goroutines read and change, like a counter or a cache, a `sync.Mutex` is shorter and easier to follow. Nobody gives out prizes for using a channel there.
+
+<Callout>
+Run your tests with `go test -race`. Go watches every memory access and tells you when two goroutines touched the same value without coordinating, with the line numbers for both. It only sees code that actually runs, so it can miss a race, but it doesn't invent them.
+</Callout>
+
+One more error worth recognizing: `fatal error: all goroutines are asleep - deadlock!`. It means every goroutine is waiting for another one. Usually somebody is sending on a channel that no one reads, or looping over a channel that no one closed.

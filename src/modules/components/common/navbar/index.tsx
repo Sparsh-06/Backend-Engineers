@@ -7,6 +7,7 @@ import {
   InstagramIcon,
   INSTAGRAM_URL,
 } from "@/modules/components/common/site-footer";
+import SiteSearch, { openSearch, SearchIcon } from "@/modules/components/search/site-search";
 import TurningArrow from "@/modules/components/common/turning-arrow";
 import CurriculumMenu from "./curriculum-menu";
 import MobileMenu from "./mobile-menu";
@@ -109,7 +110,7 @@ export default function Navbar() {
                   items={practiceItems}
                   pathname={pathname}
                   onNavigate={closeMenus}
-                  className="grid-cols-3"
+                  className="grid-cols-4"
                 />
               </div>
             </NavDropdown>
@@ -126,7 +127,7 @@ export default function Navbar() {
                   items={resourceItems.filter((item) => !item.soon)}
                   pathname={pathname}
                   onNavigate={closeMenus}
-                  className="grid-cols-4"
+                  className="grid-cols-5"
                 />
               </div>
               <div className="flex items-center justify-between gap-6 border-t border-black/10 px-5 py-2">
@@ -168,9 +169,21 @@ export default function Navbar() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 justify-self-end">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                closeMenus();
+                openSearch();
+              }}
+              aria-label="Search the site"
+              className={`grid h-11 w-11 cursor-pointer place-items-center rounded-none text-black/80 transition-colors duration-300 hover:bg-black/5 hover:text-black [&_svg]:size-5 ${focusRing}`}
+            >
+              <SearchIcon />
+            </button>
             <Link
               href={FIRST_LESSON_HREF}
-              className={`group hidden h-12 items-center gap-2 rounded-none bg-black px-6 text-base font-semibold text-white sm:flex ${focusRing}`}
+              className={`group hidden h-12 items-center gap-2 whitespace-nowrap rounded-none bg-black px-6 text-base font-semibold text-white sm:flex ${focusRing}`}
             >
               Get started
               <TurningArrow />
@@ -202,6 +215,7 @@ export default function Navbar() {
       </div>
 
       <MobileMenu open={mobileOpen} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+      <SiteSearch />
     </header>
   );
 }

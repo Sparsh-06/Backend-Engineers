@@ -1,0 +1,88 @@
+---
+title: "Metrics and golden signals"
+description: "The four numbers that tell you if a service is healthy, why the average lies, and how to get alerts you'll still trust in a year."
+keywords: ["four golden signals explained", "prometheus metrics types", "p99 latency explained", "SLO vs SLI vs SLA", "error budget", "what to monitor in a backend", "alert fatigue", "metrics cardinality"]
+phase: "Phase 6"
+group: "cloud-platform"
+---
+
+## The dashboard in your car
+
+Your car has hundreds of things that could be measured. The dashboard shows about four: speed, fuel, temperature, and a light that means "stop." You can drive for years on those. If the engine light comes on, a mechanic plugs in a computer and looks at everything else.
+
+A service is the same. You need a few numbers that tell you whether things are fine, and a lot of detail for when they aren't. This lesson is about the few numbers. The next one is about the detail.
+
+## Four golden signals
+
+Google's engineers wrote these down in their book on running big systems, and they've held up well.
+
+**Latency** is how long requests take. **Traffic** is how many there are. **Errors** is how many fail. And **saturation** is how full you are: the memory, the disk, the connection pool.
+
+The first three tell you what your users feel right now. The last one tells you what they'll feel soon. A disk at 90% bothers nobody today.
+
+## The average is lying to you
+
+Ninety-nine people get their page in 50 ms. One waits 5 seconds. The average is about 100 ms, which looks lovely, and describes nobody.
+
+So we use **percentiles**. The p50 is the middle: half of the requests are faster. The p99 is the slow end: 99 out of 100 are faster, and one is slower. Look at both. The p50 tells you about a normal visit, and the p99 about a bad one.
+
+"One in a hundred" sounds rare until you count. A page that makes 30 requests has about a 26% chance of hitting at least one of those slow ones. So a quarter of your visitors meet your p99.
+
+<Callout>
+You can't average percentiles. If three servers each report a p99, the average of the three isn't the p99 of anything. Collect the raw buckets and work it out over all servers together. That's what histograms are for.
+</Callout>
+
+## Three kinds of numbers
+
+Most tools, like Prometheus, know a few basic types. A **counter** only goes up, like the total number of requests. You look at how fast it climbs. A **gauge** goes up and down, like memory in use. A **histogram** counts how many values fell into each range, and that's where percentiles come from.
+
+```js
+import client from "prom-client";
+
+const duration = new client.Histogram({
+  name: "http_request_duration_seconds",
+  help: "How long requests take",
+  labelNames: ["method", "route", "status"],
+  buckets: [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
+});
+
+app.use((req, res, next) => {
+  const stop = duration.startTimer();
+  res.on("finish", () => {
+    stop({ method: req.method, route: req.route?.path ?? "unknown", status: res.statusCode });
+  });
+  next();
+});
+```
+
+That one histogram gives you three of the four signals: its count is your traffic, the statuses are your errors, and the buckets are your latency.
+
+Look at the label `route`. It says `/users/:id`, not `/users/42`. Every different label value creates a new line to store. Put the user's ID in there, and a million users become a million lines, and your monitoring falls over before your app does. That's called **cardinality**, and it's the most common way to break a metrics system. Details about one user belong in [logs](/topics/logging-tracing).
+
+## How good is good enough?
+
+Nothing is up 100% of the time, and chasing it costs a fortune. So decide what's good enough. "99.9% of requests succeed, over 30 days" is a goal like that. It's called an **SLO**. The number you measure is the SLI, and if you've promised it to customers in a contract with money attached, it's an SLA.
+
+An SLO gives you something unexpected: permission to fail a little:
+
+<Simulator
+  title="How much can go wrong in 30 days?"
+  description="Calculated: 30 days × the part that's allowed to fail."
+  label="Your goal"
+  steps={[
+    { value: "99%", readouts: [ { label: "Allowed downtime", value: "7.2 hours", status: "good" } ], note: "Fine for a tool your own team uses. You can fix things in the morning." },
+    { value: "99.9%", readouts: [ { label: "Allowed downtime", value: "43 min", status: "good" } ], note: "A solid goal for most products. Someone has to notice and react quickly." },
+    { value: "99.99%", readouts: [ { label: "Allowed downtime", value: "4.3 min", status: "warn" } ], note: "A person can't wake up, log in and fix it in four minutes. It has to heal itself." },
+    { value: "99.999%", readouts: [ { label: "Allowed downtime", value: "26 seconds", status: "bad" } ], note: "Very few systems need this, and it shapes everything about how they're built and paid for." },
+  ]}
+/>
+
+That allowance is your **error budget**. If there's plenty left, ship faster and take some risks. If you've used it up, slow down and fix things. It ends a lot of arguments.
+
+## Alerts you'll still believe
+
+An alert should mean that a person has to do something now. "CPU is at 85%" isn't that. Maybe it's just busy and happy. "4% of checkouts are failing" is.
+
+So alert on what users feel, and on things that are about to run out. Everything else goes on a dashboard. If an alert goes off and you shrug, delete it or fix it that same week. A team that gets fifty alerts a day reads none of them, and the one that mattered was in there.
+
+Start tiny. One dashboard with the four signals, one alert for errors, one for slow responses, one for the disk. You'll learn what else you need from the first real incident.

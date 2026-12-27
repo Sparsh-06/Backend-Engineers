@@ -1,0 +1,88 @@
+---
+title: "Design a URL shortener"
+description: "A small product with real decisions in it: how to make the code, where to keep it, and how to answer in a few milliseconds."
+keywords: ["design a url shortener", "url shortener system design", "base62 encoding", "301 vs 302 redirect", "design tinyurl", "short code collision", "url shortener database schema", "read heavy system design"]
+phase: "Phase 7"
+group: "production-scenarios"
+---
+
+## The cloakroom ticket, again
+
+You hand over a long, ugly address and get back something short, like `sho.rt/7bK2x`. Later anyone can show that ticket and be sent to the right place. The product is one table with two columns. And still, it makes you think about almost everything in this course.
+
+This lesson is the plan. If you want to write it yourself, there's [a step-by-step project](/build/url-shortener).
+
+## Start with the numbers
+
+Before drawing boxes, find out what kind of problem it is. Say people create 10 million links a month, and each link gets clicked 100 times.
+
+That's about 4 new links a second and about 390 clicks a second. At busy times, maybe ten times that. In five years you'd have 600 million links. At 500 bytes each, that's 300 GB.
+
+So what did we learn? It all fits on one database. People read a hundred times more than they write. And a click has to be fast, because somebody is waiting for a page that isn't even ours. We're building a very good lookup, and little else.
+
+## How long should the code be?
+
+If we use the digits and the letters, small and capital, that's 62 characters. Each extra one gives you 62 times more room:
+
+<Simulator
+  title="How many links fit?"
+  description="Calculated: 62 to the power of the length, and how long it lasts at 10 million new links a month."
+  label="Length of the code"
+  steps={[
+    { value: "4", readouts: [ { label: "Possible codes", value: "14.8 million", status: "bad" }, { label: "Lasts", value: "6 weeks", status: "bad" } ], note: "Cute, and full before the summer." },
+    { value: "5", readouts: [ { label: "Possible codes", value: "916 million", status: "warn" }, { label: "Lasts", value: "7.6 years", status: "warn" } ], note: "Enough on paper. But if you pick codes at random, you'll run into used ones more and more often." },
+    { value: "7", readouts: [ { label: "Possible codes", value: "3.5 trillion", status: "good" }, { label: "Lasts", value: "29,000 years", status: "good" } ], note: "Two more characters, and you never have to think about it again." },
+  ]}
+/>
+
+## Making the code
+
+There are two good ways, and each has a catch.
+
+You can **count**. The database gives each link the next number, and you write that number with 62 characters instead of 10. No two links ever clash. But everybody can see how many links you have, and anyone can try the next number and read links that aren't theirs.
+
+You can pick **at random**. Take seven random characters and save them. Nobody can guess the next one. Once in a very long while you hit a code that's taken, so you let the database's unique rule say no, and try again:
+
+```js
+async function createLink(url) {
+  for (let i = 0; i < 5; i++) {
+    const code = randomCode(7);
+    const saved = await db.query(
+      "INSERT INTO links (code, url) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING code",
+      [code, url],
+    );
+    if (saved.rowCount === 1) return code;
+  }
+  throw new Error("Could not find a free code");
+}
+```
+
+I'd choose random. Don't check first and then save. Two requests can check at the same time, and both hear "it's free."
+
+What about hashing the long address and cutting off the first seven characters? Two different addresses can end up with the same seven, so you need the retry anyway. And two people who shorten the same page would share one link and its statistics.
+
+## Answering a click
+
+The path of a click is short. Look in the cache, and if it isn't there, look in the database and put it in the cache. A few links get most of the clicks, so even a small cache catches nearly everything. Links almost never change either, which makes this the easiest cache you'll ever have.
+
+Then send the browser on its way, and here's a real choice. A `301` means "moved for good," so browsers remember it and skip you next time. That's fast, but you'll never see those clicks, and you can't fix a wrong link. A `302` means "for now," so every click comes through you. If you want to count clicks, use `302`.
+
+## Counting without slowing down
+
+Don't make the visitor wait while you write statistics. And don't add one to a counter on the link's row for every click, because a famous link would have thousands of clicks fighting over that one row.
+
+Put a small message in a [queue](/topics/queues-vs-streams) and redirect right away. A worker collects them and saves the totals every few seconds. If you lose three clicks in a crash, nobody will ever know.
+
+## What goes wrong in real life
+
+People will use your short links to hide bad sites. That's the part that takes the most work once you're popular. Check new links against a list of known dangerous ones, limit how many each person can make, and have a way to switch off a link right away. That last one means your cache must be able to forget.
+
+Also refuse links to your own domain, or somebody will build a circle. And accept only `http` and `https`, because a `javascript:` link is a trap for whoever clicks it.
+
+## Where it would break first
+
+At this size, nothing breaks. One good database, a copy of it for safety, a cache, and two small servers behind a balancer will carry you for years. If it grows a hundred times, the table can be split by the code, and it's a perfect [shard key](/topics/database-scaling), because every click asks for exactly one code.
+
+<Callout>
+If somebody asks you this in a design discussion, don't start with the sharding. Start with the numbers. When you've shown that it all fits on one machine, you've made the most useful point in the whole conversation.
+</Callout>

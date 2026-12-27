@@ -1,0 +1,100 @@
+---
+title: "Design a rate limiter API"
+description: "Limiting requests is easy on one server. This is how to do it fairly on fifty, without making every request slower."
+keywords: ["design a rate limiter", "distributed rate limiter system design", "sliding window counter", "rate limiter redis lua", "token bucket vs sliding window", "where to put rate limiter", "fail open vs fail closed", "ratelimit headers"]
+phase: "Phase 7"
+group: "production-scenarios"
+---
+
+## The ride with one gate, and the ride with ten
+
+At a small fair, one person at the gate counts how many times you've been on the ride. Three times and you're done. Now the ride has ten gates. If each gate counts by itself, you can go thirty times. If all ten call one office before letting anyone through, the queue gets long, and when the office phone breaks, nobody rides.
+
+That's this whole problem. We've met [the algorithms](/topics/rate-limiting) already, and you can [build one yourself](/build/rate-limiter). Here we design it as a service that a whole company can use.
+
+## What do we need?
+
+Let's say 50 servers and 20,000 requests a second. Every customer gets 100 requests a minute, and paying ones get 1,000. The check may add a millisecond or two, no more. And if the limiter breaks, the shop stays open.
+
+Keep that last one in mind. It'll make one of our decisions for us.
+
+## Who are we counting?
+
+By IP address is the obvious answer, and often the wrong one. A whole university can share one address, and one attacker can have thousands. For people who are logged in, count by user or API key. Use the IP for pages where nobody is logged in yet, with a more generous number.
+
+## Where do the counters live?
+
+In memory on each server, it's instant, and everybody gets up to 50 times their limit. In a shared Redis, it's exact and costs one short trip over the network, usually under a millisecond in the same data center.
+
+So a shared Redis it is. At 20,000 checks a second, a single one can cope. When it can't, spread the customers over several, since each customer's counter stands alone.
+
+## Counting fairly
+
+Counting per clock minute has a well-known hole. A hundred requests at 0:59 and a hundred at 1:00 both fit, and you got 200 in two seconds. Keeping a list of every request's time is exact, but uses a lot of memory.
+
+There's a clever one in between, the **sliding window counter**. Keep two numbers: this minute and the last one. A quarter of the way into this minute, three quarters of the last one still count:
+
+```text
+last minute: 80     this minute: 30     we're 25% into it
+
+30 + 80 × 0.75 = 90      under 100, so let it through
+```
+
+It assumes that last minute's requests were spread evenly, so it's an estimate. In practice it's close enough that nobody notices, and it costs two small numbers for each customer.
+
+## One step, not three
+
+Reading the counters, deciding, and adding one must happen as a single step. Otherwise two servers both read 99, both say yes, and you're at 101. A small script inside Redis does it, because Redis runs a script from start to end without letting anything in between:
+
+```lua
+-- KEYS: this minute, last minute    ARGV: limit, share of last minute that counts
+local current  = tonumber(redis.call("GET", KEYS[1]) or "0")
+local previous = tonumber(redis.call("GET", KEYS[2]) or "0")
+
+if current + previous * tonumber(ARGV[2]) >= tonumber(ARGV[1]) then
+  return 0
+end
+
+redis.call("INCR", KEYS[1])
+redis.call("EXPIRE", KEYS[1], 120)
+return 1
+```
+
+The keys expire after two minutes, so customers who leave don't take up space. On a Redis cluster, put the customer's ID in curly braces in both names, like `rl:{42}:1201`, so that the two keys land on the same machine.
+
+## When Redis is down
+
+Now that promise from the beginning. If the limiter can't answer, do you let people in or keep them out?
+
+For a shop, let them in. It's called **fail open**. A few minutes without limits is much better than a closed shop. For a login page, where the limit is what stops someone from guessing passwords, you'd rather keep a small limit in each server's memory as a backup.
+
+And give the check a very short time limit, like 20 milliseconds. A slow Redis is worse than a dead one, because every request would stand there waiting for it.
+
+```js
+async function isAllowed(customer) {
+  try {
+    return await withTimeout(checkRedis(customer), 20);
+  } catch {
+    limiterErrors.inc(); // somebody should know about this
+    return true;
+  }
+}
+```
+
+## Saying no nicely
+
+A refusal should tell people what to do next. Send a `429` with `Retry-After`, so that well-behaved clients wait exactly long enough. Also show the limit and what's left on normal responses. Then most people never hit the wall, because they can see it coming.
+
+## Rules change more often than code
+
+Somebody will want a special limit for one big customer, on a Friday evening. So keep the rules in a small table, not in the code, and let each server keep a copy in memory and refresh it every half minute.
+
+Before you switch on a new rule, let it run in silence for a few days. It counts and writes down whom it *would* have blocked, but blocks nobody. You'll nearly always find a good customer in that list.
+
+<Callout>
+A limiter protects you from one customer being too loud. It doesn't protect you from a real flood sent from a hundred thousand places. By the time your code says no, the flood has already reached you. That's a job for the [CDN](/topics/cdn-acceleration) in front.
+</Callout>
+
+## The short version
+
+Count by customer. Keep two numbers per customer in Redis. Decide and count in one step. If it breaks, let people in, and make noise about it. And always tell people when they can come back.

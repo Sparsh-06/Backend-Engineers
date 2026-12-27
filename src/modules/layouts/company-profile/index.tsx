@@ -3,6 +3,8 @@ import Link from "next/link";
 import Navbar from "@/modules/components/common/navbar";
 import SiteFooter from "@/modules/components/common/site-footer";
 import StackMap from "@/modules/components/architecture/stack-map";
+import LessonVideoCard from "@/modules/components/watch/lesson-video-card";
+import { findVideoFor } from "@/data/videos";
 import type { ArchitectureProfile } from "@/data/architecture-profiles";
 import type { ArchitectureDeepDive } from "@/data/architecture-deep-dives";
 
@@ -13,6 +15,8 @@ type Props = {
 };
 
 export default function CompanyProfileDetail({ profile, otherProfiles, deepDives }: Props) {
+  const video = findVideoFor("architecture", profile.slug);
+
   return (
     <main className="min-h-screen overflow-hidden">
       <Navbar />
@@ -46,6 +50,9 @@ export default function CompanyProfileDetail({ profile, otherProfiles, deepDives
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-black/55">
             {profile.scaleContext}
           </p>
+          {video && (
+            <LessonVideoCard video={video} placement="architecture" className="mt-10 max-w-2xl" />
+          )}
         </div>
       </section>
 

@@ -22,10 +22,12 @@ type Props = {
   description?: string;
   label: string;
   steps: SimulatorStep[];
+  /** Which step to show first. Defaults to the first one. */
+  initialIndex?: number;
 };
 
-export default function Simulator({ title, description, label, steps }: Props) {
-  const [index, setIndex] = useState(0);
+export default function Simulator({ title, description, label, steps, initialIndex = 0 }: Props) {
+  const [index, setIndex] = useState(initialIndex);
 
   // Render nothing rather than breaking the page if a lesson omits `steps`.
   const safeSteps = Array.isArray(steps) ? steps : [];

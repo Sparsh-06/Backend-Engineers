@@ -80,7 +80,9 @@ export type ArtName =
   | "architecture"
   | "concepts"
   | "cloud"
-  | "notes";
+  | "notes"
+  | "watch"
+  | "happened";
 
 const cube = (x: number, y: number, z: number, tone?: BlockTone): Block => ({
   at: [x, y, z],
@@ -139,6 +141,18 @@ const ART: Record<ArtName, Block[]> = {
     { at: [0.2, 0.2, 0.9], size: [0.95, 0.95, 0.7] },
     { at: [1.35, 0.2, 1.2], size: [0.95, 0.95, 0.7], tone: "hot" },
     { at: [0.2, 1.35, 0.7], size: [0.95, 0.95, 0.7] },
+  ],
+  // A screen with its play block lit.
+  watch: [
+    { at: [0, 0, 0], size: [2.4, 0.9, 0.2], tone: "ghost" },
+    { at: [0, 0.3, 0.2], size: [2.4, 0.3, 1.7] },
+    { at: [0.8, 0.6, 0.65], size: [0.8, 0.3, 0.8], tone: "hot" },
+  ],
+  // A stack with the one broken layer pushed out.
+  happened: [
+    { at: [0, 0, 0], size: [1.7, 1.7, 0.5] },
+    { at: [0.7, 0.35, 0.6], size: [1.7, 1.7, 0.5], tone: "hot" },
+    { at: [0, 0, 1.2], size: [1.7, 1.7, 0.5] },
   ],
   notes: [
     { at: [0, 0, 0], size: [1.7, 2.2, 0.3] },

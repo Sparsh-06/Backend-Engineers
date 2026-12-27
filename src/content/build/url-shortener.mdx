@@ -1,152 +1,506 @@
 ---
 title: "Build a URL shortener"
-description: "A working URL shortener: short code generation, redirects, and the collision and race-condition problems that only show up once more than one request hits the system at the same time."
+description: "A working link shortener with a real database. You make codes nobody can guess, send people on, and let the database settle it when two people want the same code."
 keywords: ["how to build a url shortener", "url shortener system design", "base62 encoding explained", "url shortener tutorial node js", "how does bit.ly work", "short url collision handling", "url shortener database design", "build tinyurl clone", "unique id generation backend", "url shortener race condition"]
 difficulty: "Beginner"
 ---
 
-## The database schema
+## How it works
 
-Start with the table, because everything else is built around it:
+A coat check gives you a small ticket for a big coat. Later, anyone with the ticket gets the coat. A URL shortener does this for links: you hand in a long address, you get a short code, and whoever opens the code is sent to the long address.
 
-```sql
-CREATE TABLE urls (
-  id BIGSERIAL PRIMARY KEY,
-  short_code VARCHAR(10) UNIQUE NOT NULL,
-  long_url TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  click_count BIGINT NOT NULL DEFAULT 0
+So there are only two actions. **Save** a link and get a code. **Open** a code and be sent on. The interesting part is what happens when two people want the same code, and we'll get there.
+
+<Flow items={["sho.rt/7bK2xQ9", "Look up the code", "Send them on"]} note="Opening happens far more often than saving. That's why the lookup has to be quick." />
+
+We'll use **SQLite**, a real database that lives in one file and comes with Node, so there's nothing to install or run.
+
+<Step n={1} title="Make a place for the links" goal="A database file with one table">
+
+```bash title="Terminal 1"
+mkdir url-shortener && cd url-shortener
+```
+
+```js title="db.mjs"
+import { DatabaseSync } from "node:sqlite";
+
+export const db = new DatabaseSync("links.db");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS links (
+    code       TEXT PRIMARY KEY,
+    url        TEXT NOT NULL,
+    clicks     INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+```
+
+`PRIMARY KEY` on the code does two jobs. It makes looking up a code fast, and it promises that no two links can ever have the same one. We'll lean on that promise later.
+
+Try it with a one-liner that saves a link and reads it back:
+
+```bash title="Terminal 1"
+node --no-warnings -e 'import("./db.mjs").then(({ db }) => {
+  db.prepare("INSERT OR REPLACE INTO links (code, url) VALUES (?, ?)").run("test", "https://example.com");
+  const { code, url, clicks } = db.prepare("SELECT code, url, clicks FROM links").get();
+  console.log(`${code} goes to ${url}, ${clicks} clicks`);
+})'
+```
+
+<Expect>
+
+```text
+test goes to https://example.com, 0 clicks
+```
+
+</Expect>
+
+<Stuck title="Cannot find module node:sqlite">
+
+Your Node is too old. Run `node --version`. You need 22.13 or newer.
+
+</Stuck>
+
+</Step>
+
+<Step n={2} title="Make short codes" goal="Seven random characters that nobody can guess">
+
+We could number the links 1, 2, 3. It's simple, and then anyone can type the next number and read links that aren't theirs. So we'll pick at random, from the ten digits and the small and capital letters. That's 62 characters, and seven of them give about 3.5 trillion codes.
+
+```js title="code.mjs"
+import { randomInt } from "node:crypto";
+
+const LETTERS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+export function randomCode(length = 7) {
+  let code = "";
+  for (let i = 0; i < length; i++) code += LETTERS[randomInt(LETTERS.length)];
+  return code;
+}
+```
+
+We use `randomInt` from `crypto` and not `Math.random()`, because the second one can be predicted by somebody who sees enough of its results.
+
+```bash title="Terminal 1"
+node -e 'import("./code.mjs").then(({ randomCode }) => console.log(randomCode(), randomCode()))'
+```
+
+<Expect note="Yours will be different. That's the point.">
+
+```text
+h9ZHJ3g rjpQkMJ
+```
+
+</Expect>
+
+</Step>
+
+<Step n={3} title="Save a link over HTTP" goal="Send a long address, get a short one back">
+
+```js title="links.mjs"
+import { db } from "./db.mjs";
+import { randomCode } from "./code.mjs";
+
+const insert = db.prepare("INSERT INTO links (code, url) VALUES (?, ?) ON CONFLICT DO NOTHING");
+
+export function createLink(url) {
+  for (let tries = 0; tries < 5; tries++) {
+    const code = randomCode();
+    if (insert.run(code, url).changes === 1) return code;
+    // Somebody already has this code. Very rare, so just roll again.
+  }
+  throw new Error("Could not find a free code");
+}
+```
+
+Notice what we *don't* do. We don't ask "is this code free?" and then save it. Between the question and the saving, somebody else could take it. We just try to save, and the database tells us if it worked.
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { createLink } from "./links.mjs";
+
+async function readJson(req) {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  return JSON.parse(body);
+}
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data) + "\n");
+}
+
+const server = createServer(async (req, res) => {
+  if (req.method === "POST" && req.url === "/links") {
+    const { url } = await readJson(req);
+    const code = createLink(url);
+    return send(res, 201, { short: `http://localhost:3000/${code}` });
+  }
+
+  send(res, 404, { error: "Not found" });
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+```bash title="Terminal 1" start
+node --no-warnings server.mjs
+```
+
+Open a second terminal:
+
+```bash title="Terminal 2"
+curl -s -X POST http://localhost:3000/links -d '{"url":"https://nodejs.org/en/about"}'
+```
+
+<Expect note="Your code will be different.">
+
+```text
+{"short":"http://localhost:3000/9I7IlLt"}
+```
+
+</Expect>
+
+</Step>
+
+<Step n={4} title="Send people on" goal="Your short link works in a real browser">
+
+Add the other half to `links.mjs`:
+
+```js title="links.mjs"
+import { db } from "./db.mjs";
+import { randomCode } from "./code.mjs";
+
+const insert = db.prepare("INSERT INTO links (code, url) VALUES (?, ?) ON CONFLICT DO NOTHING");
+const click = db.prepare("UPDATE links SET clicks = clicks + 1 WHERE code = ? RETURNING url");
+const find = db.prepare("SELECT code, url, clicks FROM links WHERE code = ?");
+
+export function createLink(url) {
+  for (let tries = 0; tries < 5; tries++) {
+    const code = randomCode();
+    if (insert.run(code, url).changes === 1) return code;
+    // Somebody already has this code. Very rare, so just roll again.
+  }
+  throw new Error("Could not find a free code");
+}
+
+/** Counts the click and returns the long address, or undefined. */
+export const openLink = (code) => click.get(code)?.url;
+
+export const getStats = (code) => find.get(code);
+```
+
+`openLink` adds the click and gets the address in one trip to the database. And because the adding happens *inside* the database, two clicks at the same moment both count.
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { createLink, getStats, openLink } from "./links.mjs";
+
+async function readJson(req) {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  return JSON.parse(body);
+}
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data) + "\n");
+}
+
+const server = createServer(async (req, res) => {
+  const [, first, second] = req.url.split("/");
+
+  if (req.method === "POST" && req.url === "/links") {
+    const { url } = await readJson(req);
+    const code = createLink(url);
+    return send(res, 201, { short: `http://localhost:3000/${code}` });
+  }
+
+  if (req.method === "GET" && first === "stats") {
+    const link = getStats(second);
+    return link ? send(res, 200, link) : send(res, 404, { error: "No such link" });
+  }
+
+  if (req.method === "GET" && first) {
+    const url = openLink(first);
+    if (!url) return send(res, 404, { error: "No such link" });
+    res.writeHead(302, { Location: url });
+    return res.end();
+  }
+
+  send(res, 404, { error: "Not found" });
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+Restart the server. The link `test` from step 1 is still in the file, so let's open that one twice and look at its numbers:
+
+```bash title="Terminal 1" start
+node --no-warnings server.mjs
+```
+
+```bash title="Terminal 2"
+curl -si http://localhost:3000/test | grep -iE "HTTP|location"
+curl -s -o /dev/null http://localhost:3000/test
+curl -s http://localhost:3000/stats/test
+```
+
+<Expect>
+
+```text
+HTTP/1.1 302 Found
+Location: https://example.com
+{"code":"test","url":"https://example.com","clicks":2}
+```
+
+</Expect>
+
+Now open `http://localhost:3000/test` in your browser. You made that.
+
+Why `302` and not `301`? A `301` means "moved for good," so the browser remembers it and never asks you again. It's faster, and your click counter stops moving. A `302` means "for now," so every click comes by.
+
+</Step>
+
+<Step n={5} title="Let people choose their own code" goal="Two people want the same name, and only one gets it">
+
+People like links such as `/my-launch`. Now two of them can ask for the same one at the same moment. Here's the same idea as before: don't check first. Try, and let the database say no.
+
+```js title="links.mjs"
+import { db } from "./db.mjs";
+import { randomCode } from "./code.mjs";
+
+const insert = db.prepare("INSERT INTO links (code, url) VALUES (?, ?) ON CONFLICT DO NOTHING");
+const click = db.prepare("UPDATE links SET clicks = clicks + 1 WHERE code = ? RETURNING url");
+const find = db.prepare("SELECT code, url, clicks FROM links WHERE code = ?");
+
+const save = (code, url) => insert.run(code, url).changes === 1;
+
+/** Returns the code, or undefined if the name somebody asked for is taken. */
+export function createLink(url, wanted) {
+  if (wanted) return save(wanted, url) ? wanted : undefined;
+
+  for (let tries = 0; tries < 5; tries++) {
+    const code = randomCode();
+    if (save(code, url)) return code;
+  }
+  throw new Error("Could not find a free code");
+}
+
+/** Counts the click and returns the long address, or undefined. */
+export const openLink = (code) => click.get(code)?.url;
+
+export const getStats = (code) => find.get(code);
+```
+
+We also have to be careful now, because people can type anything. A link like `javascript:...` would be a trap for whoever clicks it, and a code called `stats` would hide our own page. So let's check what comes in:
+
+```js title="check.mjs"
+const RESERVED = new Set(["links", "stats"]);
+
+/** Returns what's wrong with the request, or undefined if it's fine. */
+export function findProblem({ url, code }) {
+  if (!URL.canParse(url)) return "That is not a web address";
+  if (!["http:", "https:"].includes(new URL(url).protocol)) return "Only http and https links";
+  if (code === undefined) return;
+  if (!/^[a-zA-Z0-9-]{3,30}$/.test(code)) return "Use 3 to 30 letters, numbers or dashes";
+  if (RESERVED.has(code)) return "That name is reserved";
+}
+```
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { findProblem } from "./check.mjs";
+import { createLink, getStats, openLink } from "./links.mjs";
+
+async function readJson(req) {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  try {
+    return JSON.parse(body) ?? {};
+  } catch {
+    return {}; // not JSON: the checks below will refuse it
+  }
+}
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data) + "\n");
+}
+
+const server = createServer(async (req, res) => {
+  const [, first, second] = req.url.split("/");
+
+  if (req.method === "POST" && req.url === "/links") {
+    const input = await readJson(req);
+    const problem = findProblem(input);
+    if (problem) return send(res, 400, { error: problem });
+
+    const code = createLink(input.url, input.code);
+    if (!code) return send(res, 409, { error: "That name is taken" });
+    return send(res, 201, { short: `http://localhost:3000/${code}` });
+  }
+
+  if (req.method === "GET" && first === "stats") {
+    const link = getStats(second);
+    return link ? send(res, 200, link) : send(res, 404, { error: "No such link" });
+  }
+
+  if (req.method === "GET" && first) {
+    const url = openLink(first);
+    if (!url) return send(res, 404, { error: "No such link" });
+    res.writeHead(302, { Location: url });
+    return res.end();
+  }
+
+  send(res, 404, { error: "Not found" });
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+Now let twenty people race for the same name:
+
+```js title="race.mjs"
+const people = Array.from({ length: 20 }, (_, i) =>
+  fetch("http://localhost:3000/links", {
+    method: "POST",
+    body: JSON.stringify({ url: `https://example.com/person-${i}`, code: "my-launch" }),
+  }),
 );
 
-CREATE UNIQUE INDEX idx_urls_short_code ON urls (short_code);
+const statuses = (await Promise.all(people)).map((response) => response.status);
+console.log("Got the name:", statuses.filter((status) => status === 201).length);
+console.log("Were told it's taken:", statuses.filter((status) => status === 409).length);
 ```
 
-`id` is an auto-incrementing integer: Postgres hands these out one at a time, in order, guaranteed unique. That property is exactly what makes it useful for generating short codes, and exactly why you should never expose it directly.
+```bash title="Terminal 1" start
+node --no-warnings server.mjs
+```
 
-## Why sequential IDs are a problem on their own
+```bash title="Terminal 2"
+node race.mjs
+curl -s -X POST http://localhost:3000/links -d '{"url":"javascript:alert(1)"}'
+curl -s -X POST http://localhost:3000/links -d '{"url":"https://example.com","code":"stats"}'
+```
 
-If your short code were just the raw integer ID (`/1`, `/2`, `/3`...), two things go wrong. First, it's not short: `/8482910473` isn't meaningfully shorter than the original URL for a lot of real links. Second, and more seriously, it leaks information. If a user sees their shortened link is `/1000042`, they now know roughly how many links have been created total, and they can walk the ID space (`/1000041`, `/1000040`, `/1000043`), and view other users' presumably-private shortened URLs, since nothing about a sequential ID is a secret. A support ticket, a marketing campaign link, an internal tool's shortened URL, all guessable by counting.
+<Expect>
 
-The fix isn't to make the ID unpredictable (that fights the database's natural strength: sequential IDs are fast to generate and index). The fix is to encode the ID into something that doesn't look sequential to a human, without needing the database to do anything different.
+```text
+Got the name: 1
+Were told it's taken: 19
+{"error":"Only http and https links"}
+{"error":"That name is reserved"}
+```
 
-## Base62 encoding
+</Expect>
 
-Base62 uses the 62 characters `[a-zA-Z0-9]` as digits, the same way decimal uses ten digits `[0-9]`. Encoding an integer ID into base62 gives you a short, URL-safe string that's reversible (you can decode it right back to the integer), but doesn't visually look like "the next number after the last one."
+One winner, every time. Run it again and nobody wins, because the name is gone for good.
 
-```js
-const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-const BASE = ALPHABET.length; // 62
+</Step>
 
-function encode(id) {
-  if (id === 0) return ALPHABET[0];
+<Step n={6} title="Stop asking the database so often" goal="Popular links are answered from memory">
 
-  let result = "";
-  let n = id;
-  while (n > 0) {
-    result = ALPHABET[n % BASE] + result;
-    n = Math.floor(n / BASE);
+A few links get most of the clicks. There's no need to look up the same famous one a thousand times a second. Let's remember addresses in memory, and save the clicks in one go every second:
+
+```js title="links.mjs"
+import { db } from "./db.mjs";
+import { randomCode } from "./code.mjs";
+
+const insert = db.prepare("INSERT INTO links (code, url) VALUES (?, ?) ON CONFLICT DO NOTHING");
+const addClicks = db.prepare("UPDATE links SET clicks = clicks + ? WHERE code = ?");
+const find = db.prepare("SELECT code, url, clicks FROM links WHERE code = ?");
+
+const save = (code, url) => insert.run(code, url).changes === 1;
+
+const MAX_REMEMBERED = 10_000;
+const remembered = new Map(); // code -> url
+const newClicks = new Map(); // code -> clicks we haven't saved yet
+
+/** Returns the code, or undefined if the name somebody asked for is taken. */
+export function createLink(url, wanted) {
+  if (wanted) return save(wanted, url) ? wanted : undefined;
+
+  for (let tries = 0; tries < 5; tries++) {
+    const code = randomCode();
+    if (save(code, url)) return code;
   }
-  return result;
+  throw new Error("Could not find a free code");
 }
 
-function decode(code) {
-  let id = 0;
-  for (const char of code) {
-    id = id * BASE + ALPHABET.indexOf(char);
+/** Counts the click and returns the long address, or undefined. */
+export function openLink(code) {
+  let url = remembered.get(code);
+  if (!url) {
+    url = find.get(code)?.url;
+    if (!url) return undefined;
+    // A Map keeps its order, so the first key is the one we've had longest.
+    if (remembered.size >= MAX_REMEMBERED) remembered.delete(remembered.keys().next().value);
+    remembered.set(code, url);
   }
-  return id;
+  newClicks.set(code, (newClicks.get(code) ?? 0) + 1);
+  return url;
 }
 
-encode(1000042); // "4C9i"
-decode("4C9i");  // 1000042
-```
-
-Six base62 characters cover over 56 billion distinct values (62^6), which is plenty of headroom for a growing service without the code getting noticeably longer. Note this is obfuscation, not security. `4C9i` doesn't look sequential, but it's still a direct, reversible encoding of the ID, so don't rely on it to hide anything that actually needs to be private. It solves the "ugly and guessable-by-counting" problem, not an access-control problem.
-
-The flow for creating a short link: insert the row first (letting Postgres assign the `id`), then encode that `id` and write it back as the `short_code`.
-
-```js
-async function createShortUrl(longUrl) {
-  const { rows } = await db.query(
-    "INSERT INTO urls (long_url, short_code) VALUES ($1, '') RETURNING id",
-    [longUrl],
-  );
-  const id = rows[0].id;
-  const shortCode = encode(id);
-
-  await db.query("UPDATE urls SET short_code = $1 WHERE id = $2", [shortCode, id]);
-  return shortCode;
+export function saveClicks() {
+  if (newClicks.size === 0) return;
+  db.exec("BEGIN");
+  for (const [code, clicks] of newClicks) addClicks.run(clicks, code);
+  db.exec("COMMIT");
+  newClicks.clear();
 }
-```
 
-## The redirect endpoint, and 301 vs 302
+export function getStats(code) {
+  saveClicks(); // so the number is right when somebody looks
+  return find.get(code);
+}
 
-Reads dominate this system by a wide margin. Every link gets created once and clicked many times, so the redirect path is what needs to be fast and needs to scale.
+setInterval(saveClicks, 1000).unref();
 
-```js
-app.get("/:shortCode", async (req, res) => {
-  const { rows } = await db.query(
-    "SELECT long_url FROM urls WHERE short_code = $1",
-    [req.params.shortCode],
-  );
-
-  if (rows.length === 0) {
-    res.status(404).send("Not found");
-    return;
-  }
-
-  db.query("UPDATE urls SET click_count = click_count + 1 WHERE short_code = $1", [
-    req.params.shortCode,
-  ]).catch(console.error); // fire-and-forget, don't block the redirect on it
-
-  res.redirect(302, rows[0].long_url);
-});
-```
-
-The status code here is a real decision, not a formality. A `301 Moved Permanently` tells the browser this redirect is permanent, and browsers cache that aggressively. The next time the user clicks the same short link, the browser goes straight to the long URL without hitting your server at all. That's great for latency, but it means your click-count tracking and analytics silently stop working for that user, because the request that would have incremented `click_count` never happens.
-
-A `302 Found` tells the browser this redirect might change, so it hits your server every single time, guaranteeing every click gets logged. That's why most URL shorteners that care about analytics use 302 despite the extra latency and load. The whole point of the product is knowing who clicked what, and 301's caching directly defeats that.
-
-<Callout>
-If a link is guaranteed permanent and you don't care about per-click analytics (a canonical redirect from an old domain to a new one, say), 301 is the right choice and meaningfully reduces load. But default to 302 for anything user-facing where click tracking is part of the product; picking 301 there is an easy way to quietly break your own analytics dashboard.
-</Callout>
-
-## The custom-alias race condition
-
-Auto-generated codes never collide, because they're derived from a unique, database-assigned ID. Custom aliases are different: a user picks their own code, like `/my-launch`, and now two different requests can pick the same string.
-
-The naive approach checks first, then inserts:
-
-```js
-async function createCustomAliasNaive(longUrl, alias) {
-  const existing = await db.query("SELECT 1 FROM urls WHERE short_code = $1", [alias]);
-  if (existing.rows.length > 0) {
-    throw new Error("Alias already taken");
-  }
-  await db.query("INSERT INTO urls (long_url, short_code) VALUES ($1, $2)", [longUrl, alias]);
+// Save the last ones when the server is asked to stop.
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    saveClicks();
+    process.exit(0);
+  });
 }
 ```
 
-This has the same shape of race condition you'd hit anywhere a check and a write are two separate steps: two requests for `/my-launch` can both run the `SELECT`, both see no existing row, both conclude it's free, and both proceed to `INSERT`. Whichever one commits second either overwrites the first (if there's no constraint) or fails with a generic duplicate-key error that the check-first code never anticipated.
+Restart the server, click `test` five hundred times, and see that nothing got lost:
 
-The fix is to stop checking at all, and let the database's unique constraint (the one already defined on `short_code` in the schema above) be the single source of truth. Attempt the insert directly, and handle the specific error Postgres raises when it fails:
-
-```js
-async function createCustomAlias(longUrl, alias) {
-  try {
-    await db.query("INSERT INTO urls (long_url, short_code) VALUES ($1, $2)", [longUrl, alias]);
-    return alias;
-  } catch (err) {
-    if (err.code === "23505") { // Postgres: unique_violation
-      throw new Error("That alias is already taken. Try another.");
-    }
-    throw err;
-  }
-}
+```bash title="Terminal 1" start
+node --no-warnings server.mjs
 ```
 
-This works because the uniqueness check now happens inside the database's own write path, which is inherently serialized. Postgres won't let two inserts both claim the same unique value, no matter how close together they arrive. There's no gap between "check" and "write" for a second request to land in, because there's no separate check anymore. The constraint *is* the check.
+```bash title="Terminal 2"
+node -e 'Promise.all(Array.from({ length: 500 }, () => fetch("http://localhost:3000/test", { redirect: "manual" }))).then(() => console.log("500 clicks sent"))'
+curl -s http://localhost:3000/stats/test
+```
 
-## Where to go from here
+<Expect note="Your number is 500 more than it was before.">
 
-A real deployment would put a cache (Redis, or even an in-process LRU) in front of the redirect lookup, since a small number of links tend to get a disproportionate share of clicks and hitting Postgres for every single one is wasted work. Rate limiting the shorten endpoint matters too. Without it, nothing stops someone from scripting thousands of link creations a second. And click tracking would move off the synchronous request path entirely in a system with real traffic: queue the click event and process it asynchronously, rather than writing to the same row from every concurrent redirect and creating contention on that single counter.
+```text
+500 clicks sent
+{"code":"test","url":"https://example.com","clicks":502}
+```
+
+</Expect>
+
+There's a trade in here. If the computer loses power, up to a second of clicks is gone. For a click counter, nobody minds. For money, you'd never do this.
+
+</Step>
+
+## What you'd change for real
+
+With more than one server, the database would be Postgres and not a file, and everything you wrote about "try, and let the database say no" works exactly the same. The memory of popular links would move to Redis if you want to be able to switch off a bad link everywhere at once.
+
+[The design lesson](/topics/url-shortener) looks at the same product with millions of links, and works out how far one machine gets you. It's further than you'd think.
+
+<YourTurn>
+
+- Add an end date to links, and answer `410 Gone` after it has passed.
+- Write a small web page with one text box, so people don't need `curl`.
+- Limit how many links one visitor can make, with [your own rate limiter](/build/rate-limiter).
+
+</YourTurn>

@@ -1,0 +1,17 @@
+---
+title: "Rate limiting with a bucket"
+---
+
+## The problem
+
+Your API gets 10,000 requests in a second, and all of them come from one user. Maybe it is an attack, or maybe it is a retry loop somebody forgot about. With no limit in place, that one client can take the server down for everyone else.
+
+## The token bucket
+
+Picture a bucket that holds 10 tokens. Every request has to take one token to get through. Send too many too fast and the bucket runs dry, and the next request gets a `429 Too Many Requests` without ever touching your real work.
+
+Meanwhile tokens drip back in at a steady rate, say one per second, until the bucket is full again.
+
+## Why it works so well
+
+Real people are bursty. Opening a page can fire eight requests at once and then nothing for a minute. A full bucket lets that burst through, while the drip rate keeps the average under control. All you store per user is a number and a time, so it is cheap as well.

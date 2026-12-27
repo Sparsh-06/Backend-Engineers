@@ -12,6 +12,8 @@ import ToolCards from "@/modules/components/home/tool-cards";
 import TopicCards from "@/modules/components/home/topic-cards";
 import { SocialLinks } from "@/modules/components/common/site-footer";
 import { visibleTopicGroups } from "@/data/topics";
+import { buildProjects } from "@/data/build-projects";
+import { lessonCount, livePathCount } from "@/data/curriculum";
 import { homeCaseStudies } from "@/data/home-case-studies";
 
 // Registration marks bounding the hero like an engineering drawing sheet -
@@ -48,17 +50,14 @@ const faqs = [
   },
   {
     question: "How much of the curriculum is live right now?",
-    answer:
-      "52 lessons across five phases: fundamentals, runtimes, protocols and APIs, data structures in backend context, and data storage.",
-    schemaAnswer:
-      "Backend fundamentals, language runtimes, protocols and APIs, data structures in backend context, and data storage are live now, with 52 lessons across five phases. Distributed systems, cloud infrastructure, and production engineering are planned but not yet published.",
+    answer: `All of it. ${lessonCount} lessons across ${livePathCount} phases, from what a server is to designing whole systems.`,
+    schemaAnswer: `All of it. There are ${lessonCount} lessons across ${livePathCount} phases: backend fundamentals, language runtimes, protocols and APIs, data structures, data storage, distributed systems, cloud infrastructure, and production system design.`,
   },
   {
     question: "Is it just lessons, or is there anything hands-on?",
-    answer:
-      "An interactive system design canvas, three build-it-yourself projects, real company architecture case studies, and role-leveled interview questions.",
+    answer: `An interactive system design canvas, ${buildProjects.length} build-it-yourself projects, real company architecture case studies, and role-leveled interview questions.`,
     schemaAnswer:
-      "Beyond the written lessons, the site includes an interactive System Design Canvas for simulating architecture under load, three hands-on build projects (a rate limiter, a URL shortener, and a real-time chat server), architecture case studies on how Netflix, Uber, Discord, Stripe, Airbnb, and Spotify actually run their systems, and interview questions leveled by role (SDE1, SDE2, SDE3+/Senior) for each topic covered.",
+      `Beyond the written lessons, the site includes an interactive System Design Canvas for simulating architecture under load, ${buildProjects.length} step-by-step build projects (such as a rate limiter, a URL shortener, and a real-time chat server), architecture case studies on how Netflix, Uber, Discord, Stripe, Airbnb, and Spotify actually run their systems, and interview questions leveled by role (SDE1, SDE2, SDE3+/Senior) for each topic covered.`,
   },
 ];
 
@@ -265,6 +264,8 @@ export default function Home() {
               <ul className="space-y-3 text-sm">
                 <li><Link href="/topics" className="hover:text-white transition">All topics</Link></li>
                 <li><Link href="/build" className="hover:text-white transition">Build it</Link></li>
+                <li><Link href="/watch" className="hover:text-white transition">Watch</Link></li>
+                <li><Link href="/happened" className="hover:text-white transition">What Just Happened</Link></li>
                 <li><Link href="/canvas" className="hover:text-white transition">Canvas</Link></li>
                 <li><Link href="/architecture" className="hover:text-white transition">Architecture</Link></li>
                 <li><Link href="/concepts" className="hover:text-white transition">Concepts</Link></li>

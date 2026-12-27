@@ -43,9 +43,11 @@ export const practiceItems: NavItem[] = [
   { href: "/build", title: "Build it", desc: "Hands-on backend projects", art: "build" },
   { href: "/interview-prep", title: "Interview prep", desc: "Questions leveled by role", art: "interview" },
   { href: "/canvas", title: "System design canvas", desc: "Simulate architecture under load", art: "canvas" },
+  { href: "/happened", title: "What Just Happened", desc: "npm package that explains your bugs", art: "happened" },
 ];
 
 export const resourceItems: NavItem[] = [
+  { href: "/watch", title: "Watch", desc: "Short animated explainers", art: "watch" },
   { href: "/deep-dives", title: "Deep dives", desc: "One system, taken all the way down", art: "deepdive" },
   { href: "/architecture", title: "Architecture", desc: "How real companies run", art: "architecture" },
   { href: "/concepts", title: "Concepts", desc: "Backend terms, defined", art: "concepts" },
