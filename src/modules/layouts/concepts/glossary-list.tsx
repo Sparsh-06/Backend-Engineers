@@ -58,7 +58,7 @@ function GlossaryInner({ terms }: { terms: GlossaryTerm[] }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search terms - idempotency, sharding, p99…"
+            placeholder="Search terms: idempotency, sharding, p99…"
             className="w-full bg-transparent text-sm text-black placeholder:text-black/40 focus:outline-none"
           />
         </div>

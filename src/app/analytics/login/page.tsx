@@ -24,7 +24,7 @@ export default async function AnalyticsLoginPage({
           Enter password
         </h1>
         {error && (
-          <p className="mt-3 text-sm text-red-600">Wrong password - try again.</p>
+          <p className="mt-3 text-sm text-red-600">Wrong password. Try again.</p>
         )}
         <input type="hidden" name="next" value={next ?? ""} />
         <input

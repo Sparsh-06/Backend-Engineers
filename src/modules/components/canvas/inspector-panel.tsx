@@ -151,7 +151,7 @@ export default function InspectorPanel({ node, onChange, onDelete }: Props) {
       {def.supportsHitRatio && (
         <label className="mt-3 block">
           <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black/45">
-            Hit ratio - {Math.round((node.data.hitRatio ?? def.defaultHitRatio ?? 0) * 100)}%
+            Hit ratio: {Math.round((node.data.hitRatio ?? def.defaultHitRatio ?? 0) * 100)}%
           </span>
           <input
             type="range"

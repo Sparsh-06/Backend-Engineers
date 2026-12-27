@@ -8,9 +8,9 @@ group: "language-runtimes"
 
 ## The problem with waiting
 
-A database round trip takes 20 milliseconds. Not long - until you're handling a thousand requests at once and every one of them wants that same 20 milliseconds of nothing happening. In a traditional blocking model, the thread handling that request just sits there for the duration, doing no other work, serving nobody else.
+A database round trip takes 20 milliseconds. Not long, until you're handling a thousand requests at once and every one of them wants that same 20 milliseconds of nothing happening. In a traditional blocking model, the thread handling that request just sits there for the duration, doing no other work, serving nobody else.
 
-Node doesn't do that. It starts the database call, and instead of waiting, it moves on to the next thing that needs handling. When the result comes back, it picks the work back up. That's the entire idea behind non-blocking I/O - not that the work happens faster, but that nothing sits idle waiting for it.
+Node doesn't do that. It starts the database call, and instead of waiting, it moves on to the next thing that needs handling. When the result comes back, it picks the work back up. That's the entire idea behind non-blocking I/O, not that the work happens faster, but that nothing sits idle waiting for it.
 
 ## What libuv is actually doing
 
@@ -18,13 +18,13 @@ Node itself doesn't implement any of this. It hands the work to **libuv**, a C l
 
 Call `fs.readFile()` and libuv:
 
-1. Hands the disk read off to the operating system (or, for a handful of operation types, to its own thread pool - more on that below)
+1. Hands the disk read off to the operating system (or, for a handful of operation types, to its own thread pool, more on that below)
 2. Registers a callback with the event loop
 3. Gives control back to your JavaScript immediately, before the read has finished
 
-When the OS says the read is done, libuv queues the callback, and the event loop runs it on its next poll phase. You never touch libuv directly - you just write `fs.readFile()` with a callback, or `await` it, and this is what's actually happening underneath either way.
+When the OS says the read is done, libuv queues the callback, and the event loop runs it on its next poll phase. You never touch libuv directly. You just write `fs.readFile()` with a callback, or `await` it, and this is what's actually happening underneath either way.
 
-## Callbacks, promises, async/await - same mechanism, different handwriting
+## Callbacks, promises, async/await: same mechanism, different handwriting
 
 ```js
 // Callbacks - the original style
@@ -45,14 +45,14 @@ async function loadData() {
 }
 ```
 
-All three compile down to the same libuv mechanism underneath. `async/await` doesn't change what happens at runtime - it's syntax sugar over promises, nothing more. Pick whichever reads clearest for the situation; there's no performance difference between them.
+All three compile down to the same libuv mechanism underneath. `async/await` doesn't change what happens at runtime. It's syntax sugar over promises, nothing more. Pick whichever reads clearest for the situation; there's no performance difference between them.
 
 ## Not everything is actually non-blocking
 
-Here's the part that catches people off guard: some operations - certain filesystem calls, DNS lookups, a handful of crypto functions - genuinely cannot be made non-blocking at the OS level. For those, libuv keeps a small thread pool (four threads by default) and hands the blocking work off there instead.
+Here's the part that catches people off guard: some operations (certain filesystem calls, DNS lookups, a handful of crypto functions) genuinely cannot be made non-blocking at the OS level. For those, libuv keeps a small thread pool (four threads by default) and hands the blocking work off there instead.
 
 <Callout>
-From your code's point of view it still looks non-blocking - you get a callback, execution continues. But underneath, real OS threads are doing real blocking work in parallel. If you're doing a lot of concurrent crypto or file operations and things feel slower than expected, `UV_THREADPOOL_SIZE` is the environment variable that controls how many threads are available for this.
+From your code's point of view it still looks non-blocking. You get a callback, execution continues. But underneath, real OS threads are doing real blocking work in parallel. If you're doing a lot of concurrent crypto or file operations and things feel slower than expected, `UV_THREADPOOL_SIZE` is the environment variable that controls how many threads are available for this.
 </Callout>
 
 ## What actually happens, in order
@@ -64,7 +64,7 @@ doSomethingWith(data);
 
 1. Node asks libuv to start the read
 2. libuv either hands it to the OS directly, or to the thread pool
-3. Your JavaScript keeps running - other requests get handled in the meantime
+3. Your JavaScript keeps running, and other requests get handled in the meantime
 4. The OS reports the read is done
 5. libuv queues the callback
 6. The event loop picks it up, and execution resumes right after the `await`
@@ -102,7 +102,7 @@ busy:
     {
       lines: "3",
       title: "Line 3 is where everything stops",
-      detail: "readFileSync does not return until libuv has the full file contents. The call stack sits on this line for the whole read - a few milliseconds for a warm file, considerably longer for a cold one on a network filesystem.",
+      detail: "readFileSync does not return until libuv has the full file contents. The call stack sits on this line for the whole read, a few milliseconds for a warm file, considerably longer for a cold one on a network filesystem.",
     },
     {
       lines: "14-15",
@@ -112,7 +112,7 @@ busy:
     {
       lines: "8-11",
       title: "The same work, non-blocking",
-      detail: "Identical shape - the value still lands in data, the response is still sent on the next line. The difference is entirely in what happens between line 9 and line 10.",
+      detail: "Identical shape: the value still lands in data, the response is still sent on the next line. The difference is entirely in what happens between line 9 and line 10.",
     },
     {
       lines: "9",
@@ -122,7 +122,7 @@ busy:
     {
       lines: "14-15",
       title: "What runs in the gap",
-      detail: "The metrics timer fires on schedule. Other requests get accepted and start their own reads. None of that is parallelism in the JavaScript sense - it is one thread staying busy instead of idling against a disk.",
+      detail: "The metrics timer fires on schedule. Other requests get accepted and start their own reads. None of that is parallelism in the JavaScript sense. It is one thread staying busy instead of idling against a disk.",
     },
     {
       lines: "9-10",
@@ -134,9 +134,9 @@ busy:
 
 ## Where this goes wrong
 
-`fs.readFileSync()` inside a request handler is the most common mistake - it looks harmless on a dev machine with one user, and quietly becomes a production incident once real traffic shows up, because it blocks the exact thread every other request is also waiting on.
+`fs.readFileSync()` inside a request handler is the most common mistake. It looks harmless on a dev machine with one user, and quietly becomes a production incident once real traffic shows up, because it blocks the exact thread every other request is also waiting on.
 
-Unhandled promise rejections are the second one - an error inside an `async` function with no `catch` doesn't crash loudly, it just disappears, and you find out about it later from a support ticket instead of a stack trace.
+Unhandled promise rejections are the second one. An error inside an `async` function with no `catch` doesn't crash loudly, it just disappears, and you find out about it later from a support ticket instead of a stack trace.
 
 And it's easy to assume two sequential `await`s are somehow linked, when they're just two separate async operations running one after the other for no reason:
 

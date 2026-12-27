@@ -8,7 +8,7 @@ import { topicGroupsFlat } from "@/data/topics";
 export const metadata: Metadata = {
   title: "Backend Engineering Interview Questions",
   description:
-    "Real backend engineering interview questions, leveled by role - SDE1, SDE2, and SDE3+/Senior - each tied to a full lesson, not a generic question list.",
+    "Real backend engineering interview questions, leveled by role (SDE1, SDE2, and SDE3+/Senior), each tied to a full lesson, not a generic question list.",
   keywords: [
     "backend engineering interview questions",
     "system design interview questions",
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     type: "website",
     title: "Backend Engineering Interview Questions",
     description:
-      "Real backend engineering interview questions, leveled by role - SDE1, SDE2, and SDE3+/Senior - each tied to a full lesson.",
+      "Real backend engineering interview questions, leveled by role (SDE1, SDE2, and SDE3+/Senior), each tied to a full lesson.",
     url: "/interview-prep",
     siteName: "Backend Engineer",
   },
@@ -90,7 +90,7 @@ export default function InterviewPrepPage() {
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
             {interviewQuestions.length} real questions across {topics.length}{" "}
-            topics, each one tagged for SDE1, SDE2, or SDE3+/Senior - because
+            topics, each one tagged for SDE1, SDE2, or SDE3+/Senior, because
             &ldquo;explain rate limiting&rdquo; means something different
             depending on who&rsquo;s asking. Every question links back to the
             full lesson behind it.

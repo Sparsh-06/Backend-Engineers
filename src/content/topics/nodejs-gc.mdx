@@ -8,27 +8,27 @@ group: "language-runtimes"
 
 ## Nothing cleans itself up on its own
 
-Every object, every variable, every chunk of loaded data takes up memory the moment it exists. Unlike C, nobody calls `free()` in JavaScript - V8, the engine Node runs on, reclaims memory automatically through garbage collection. Understanding roughly how that works is the difference between shrugging at a memory graph that keeps climbing and actually knowing where to look.
+Every object, every variable, every chunk of loaded data takes up memory the moment it exists. Unlike C, nobody calls `free()` in JavaScript. V8, the engine Node runs on, reclaims memory automatically through garbage collection. Understanding roughly how that works is the difference between shrugging at a memory graph that keeps climbing and actually knowing where to look.
 
 ## How V8 lays out the heap
 
 V8 splits heap memory into a few distinct regions, not one undifferentiated blob.
 
-**New Space**, sometimes called the young generation, holds small objects that were just allocated. Collection here runs often and cheaply, because there's rarely much to check - most objects allocated here die almost immediately. Anything that survives a few collection passes gets promoted out.
+**New Space**, sometimes called the young generation, holds small objects that were just allocated. Collection here runs often and cheaply, because there's rarely much to check. Most objects allocated here die almost immediately. Anything that survives a few collection passes gets promoted out.
 
-**Old Space** holds whatever got promoted - objects that have proven they'll stick around. Collection here is rarer but far more expensive, since V8 has to scan a much larger area to figure out what's still reachable.
+**Old Space** holds whatever got promoted: objects that have proven they'll stick around. Collection here is rarer but far more expensive, since V8 has to scan a much larger area to figure out what's still reachable.
 
-There are also separate areas for compiled code, objects over roughly 1MB, and object shape metadata - but new space and old space are the two that matter for day-to-day debugging.
+There are also separate areas for compiled code, objects over roughly 1MB, and object shape metadata, but new space and old space are the two that matter for day-to-day debugging.
 
 ## Mark-and-sweep, the actual algorithm
 
-V8 uses mark-and-sweep. Starting from root objects - global variables, the current call stack, anything a closure still references - it walks every reachable reference and marks what it finds as alive. Whatever's left unmarked afterward is unreachable, and gets swept.
+V8 uses mark-and-sweep. Starting from root objects (global variables, the current call stack, anything a closure still references), it walks every reachable reference and marks what it finds as alive. Whatever's left unmarked afterward is unreachable, and gets swept.
 
 For the old generation specifically, V8 does this incrementally: small marking steps interleaved between actual JavaScript execution, rather than one long stop-the-world pause. That's a deliberate tradeoff to avoid the kind of multi-hundred-millisecond freeze that would otherwise show up as a visible stutter under load.
 
 ## What actually causes a leak
 
-A leak, in this context, just means your code is still holding a reference to something it's genuinely done with - which means V8 has no way to know it's safe to reclaim, because as far as it can tell, the object is still reachable.
+A leak, in this context, just means your code is still holding a reference to something it's genuinely done with, which means V8 has no way to know it's safe to reclaim, because as far as it can tell, the object is still reachable.
 
 **Event listeners nobody removed:**
 ```js
@@ -65,15 +65,15 @@ function getUser(id) {
 }
 ```
 
-An LRU cache with a real size limit, or TTL-based eviction, fixes this - the bug isn't caching, it's caching without a ceiling.
+An LRU cache with a real size limit, or TTL-based eviction, fixes this. The bug isn't caching, it's caching without a ceiling.
 
 <Callout>
-Global state is the slowest version of this same mistake. A global array collecting logs or request history with no trimming logic will eventually show up as a memory graph, but it can take days of production traffic before anyone notices - long enough that nobody connects the growth back to the change that caused it.
+Global state is the slowest version of this same mistake. A global array collecting logs or request history with no trimming logic will eventually show up as a memory graph, but it can take days of production traffic before anyone notices, long enough that nobody connects the growth back to the change that caused it.
 </Callout>
 
 The reason these are hard to catch is that the early hours look completely
-normal. Here is the same process - the unbounded cache from above, running under
-steady traffic with a 2 GB old-space limit - sampled at points across a day:
+normal. Here is the same process (the unbounded cache from above, running under
+steady traffic with a 2 GB old-space limit), sampled at points across a day:
 
 <Simulator
   title="A leaking process, watched over a day"
@@ -96,7 +96,7 @@ steady traffic with a 2 GB old-space limit - sampled at points across a day:
         { label: "Major GC pause", value: "28 ms", status: "good" },
         { label: "Status", value: "Drifting up", status: "warn" },
       ],
-      note: "The sawtooth is still there, but each trough is higher than the last - collections are reclaiming the request-scoped garbage and leaving the cached entries behind. This is the signal, and it is only visible as a trend across samples.",
+      note: "The sawtooth is still there, but each trough is higher than the last. Collections are reclaiming the request-scoped garbage and leaving the cached entries behind. This is the signal, and it is only visible as a trend across samples.",
     },
     {
       value: "6 h",
@@ -145,10 +145,10 @@ setInterval(() => {
 
 If `heapUsed` keeps climbing and never comes back down after garbage collection runs, that's a real leak, not just normal fluctuation.
 
-For anything past that first signal, Node's `--inspect` flag paired with Chrome DevTools lets you capture heap snapshots before and after the suspected leak, then diff them - objects that show up in unexpectedly large numbers, or that grew between snapshots without being released, are the ones worth chasing.
+For anything past that first signal, Node's `--inspect` flag paired with Chrome DevTools lets you capture heap snapshots before and after the suspected leak, then diff them. Objects that show up in unexpectedly large numbers, or that grew between snapshots without being released, are the ones worth chasing.
 
 ## What actually helps, day to day
 
-Remove event listeners once they're no longer needed - this matters most in long-lived connections like WebSocket sessions, where "no longer needed" can be easy to miss. Cap every in-memory cache; unbounded is never actually a design decision, it's just a limit nobody set yet. Be deliberate about what a closure captures - pull out only the field you need instead of holding the whole object. `WeakMap` and `WeakSet` are worth knowing specifically for caches keyed by objects, since their entries get collected automatically once the key itself is gone.
+Remove event listeners once they're no longer needed. This matters most in long-lived connections like WebSocket sessions, where "no longer needed" can be easy to miss. Cap every in-memory cache; unbounded is never actually a design decision, it's just a limit nobody set yet. Be deliberate about what a closure captures: pull out only the field you need instead of holding the whole object. `WeakMap` and `WeakSet` are worth knowing specifically for caches keyed by objects, since their entries get collected automatically once the key itself is gone.
 
-And test under real load. Leaks that take ten thousand requests to become visible will never show up in a unit test suite, no matter how thorough - they only show up in something that runs long enough to accumulate.
+And test under real load. Leaks that take ten thousand requests to become visible will never show up in a unit test suite, no matter how thorough. They only show up in something that runs long enough to accumulate.

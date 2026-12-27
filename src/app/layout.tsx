@@ -19,7 +19,7 @@ interface LayoutProps {
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.backendengineer.in"),
   title: {
-    default: "Backend Engineer - Backend Engineering, Made Clear",
+    default: "Backend Engineer | Backend Engineering, Made Clear",
     template: "%s | Backend Engineer",
   },
   description:
@@ -117,13 +117,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Backend Engineer",
-    title: "Backend Engineer - Backend Engineering, Made Clear",
+    title: "Backend Engineer | Backend Engineering, Made Clear",
     description: "Visual guides, system maps, and field notes for backend engineers.",
     url: "https://www.backendengineer.in",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Backend Engineer - Backend Engineering, Made Clear",
+    title: "Backend Engineer | Backend Engineering, Made Clear",
     description: "Visual guides, system maps, and field notes for backend engineers.",
   },
 };

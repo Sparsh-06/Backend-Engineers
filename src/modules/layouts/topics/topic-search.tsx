@@ -34,7 +34,7 @@ function SearchInputInner() {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search topics - caching, event loop, sharding…"
+          placeholder="Search topics: caching, event loop, sharding…"
           className="w-full bg-transparent text-sm text-black placeholder:text-black/40 focus:outline-none"
         />
       </div>

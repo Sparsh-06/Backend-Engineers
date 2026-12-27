@@ -60,7 +60,7 @@ function ServiceExplorerInner({ categories }: { categories: CloudServiceCategory
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search categories or services - S3, Lambda, Cosmos DB…"
+            placeholder="Search categories or services: S3, Lambda, Cosmos DB…"
             className="w-full bg-transparent text-sm text-black placeholder:text-black/40 focus:outline-none"
           />
         </div>

@@ -6,7 +6,7 @@ import { fieldNotes } from "@/data/field-notes";
 
 const siteName = "Backend Engineer";
 const description =
-  "Short, curated takes on real engineering blog posts, postmortems, and incidents worth understanding - reactions, not summaries.";
+  "Short, curated takes on real engineering blog posts, postmortems, and incidents worth understanding. Reactions, not summaries.";
 
 export const metadata: Metadata = {
   title: "Field Notes",
@@ -91,7 +91,7 @@ export default function BlogPage() {
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
             Short takes on real engineering blog posts, postmortems, and
-            incidents worth understanding - what they actually teach, not
+            incidents worth understanding: what they actually teach, not
             just what happened.
           </p>
         </div>
@@ -105,7 +105,7 @@ export default function BlogPage() {
                 Nothing here yet
               </p>
               <h2 className="mt-4 text-2xl font-semibold tracking-tight text-black sm:text-3xl">
-                No notes curated yet - this section is genuinely empty, not a placeholder.
+                No notes curated yet. This section is genuinely empty, not a placeholder.
               </h2>
               <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-black/60">
                 Field notes get added as real, worthwhile engineering writing

@@ -13,9 +13,9 @@ image: "/topics/environment-variables/env-var-per-environment-same-code-diagram.
 const dbPassword = "prod-password-123";
 ```
 
-This works. It also means the password is now sitting in your source code, in your git history forever even if you delete the line later, visible to anyone with repo access, and identical whether the code is running on your laptop or in production. Change the password and you have to edit code and redeploy just to rotate a credential - which means, in practice, nobody rotates it.
+This works. It also means the password is now sitting in your source code, in your git history forever even if you delete the line later, visible to anyone with repo access, and identical whether the code is running on your laptop or in production. Change the password and you have to edit code and redeploy just to rotate a credential, which means, in practice, nobody rotates it.
 
-Environment variables exist to pull exactly this kind of value out of the code entirely. The code says "read whatever's in `DB_PASSWORD`" - the actual value lives outside the code, injected by whatever's running it.
+Environment variables exist to pull exactly this kind of value out of the code entirely. The code says "read whatever's in `DB_PASSWORD`". The actual value lives outside the code, injected by whatever's running it.
 
 ```js
 const dbPassword = process.env.DB_PASSWORD;
@@ -25,26 +25,26 @@ Same code, but now the actual secret can be different in every environment, neve
 
 ## What an environment variable actually is
 
-It's a key-value pair that the operating system (or whatever's launching your process - a shell, a container runtime, a hosting platform) makes available to a running program. Nothing fancier than that. Set one before starting a process, and that process can read it:
+It's a key-value pair that the operating system (or whatever's launching your process: a shell, a container runtime, a hosting platform) makes available to a running program. Nothing fancier than that. Set one before starting a process, and that process can read it:
 
 ```bash
 DB_PASSWORD=secret123 node server.js
 ```
 
-In local development, a `.env` file is the common convention - a plain text file of `KEY=value` lines that a library like `dotenv` loads into `process.env` at startup, so you don't have to type them out by hand every time.
+In local development, a `.env` file is the common convention, a plain text file of `KEY=value` lines that a library like `dotenv` loads into `process.env` at startup, so you don't have to type them out by hand every time.
 
 <Callout>
-A `.env` file should never be committed to git. It's so common to accidentally commit one anyway that `.gitignore` templates for almost every language and framework exclude it by default - worth checking that yours actually does, rather than assuming.
+A `.env` file should never be committed to git. It's so common to accidentally commit one anyway that `.gitignore` templates for almost every language and framework exclude it by default, worth checking that yours actually does, rather than assuming.
 </Callout>
 
 ## Config, not just secrets
 
-Environment variables aren't only for secrets - they're for anything that legitimately differs between where the code is running: a database URL that points somewhere different in staging versus production, a feature flag that's on in one environment and off in another, the port the server listens on.
+Environment variables aren't only for secrets. They're for anything that legitimately differs between where the code is running: a database URL that points somewhere different in staging versus production, a feature flag that's on in one environment and off in another, the port the server listens on.
 
 The underlying principle (formalized as one of the points in the well-known "twelve-factor app" methodology) is: the code should be identical everywhere it runs. What changes between environments should live entirely in configuration, never in a branch of code that checks "if we're in production, do X."
 
 Reaching for `process.env.SOMETHING` at the point of use means a typo or a
-missing variable surfaces whenever that line first executes - which might be a
+missing variable surfaces whenever that line first executes, which might be a
 request handler nobody hits until Friday night. Reading everything once at
 startup moves that failure to boot time, where a deploy fails loudly instead:
 
@@ -72,7 +72,7 @@ startup moves that failure to boot time, where a deploy fails loudly instead:
     {
       lines: "1",
       title: "Where this file sits in the startup order",
-      detail: "The object on line 11 is built the moment this module is first imported, so everything below runs before the server binds a port. That timing is the whole point - it is what turns a config mistake into a failed startup instead of a failed request.",
+      detail: "The object on line 11 is built the moment this module is first imported, so everything below runs before the server binds a port. That timing is the whole point. It is what turns a config mistake into a failed startup instead of a failed request.",
     },
     {
       lines: "3-9",
@@ -97,7 +97,7 @@ startup moves that failure to boot time, where a deploy fails loudly instead:
     {
       lines: "15-16",
       title: "Defaults and booleans",
-      detail: "Optional values get a sensible default rather than an assertion. Booleans need the explicit comparison on line 16 because every non-empty string is truthy - Boolean(process.env.ENABLE_SIGNUPS) would be true for the literal string 'false'.",
+      detail: "Optional values get a sensible default rather than an assertion. Booleans need the explicit comparison on line 16 because every non-empty string is truthy: Boolean(process.env.ENABLE_SIGNUPS) would be true for the literal string 'false'.",
     },
   ]}
 />
@@ -108,6 +108,6 @@ which is the list you want when setting up a new environment.
 
 ## What still shouldn't go in an environment variable
 
-Not everything belongs here. Environment variables are plain text, readable by anything with access to the process, and not encrypted at rest by default in most setups. For genuinely sensitive secrets at any real scale - production database credentials, signing keys - dedicated secrets managers (AWS Secrets Manager, HashiCorp Vault, or a cloud provider's equivalent) exist specifically because "just an env var" doesn't give you rotation, access auditing, or fine-grained permissions.
+Not everything belongs here. Environment variables are plain text, readable by anything with access to the process, and not encrypted at rest by default in most setups. For genuinely sensitive secrets at any real scale (production database credentials, signing keys), dedicated secrets managers (AWS Secrets Manager, HashiCorp Vault, or a cloud provider's equivalent) exist specifically because "just an env var" doesn't give you rotation, access auditing, or fine-grained permissions.
 
 For a side project or a small team, environment variables plus a `.env` file kept out of git is a completely reasonable stopping point. The distinction to hold onto is: environment variables move secrets *out of code*. A secrets manager moves them *out of plain text* too. Different problems, and you don't need the second one until the first one stops being enough.

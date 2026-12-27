@@ -4,8 +4,10 @@ import DesignCredit from "@/modules/components/common/design-credit";
 import FooterWordmark from "@/modules/components/common/footer-wordmark";
 import TurningArrow from "@/modules/components/common/turning-arrow";
 import CaseStudyMap from "@/modules/components/home/case-study-map";
+import FaqList from "@/modules/components/home/faq-list";
 import HeroMotion from "@/modules/components/home/hero-motion";
 import LearnerStack from "@/modules/components/home/learner-stack";
+import ToolCards from "@/modules/components/home/tool-cards";
 import TopicCards from "@/modules/components/home/topic-cards";
 import { ShelfBanner } from "@/modules/components/shelf/shelf-promo";
 import { SocialLinks } from "@/modules/components/common/site-footer";
@@ -34,7 +36,7 @@ const CornerMark = ({ className }: { className: string }) => (
 const faqs = [
   {
     question: "Is Backend Engineer actually free?",
-    answer: "Yes, all of it - no paywall, no signup wall.",
+    answer: "Yes, all of it. No paywall, no signup wall.",
     schemaAnswer:
       "Yes, all of it. No paywall, no signup wall on the lessons themselves. The newsletter is optional, not a gate.",
   },
@@ -53,9 +55,9 @@ const faqs = [
   {
     question: "How much of the curriculum is live right now?",
     answer:
-      "52 lessons across five phases - fundamentals, runtimes, protocols and APIs, data structures in backend context, and data storage.",
+      "52 lessons across five phases: fundamentals, runtimes, protocols and APIs, data structures in backend context, and data storage.",
     schemaAnswer:
-      "Backend fundamentals, language runtimes, protocols and APIs, data structures in backend context, and data storage are live now - 52 lessons across five phases. Distributed systems, cloud infrastructure, and production engineering are planned but not yet published.",
+      "Backend fundamentals, language runtimes, protocols and APIs, data structures in backend context, and data storage are live now, with 52 lessons across five phases. Distributed systems, cloud infrastructure, and production engineering are planned but not yet published.",
   },
   {
     question: "Is it just lessons, or is there anything hands-on?",
@@ -105,8 +107,8 @@ export default function Home() {
 
               <p className="mt-4 max-w-lg text-pretty text-lg leading-normal text-black/70">
                 A backend engineer&rsquo;s library for learning backend
-                engineering and system design - from what a server actually is,
-                to the first request, to the last deployed container.
+                engineering and system design, from what a server actually is
+                to the first request to the last deployed container.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">
@@ -133,7 +135,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="px-5 pb-20 pt-8 text-black sm:px-8 lg:px-12 lg:pb-28 lg:pt-10">
+      <section className="px-5 py-8 text-black sm:px-8 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
@@ -149,7 +151,7 @@ export default function Home() {
       </section>
 
       {/* Real company architecture case studies */}
-      <section className="px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+      <section className="px-5 pb-20 pt-8 sm:px-8 lg:px-12 lg:pb-28 lg:pt-10">
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
@@ -162,125 +164,24 @@ export default function Home() {
           </div>
 
           <CaseStudyMap studies={homeCaseStudies} />
-
-          <p className="mt-12 text-center">
-            <Link
-              href="/architecture"
-              className="text-base font-semibold text-black/80 underline decoration-black/25 underline-offset-[6px] transition-colors hover:text-black hover:decoration-black"
-            >
-              See every case study
-            </Link>
-          </p>
         </div>
       </section>
 
       {/* The Shelf - handbook promo */}
       <ShelfBanner placement="home" />
 
-      {/* Rationale Section: Why Visuals? */}
-      <section className="px-5 py-20 bg-white/20 sm:px-8 lg:px-12 lg:py-28">
+      {/* More than lessons: the tools around the curriculum */}
+      <section className="px-5 pb-16 pt-8 text-black sm:px-8 lg:px-12 lg:pb-20 lg:pt-10">
         <div className="mx-auto max-w-6xl">
-          <div className="max-w-3xl">
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-              Why learn backend engineering here
-            </span>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-black sm:text-5xl">
-              Because a mental model is worth a thousand lines of log files.
-            </h2>
-            <p className="mt-6 text-lg leading-relaxed text-black/65">
-              Traditional computer science resources are either too abstractly academic or too hyper-focused on syntax. Backend Engineer bridges that gap for backend engineers and backend developers of every level, using clean, interactive illustrations that explain the invisible mechanics of scalable computing, system design, and cloud architecture.
-            </p>
-          </div>
-
-          <div className="mt-16 grid gap-8 sm:grid-cols-3">
-            {[
-              ["Visual First", "We map the invisible data flows, cache states, and network routing visually so they click instantly."],
-              ["Deep but Readable", "Written for engineers who want to understand the 'why' behind infrastructure decisions without reading research papers."],
-              ["Always Free", "High-quality, independent engineering education should be open to all developers, everywhere."]
-            ].map(([title, desc]) => (
-              <div key={title} className="border-t border-black/10 pt-6">
-                <h4 className="font-semibold text-black">{title}</h4>
-                <p className="mt-3 text-sm leading-relaxed text-black/60">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* More than lessons - Canvas, Build It, Concepts, Cloud */}
-      <section className="px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-2xl">
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
               More than lessons
-            </span>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-black sm:text-5xl">
-              A workspace, not just a reading list.
+            </p>
+            <h2 className="mt-5 text-balance text-3xl font-medium leading-tight tracking-[-.03em] sm:text-5xl">
+              A <em className="font-normal text-[#ff4d00]">workspace</em>, not just a reading list.
             </h2>
           </div>
-
-          <div className="mt-14 grid gap-5 border-t border-black/15 pt-10 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              {
-                href: "/interview-prep",
-                label: "54 questions",
-                title: "Interview Prep",
-                desc: "Real interview questions, leveled for SDE1, SDE2, and SDE3+/Senior - each one tied to the full lesson behind it, not a generic list.",
-              },
-              {
-                href: "/canvas",
-                label: "Interactive",
-                title: "System Design Canvas",
-                desc: "Drag components onto a canvas, wire them into a system, and run a load simulation that shows exactly where it breaks - and why.",
-              },
-              {
-                href: "/build",
-                label: "3 projects",
-                title: "Build It",
-                desc: "A rate limiter, a URL shortener, a real-time chat server - each with a real implementation guide, not just a spec.",
-              },
-              {
-                href: "/concepts",
-                label: "36 terms",
-                title: "Glossary",
-                desc: "Backend terms defined in plain English - idempotency, backpressure, p99 latency - each linked back to the full lesson.",
-              },
-              {
-                href: "/cloud",
-                label: "18 categories",
-                title: "AWS vs GCP vs Azure",
-                desc: "Cloud services mapped by what they actually do, organized by category instead of vendor marketing names.",
-              },
-              {
-                href: "/deep-dives",
-                label: "12 explainers",
-                title: "Deep Dives",
-                desc: "How VPNs, cloud gaming, BitTorrent, and video streaming actually work - standalone explainers, same no-fluff style as everything else here.",
-              },
-            ].map((tool) => (
-              <Link
-                key={tool.href}
-                href={tool.href}
-                className="group flex flex-col justify-between rounded-4xl border border-black/15 bg-white/35 p-8 transition hover:-translate-y-1 hover:bg-white"
-              >
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#ff4d00]">
-                    {tool.label}
-                  </p>
-                  <h3 className="mt-4 text-2xl font-semibold tracking-tight">
-                    {tool.title}
-                  </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-black/65">
-                    {tool.desc}
-                  </p>
-                </div>
-                <div className="mt-8 flex items-center justify-between border-t border-black/10 pt-4 text-xs font-semibold uppercase tracking-wider">
-                  <span>Open</span>
-                  <Arrow />
-                </div>
-              </Link>
-            ))}
-          </div>
+          <ToolCards />
         </div>
       </section>
 
@@ -299,51 +200,31 @@ export default function Home() {
             <p>
               Most backend resources are either academic papers or shallow
               tutorials that skip the &ldquo;why.&rdquo; This site starts from
-              the parts nobody explains - what a server actually is, why HTTP
-              forgets you - and builds up to real system design, visually.
+              the parts nobody explains, like what a server actually is and why
+              HTTP forgets you, and builds up to real system design, visually.
             </p>
             <p className="text-white/45">
-              No paywall, on any of it. 52 lessons live across five phases -
+              No paywall, on any of it. 52 lessons live across five phases:
               fundamentals, runtimes, protocols and APIs, data structures in
-              backend context, and data storage - with distributed systems
-              being written next.
+              backend context, and data storage. Distributed systems are being
+              written next.
             </p>
           </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="bg-white/20 px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-2xl">
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
-              Before you dive in
-            </span>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-black sm:text-5xl">
-              Questions people usually ask first.
+      <section className="px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+        <div className="mx-auto max-w-4xl">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">
+              FAQs
+            </p>
+            <h2 className="mt-5 text-3xl font-medium leading-tight tracking-[-.03em] text-black sm:text-5xl">
+              Got <em className="font-normal text-[#ff4d00]">questions?</em>
             </h2>
           </div>
-          <div className="mt-14 grid gap-x-12 gap-y-10 border-t border-black/15 pt-10 md:grid-cols-2">
-            {faqs.map(({ question, answer }) => (
-              <div key={question}>
-                <h3 className="text-lg font-semibold tracking-tight text-black">
-                  {question}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-black/60">
-                  {answer}
-                </p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-14 border-t border-black/15 pt-8 text-sm text-black/55">
-            Still have a question?{" "}
-            <a
-              href="mailto:support@backendengineer.in"
-              className="font-semibold text-black underline decoration-black/25 underline-offset-4 hover:decoration-black"
-            >
-              support@backendengineer.in
-            </a>
-          </p>
+          <FaqList faqs={faqs.map(({ question, answer }) => ({ question, answer }))} />
         </div>
       </section>
 

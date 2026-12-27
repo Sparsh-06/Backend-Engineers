@@ -23,7 +23,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 5,
     costPerInstanceMonthly: 20,
     tips: [
-      "Cache behavior is controlled by cache-control headers and page rules - a misconfigured header is the most common reason a CDN 'isn't caching.'",
+      "Cache behavior is controlled by cache-control headers and page rules. A misconfigured header is the most common reason a CDN 'isn't caching.'",
     ],
   },
   {
@@ -45,7 +45,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 2,
     costPerInstanceMonthly: 15,
     tips: [
-      "Self-managed - you're responsible for the box's own availability, which is why a single instance is flagged as a SPOF here.",
+      "Self-managed: you're responsible for the box's own availability, which is why a single instance is flagged as a SPOF here.",
       "Layer 7 (HTTP-aware) routing lets it route by path or header, not just forward raw TCP connections.",
     ],
   },
@@ -68,7 +68,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 3,
     costPerInstanceMonthly: 25,
     tips: [
-      "Managed by AWS - its own scaling and failover are handled for you, so a single 'instance' of it is less of a real SPOF than the generic model here assumes.",
+      "Managed by AWS: its own scaling and failover are handled for you, so a single 'instance' of it is less of a real SPOF than the generic model here assumes.",
       "Billed per hour plus per load-balancer capacity unit, so cost grows with traffic rather than staying flat.",
     ],
   },
@@ -80,7 +80,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 4,
     costPerInstanceMonthly: 25,
     tips: [
-      "Single-threaded event loop - a CPU-bound request (heavy computation, parsing a huge payload) blocks every other request on that process until it finishes.",
+      "Single-threaded event loop: a CPU-bound request (heavy computation, parsing a huge payload) blocks every other request on that process until it finishes.",
       "I/O-bound workloads, the common case for a typical API, get good throughput per process because the event loop isn't blocked waiting on network or disk.",
     ],
   },
@@ -116,8 +116,8 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 5,
     costPerInstanceMonthly: 30,
     tips: [
-      "JIT warm-up means throughput ramps up after startup - the steady-state number modeled here doesn't capture cold-start behavior.",
-      "GC tuning is a real lever on this platform - a misconfigured heap is a common source of latency spikes under load.",
+      "JIT warm-up means throughput ramps up after startup. The steady-state number modeled here doesn't capture cold-start behavior.",
+      "GC tuning is a real lever on this platform. A misconfigured heap is a common source of latency spikes under load.",
     ],
   },
   {
@@ -128,7 +128,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 0.5,
     costPerInstanceMonthly: 15,
     tips: [
-      "In-memory by default - data is lost on restart unless RDB snapshots or AOF persistence are explicitly configured.",
+      "In-memory by default: data is lost on restart unless RDB snapshots or AOF persistence are explicitly configured.",
       "Single-threaded for command execution, so one slow command (a large KEYS scan, for example) blocks everything else on that instance.",
     ],
   },
@@ -140,7 +140,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 0.4,
     costPerInstanceMonthly: 12,
     tips: [
-      "Pure cache with no persistence option at all - a restart always means starting from an empty cache.",
+      "Pure cache with no persistence option at all. A restart always means starting from an empty cache.",
       "Multi-threaded, which can give it an edge over Redis for simple key-value workloads on multi-core machines.",
     ],
   },
@@ -152,7 +152,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 3,
     costPerInstanceMonthly: 40,
     tips: [
-      "Ordering is only guaranteed within a partition - messages across partitions can be processed out of order, which is why partition-key choice matters.",
+      "Ordering is only guaranteed within a partition. Messages across partitions can be processed out of order, which is why partition-key choice matters.",
       "Designed to retain messages for a configured window rather than deleting them on consume, so consumers can replay history.",
     ],
   },
@@ -164,7 +164,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 2,
     costPerInstanceMonthly: 25,
     tips: [
-      "A message is typically removed once acknowledged - it's a traditional queue model, not a replayable log like Kafka.",
+      "A message is typically removed once acknowledged. It's a traditional queue model, not a replayable log like Kafka.",
       "Exchanges and bindings let you do routing (fan-out, topic-based) that's harder to express with a plain FIFO queue.",
     ],
   },
@@ -176,7 +176,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 10,
     costPerInstanceMonthly: 10,
     tips: [
-      "Standard queues (the default) give at-least-once delivery and best-effort ordering - use a FIFO queue if strict ordering is required.",
+      "Standard queues (the default) give at-least-once delivery and best-effort ordering. Use a FIFO queue if strict ordering is required.",
       "Fully managed, so the instance-count framing here is more about logical throughput than a physical box you'd need to keep alive yourself.",
     ],
   },
@@ -189,7 +189,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     costPerInstanceMonthly: 30,
     tips: [
       "Schema enforcement catches a lot of data-integrity bugs at write time that a schemaless store would let through silently.",
-      "Vertical scaling (a bigger instance) is far easier than horizontal - sharding a relational database is a real engineering project, not a config flag.",
+      "Vertical scaling (a bigger instance) is far easier than horizontal. Sharding a relational database is a real engineering project, not a config flag.",
     ],
   },
   {
@@ -211,7 +211,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 4,
     costPerInstanceMonthly: 35,
     tips: [
-      "Schema flexibility means a field's type or presence can drift across documents over time - bugs a relational schema would catch at write time show up later instead.",
+      "Schema flexibility means a field's type or presence can drift across documents over time. Bugs a relational schema would catch at write time show up later instead.",
       "Horizontal scaling (sharding) is a first-class, built-in feature, unlike bolting sharding onto a relational database after the fact.",
     ],
   },
@@ -223,7 +223,7 @@ export const canvasTechnologies: CanvasTechnologyDef[] = [
     latencyMs: 6,
     costPerInstanceMonthly: 20,
     tips: [
-      "Fully managed and scales horizontally by design, but access patterns are constrained by the partition/sort key chosen at table-design time - adding a new query pattern later isn't free.",
+      "Fully managed and scales horizontally by design, but access patterns are constrained by the partition/sort key chosen at table-design time. Adding a new query pattern later isn't free.",
       "Pay-per-request or provisioned-capacity pricing means real cost is traffic-shaped, unlike the flat number modeled here.",
     ],
   },

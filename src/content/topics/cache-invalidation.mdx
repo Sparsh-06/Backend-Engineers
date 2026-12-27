@@ -10,7 +10,7 @@ group: "data-storage"
 
 Think about the food in your fridge. Some of it reaches its date and you throw it out. Some you throw out early, because you know it's gone bad. And sometimes the fridge is just full, and something has to go to make room.
 
-A cache works the same way. When the date runs out, that's **expiration**. When you remove something because the real data changed, that's **invalidation**. When the cache runs out of space and picks something to drop, that's **eviction** - and that's the one that surprises people, because you didn't choose when it happens.
+A cache works the same way. When the date runs out, that's **expiration**. When you remove something because the real data changed, that's **invalidation**. When the cache runs out of space and picks something to drop, that's **eviction**, and that's the one that surprises people, because you didn't choose when it happens.
 
 ## How long should you keep something?
 
@@ -121,7 +121,7 @@ You can also refresh the list a little *before* it expires. One request quietly 
 
 ## When everything expires together
 
-Say you fill the cache right after a deploy and give everything a TTL of one hour. Exactly one hour later, all of it disappears in the same moment, and your database gets hit by everything at once. This one is called a cache avalanche, and the fix is almost funny - add a bit of randomness:
+Say you fill the cache right after a deploy and give everything a TTL of one hour. Exactly one hour later, all of it disappears in the same moment, and your database gets hit by everything at once. This one is called a cache avalanche, and the fix is almost funny. Add a bit of randomness:
 
 ```js
 const ttl = 3600 + Math.floor(Math.random() * 600); // 60 to 70 minutes
@@ -146,6 +146,6 @@ The reading code doesn't need to change, because `JSON.parse("null")` simply giv
 
 ## Telling them apart when something's on fire
 
-If the same query shows up again and again at regular times, it's a stampede. If lots of different queries hit the database all at once, it's an avalanche. If you see a steady stream of requests for things that don't exist, it's penetration. And if your hit ratio is slowly sinking while evictions go up, nothing is broken - your cache is just too small.
+If the same query shows up again and again at regular times, it's a stampede. If lots of different queries hit the database all at once, it's an avalanche. If you see a steady stream of requests for things that don't exist, it's penetration. And if your hit ratio is slowly sinking while evictions go up, nothing is broken. Your cache is just too small.
 
 Put three lines on one graph: how often the cache has the answer, how many things are being evicted, and how many queries reach the database. Most cache problems are easy to spot when you can see all three together.

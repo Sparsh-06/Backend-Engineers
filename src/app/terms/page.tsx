@@ -83,7 +83,7 @@ export default function TermsPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1227185&theme=light&t=1787249936641"
-                  alt="Backend Engineer - Backend engineering, explained visually | Product Hunt"
+                  alt="Backend Engineer: Backend engineering, explained visually | Product Hunt"
                   width={150}
                   height={32}
                   className="h-10 w-auto"

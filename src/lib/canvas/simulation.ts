@@ -144,21 +144,21 @@ function detectConsistencyRisks(nodes: CanvasFlowNode[]): CanvasConsistencyNote[
       notes.push({
         nodeId: node.id,
         message:
-          "Caches need an invalidation strategy - stale data sticks around until something explicitly evicts or expires it.",
+          "Caches need an invalidation strategy. Stale data sticks around until something explicitly evicts or expires it.",
       });
     }
     if (node.data.type === "database" && node.data.instances >= 2) {
       notes.push({
         nodeId: node.id,
         message:
-          "Multiple database instances aren't automatically in sync - this needs an explicit replication or sharding strategy.",
+          "Multiple database instances aren't automatically in sync. This needs an explicit replication or sharding strategy.",
       });
     }
     if (node.data.type === "queue" && node.data.instances >= 2) {
       notes.push({
         nodeId: node.id,
         message:
-          "Multiple queue instances/partitions mean ordering isn't guaranteed globally - pick partition keys deliberately if order matters.",
+          "Multiple queue instances/partitions mean ordering isn't guaranteed globally. Pick partition keys deliberately if order matters.",
       });
     }
   }
@@ -235,7 +235,7 @@ export function runSimulation(
       utilization,
       status,
       isSpof,
-      spofReason: isSpof ? "Only 1 instance - no failover if it goes down" : undefined,
+      spofReason: isSpof ? "Only 1 instance: no failover if it goes down" : undefined,
     };
   }
 

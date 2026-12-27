@@ -10,7 +10,7 @@ group: "data-storage"
 
 You keep looking up the same phone number, so you write it on a sticky note and put it on your monitor. Now you save a minute every time you call. Then one day the number changes. Your contact list gets updated, the note doesn't, and you spend the morning calling a stranger.
 
-That's caching in one picture. Your database is the contact list, and it's always right. The cache is the sticky note - quick to read, and only *probably* right. Every caching pattern is a different answer to two questions: who writes the note, and what happens to it when the number changes?
+That's caching in one picture. Your database is the contact list, and it's always right. The cache is the sticky note, quick to read, and only *probably* right. Every caching pattern is a different answer to two questions: who writes the note, and what happens to it when the number changes?
 
 ## Cache-aside: the one you'll use most
 
@@ -75,7 +75,7 @@ async function updatePrice(id, price) {
 }
 ```
 
-Here's why. Say two people change the price at almost the same time, first to 100 and then to 120. The database ends up with 120. But the two messages to the cache travel separately, and the second one can arrive first - so the cache ends up with 100 and stays wrong. If both messages only say "delete it," the order doesn't matter. The cache is empty either way, and the next reader gets the right price from the database.
+Here's why. Say two people change the price at almost the same time, first to 100 and then to 120. The database ends up with 120. But the two messages to the cache travel separately, and the second one can arrive first, so the cache ends up with 100 and stays wrong. If both messages only say "delete it," the order doesn't matter. The cache is empty either way, and the next reader gets the right price from the database.
 
 The order of the two lines matters as well. Change the database first, then delete from the cache. If you delete first, someone can come along before your change is saved, find the cache empty, read the old price, and put it right back.
 
@@ -93,7 +93,7 @@ For most things that's good enough. For the few places where it isn't, like the 
 
 This is the same idea, except your app only ever talks to the cache. When something is missing, the cache fetches it from the database by itself. Your code gets simpler, because the "check, then fetch, then save" steps aren't repeated all over the place.
 
-Redis doesn't do this on its own, but many caching libraries do. A CDN is a good everyday example - you ask it for a page, and if it doesn't have one, it goes and gets it from your server.
+Redis doesn't do this on its own, but many caching libraries do. A CDN is a good everyday example: you ask it for a page, and if it doesn't have one, it goes and gets it from your server.
 
 ## Write-through: update both before you answer
 
@@ -117,6 +117,6 @@ Just be careful if the thing you're changing might already be in the cache. Then
 
 ## Which one should you use?
 
-Start with cache-aside. Delete on every change, always set an expiry, and you'll be fine for a long time. The others are worth it once you can point at the exact problem they solve for you - slow writes, or the same fetching code copied into twenty functions.
+Start with cache-aside. Delete on every change, always set an expiry, and you'll be fine for a long time. The others are worth it once you can point at the exact problem they solve for you: slow writes, or the same fetching code copied into twenty functions.
 
 There's one thing none of these handle: a very popular item disappears from the cache, and a thousand people ask for it in the same second. That's [the next lesson](/topics/cache-invalidation).

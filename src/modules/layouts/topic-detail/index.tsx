@@ -187,7 +187,7 @@ export default function TopicDetail(props: TopicDetailProps) {
               <div className="mt-8 overflow-hidden rounded-2xl border border-black/15">
                 <Image
                   src={image}
-                  alt={`${title} - diagram`}
+                  alt={`${title} diagram`}
                   width={1200}
                   height={630}
                   className="h-auto w-full"
@@ -341,7 +341,7 @@ export default function TopicDetail(props: TopicDetailProps) {
                     Interview prep
                   </p>
                   <p className="mt-1.5 text-sm text-black/65">
-                    This topic comes up in interviews - {interviewQuestionCount} questions, leveled by role.
+                    This topic comes up in interviews: {interviewQuestionCount} questions, leveled by role.
                   </p>
                 </div>
                 <Link

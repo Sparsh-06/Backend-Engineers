@@ -11,7 +11,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "API",
     slug: "api",
     definition:
-      "A defined way for one piece of code to ask another to do something, without needing to know how it happens internally. Not a specific technology - a function signature, a library's exports, and a REST endpoint are all APIs.",
+      "A defined way for one piece of code to ask another to do something, without needing to know how it happens internally. Not a specific technology. A function signature, a library's exports, and a REST endpoint are all APIs.",
     relatedTopicSlug: "what-is-an-api",
   },
   {
@@ -25,21 +25,21 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Blocking",
     slug: "blocking",
     definition:
-      "A function call that stops all other work until it finishes - like a phone call where you wait in silence for an answer. The opposite of non-blocking, where you start the work and move on immediately.",
+      "A function call that stops all other work until it finishes, like a phone call where you wait in silence for an answer. The opposite of non-blocking, where you start the work and move on immediately.",
     relatedTopicSlug: "sync-vs-async",
   },
   {
     term: "Cache",
     slug: "cache",
     definition:
-      "A copy of data kept somewhere faster to read from than its original source, so repeated requests don't have to pay the full cost every time. Deliberately allowed to be wrong or empty - a cache miss should never be treated as an error.",
+      "A copy of data kept somewhere faster to read from than its original source, so repeated requests don't have to pay the full cost every time. Deliberately allowed to be wrong or empty. A cache miss should never be treated as an error.",
     relatedTopicSlug: "backend-components",
   },
   {
     term: "CAP theorem",
     slug: "cap-theorem",
     definition:
-      "The rule that a distributed system can't guarantee Consistency, Availability, and Partition tolerance all at once during a network split - it has to give one up. Partition tolerance usually isn't optional, so in practice the real choice is between consistency and availability.",
+      "The rule that a distributed system can't guarantee Consistency, Availability, and Partition tolerance all at once during a network split. It has to give one up. Partition tolerance usually isn't optional, so in practice the real choice is between consistency and availability.",
   },
   {
     term: "Circuit breaker",
@@ -51,7 +51,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Client-server model",
     slug: "client-server-model",
     definition:
-      "The basic shape of almost every network interaction: whoever asks is the client, whoever answers is the server. Roles, not fixed machines - the same program can be both depending on which direction you look.",
+      "The basic shape of almost every network interaction: whoever asks is the client, whoever answers is the server. Roles, not fixed machines. The same program can be both depending on which direction you look.",
     relatedTopicSlug: "client-server-model",
   },
   {
@@ -64,14 +64,14 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Concurrency",
     slug: "concurrency",
     definition:
-      "Multiple tasks in progress at once, not necessarily happening at the exact same instant - like juggling several conversations by switching between them. Different from parallelism, which means truly simultaneous.",
+      "Multiple tasks in progress at once, not necessarily happening at the exact same instant, like juggling several conversations by switching between them. Different from parallelism, which means truly simultaneous.",
     relatedTopicSlug: "sync-vs-async",
   },
   {
     term: "Connection pooling",
     slug: "connection-pooling",
     definition:
-      "Reusing a small set of already-open database connections across many requests, instead of opening and closing a new one every time - opening a connection is far more expensive than using one that's already there.",
+      "Reusing a small set of already-open database connections across many requests, instead of opening and closing a new one every time. Opening a connection is far more expensive than using one that's already there.",
     relatedTopicSlug: "connection-pooling",
   },
   {
@@ -91,7 +91,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Dead letter queue",
     slug: "dead-letter-queue",
     definition:
-      "A holding queue for messages that failed processing too many times, so a broken message isn't retried forever or silently dropped - it gets set aside for a human or a separate process to look at.",
+      "A holding queue for messages that failed processing too many times, so a broken message isn't retried forever or silently dropped. It gets set aside for a human or a separate process to look at.",
   },
   {
     term: "DNS",
@@ -104,14 +104,14 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Event loop",
     slug: "event-loop",
     definition:
-      "The mechanism that lets a single-threaded runtime like Node.js handle many operations at once by never sitting idle - it starts slow work, moves on, and comes back when a result is ready.",
+      "The mechanism that lets a single-threaded runtime like Node.js handle many operations at once by never sitting idle. It starts slow work, moves on, and comes back when a result is ready.",
     relatedTopicSlug: "nodejs-event-loop",
   },
   {
     term: "Eventual consistency",
     slug: "eventual-consistency",
     definition:
-      "A guarantee that if no new writes happen, every replica of the data will eventually agree - just not necessarily the instant a write happens. The tradeoff distributed systems make for speed and availability over always being perfectly up to date.",
+      "A guarantee that if no new writes happen, every replica of the data will eventually agree, just not necessarily the instant a write happens. The tradeoff distributed systems make for speed and availability over always being perfectly up to date.",
   },
   {
     term: "Feature flag",
@@ -136,21 +136,21 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Idempotency",
     slug: "idempotency",
     definition:
-      "The property of an operation where doing it multiple times has the same effect as doing it once - like pressing an elevator button repeatedly. Critical for safely retrying requests over an unreliable network.",
+      "The property of an operation where doing it multiple times has the same effect as doing it once, like pressing an elevator button repeatedly. Critical for safely retrying requests over an unreliable network.",
     relatedTopicSlug: "idempotency",
   },
   {
     term: "Latency",
     slug: "latency",
     definition:
-      "How long one specific operation takes to complete, from request to response. Different from throughput, which measures total work done over time - a system can be excellent at one and mediocre at the other.",
+      "How long one specific operation takes to complete, from request to response. Different from throughput, which measures total work done over time. A system can be excellent at one and mediocre at the other.",
     relatedTopicSlug: "latency-vs-throughput",
   },
   {
     term: "Leader election",
     slug: "leader-election",
     definition:
-      "The process a distributed system uses to pick one node to coordinate a task - like accepting writes - and to automatically pick a new one if that node disappears.",
+      "The process a distributed system uses to pick one node to coordinate a task (like accepting writes) and to automatically pick a new one if that node disappears.",
   },
   {
     term: "Load balancer",
@@ -162,21 +162,21 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Message queue",
     slug: "message-queue",
     definition:
-      "A component that lets one part of a system hand off work to another without waiting for it to finish immediately - the sender moves on right away, and a separate worker processes the job whenever it gets to it.",
+      "A component that lets one part of a system hand off work to another without waiting for it to finish immediately. The sender moves on right away, and a separate worker processes the job whenever it gets to it.",
     relatedTopicSlug: "backend-components",
   },
   {
     term: "Middleware",
     slug: "middleware",
     definition:
-      "Code that runs between a request arriving and your actual logic handling it - checking auth, logging, parsing the body. A pipeline of small steps a request passes through before reaching its final handler.",
+      "Code that runs between a request arriving and your actual logic handling it: checking auth, logging, parsing the body. A pipeline of small steps a request passes through before reaching its final handler.",
     relatedTopicSlug: "what-is-middleware",
   },
   {
     term: "Observability",
     slug: "observability",
     definition:
-      "The ability to understand what's happening inside a running system from what it outputs - logs, metrics, and traces - without having to guess or reproduce the problem locally.",
+      "The ability to understand what's happening inside a running system from what it outputs (logs, metrics, and traces) without having to guess or reproduce the problem locally.",
   },
   {
     term: "P99 latency",
@@ -221,14 +221,14 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Throughput",
     slug: "throughput",
     definition:
-      "The total amount of work a system completes over a given period - requests per second, jobs processed per hour. Optimizing for throughput can sometimes make individual latency worse, and vice versa.",
+      "The total amount of work a system completes over a given period: requests per second, jobs processed per hour. Optimizing for throughput can sometimes make individual latency worse, and vice versa.",
     relatedTopicSlug: "latency-vs-throughput",
   },
   {
     term: "TLS handshake",
     slug: "tls-handshake",
     definition:
-      "The exchange that happens right after a connection opens, where a client and server agree on encryption keys before any real data is sent - the reason HTTPS costs a bit more time upfront than plain HTTP.",
+      "The exchange that happens right after a connection opens, where a client and server agree on encryption keys before any real data is sent, the reason HTTPS costs a bit more time upfront than plain HTTP.",
     relatedTopicSlug: "url-to-response",
   },
   {
@@ -242,7 +242,7 @@ export const glossaryTerms: GlossaryTerm[] = [
     term: "Write-ahead log",
     slug: "write-ahead-log",
     definition:
-      "A durability trick where a database writes down what it's about to do, in an append-only log, before actually changing anything - so after a crash it can replay the log and recover exactly where it left off.",
+      "A durability trick where a database writes down what it's about to do, in an append-only log, before actually changing anything, so after a crash it can replay the log and recover exactly where it left off.",
     relatedTopicSlug: "acid-transactions",
   },
 ];

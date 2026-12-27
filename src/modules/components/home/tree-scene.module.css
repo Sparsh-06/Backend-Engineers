@@ -1,0 +1,123 @@
+/* One 6s loop: 42 is compared with the top keys, fits between 30 and 60, and
+   drops down that branch to its match.
+   Plain styles are the finished picture, shown for reduced motion. */
+.search {
+  position: absolute;
+  top: 0;
+  left: 0;
+  offset-path: path("M24 30H200V84C200 112 174 110 174 142");
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+}
+.route {
+  stroke-dasharray: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search {
+    animation: search 6s ease-in-out infinite;
+  }
+  .route {
+    animation: route 6s ease-in-out infinite;
+  }
+  .top {
+    animation: top 6s ease-out infinite;
+  }
+  .match {
+    animation: match 6s ease-out infinite;
+  }
+  .skipped {
+    animation: skipped 6s ease-out infinite;
+  }
+}
+
+@keyframes search {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+    scale: 0.6;
+  }
+  6% {
+    offset-distance: 0%;
+    opacity: 1;
+    scale: 1;
+  }
+  26%,
+  42% {
+    offset-distance: 59.55%;
+    scale: 1;
+  }
+  62% {
+    offset-distance: 100%;
+    scale: 1;
+  }
+  67% {
+    offset-distance: 100%;
+    scale: 1.18;
+  }
+  72%,
+  92% {
+    offset-distance: 100%;
+    opacity: 1;
+    scale: 1;
+  }
+  97%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+    scale: 1;
+  }
+}
+@keyframes route {
+  0%,
+  42% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  56%,
+  92% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  97%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes top {
+  0%,
+  22%,
+  97%,
+  100% {
+    opacity: 0;
+  }
+  28%,
+  92% {
+    opacity: 1;
+  }
+}
+@keyframes match {
+  0%,
+  58%,
+  97%,
+  100% {
+    opacity: 0;
+  }
+  64%,
+  92% {
+    opacity: 1;
+  }
+}
+@keyframes skipped {
+  0%,
+  40%,
+  97%,
+  100% {
+    opacity: 1;
+  }
+  50%,
+  92% {
+    opacity: 0.5;
+  }
+}

@@ -22,7 +22,7 @@ export async function generateMetadata({
   const item = getShelfItem(slug);
   if (!item) return { title: "Not found on the Shelf" };
 
-  const title = `${item.title} - ${item.kind} (${item.pages}-page PDF)`;
+  const title = `${item.title}, ${item.kind} (${item.pages}-page PDF)`;
   const canonical = `/shelf/${slug}`;
 
   return {

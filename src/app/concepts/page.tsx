@@ -7,7 +7,7 @@ import { glossaryTerms } from "@/data/glossary";
 export const metadata: Metadata = {
   title: "Backend Engineering Glossary",
   description:
-    "A plain-English glossary of backend engineering terms - idempotency, backpressure, sharding, p99 latency, and more, each with a real definition and a link to the full lesson.",
+    "A plain-English glossary of backend engineering terms: idempotency, backpressure, sharding, p99 latency, and more, each with a real definition and a link to the full lesson.",
   keywords: [
     "backend engineering glossary",
     "backend terms explained",
@@ -79,7 +79,7 @@ export default function ConceptsPage() {
             Every term, in plain English.
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-black/60">
-            A quick-reference glossary for backend engineering - no jargon
+            A quick-reference glossary for backend engineering, no jargon
             explaining jargon. Each term links to the full lesson when one
             exists.
           </p>

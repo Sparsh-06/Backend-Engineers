@@ -156,7 +156,7 @@ export const topicGroups: TopicGroup[] = [
     slug: "backend-fundamentals",
     title: "Backend fundamentals, before the deep dives",
     description:
-      "The plain-English basics that most tutorials assume you already know - what a server actually is, how a request becomes a response, and who is responsible for what.",
+      "The basics most tutorials skip: what a server is, how requests get answered, and who does what.",
     intro:
       "Start here if terms like process, port, or stateless feel fuzzy. Everything later in this curriculum leans on these ideas.",
     keywords: ["client-server model", "HTTP basics", "request lifecycle", "statelessness"],
@@ -240,7 +240,7 @@ export const topicGroups: TopicGroup[] = [
             defaultPath: ["client-a", "server", "database", "server", "client-a"],
             activePath: ["client-b", "server", "database", "server", "client-b"],
             hint: "hover to swap the client",
-            detail: "The server answers the client, and to do that it becomes a client of the database itself - same ask-work-answer shape, one hop deeper. Nothing about the exchange is remembered once the response is sent, so the second client's request starts from scratch.",
+            detail: "The server answers the client, and to do that it becomes a client of the database itself: same ask-work-answer shape, one hop deeper. Nothing about the exchange is remembered once the response is sent, so the second client's request starts from scratch.",
           },
         ],
       },
@@ -248,7 +248,7 @@ export const topicGroups: TopicGroup[] = [
         slug: "url-to-response",
         title: "What happens when you type a URL and hit enter",
         description:
-          "Follow one request end to end - DNS lookup, connecting to a server, and getting a response back in your browser.",
+          "Follow one request end to end: DNS lookup, connecting to a server, and getting a response back in your browser.",
         keywords: [
           "what happens when you type a url",
           "how DNS works",
@@ -285,7 +285,7 @@ export const topicGroups: TopicGroup[] = [
         slug: "http-basics",
         title: "HTTP basics: methods, status codes, and headers",
         description:
-          "The vocabulary every API speaks - what GET and POST actually mean, why status codes exist, and what headers carry along for the ride.",
+          "The vocabulary every API speaks: what GET and POST actually mean, why status codes exist, and what headers carry along for the ride.",
         keywords: [
           "HTTP methods explained",
           "HTTP status codes explained",
@@ -311,7 +311,7 @@ export const topicGroups: TopicGroup[] = [
             title: "One HTTP exchange, line by line",
             description: "Step through a single request and the response that comes back.",
             steps: [
-              { label: "Request line", detail: "The client opens with a method and a path - GET /users/42. The method is the client stating what it wants done: read it, create it, replace it, remove it." },
+              { label: "Request line", detail: "The client opens with a method and a path: GET /users/42. The method is the client stating what it wants done: read it, create it, replace it, remove it." },
               { label: "Request headers", detail: "Content-Type says how to parse the body, Authorization carries proof of who is asking, Cache-Control says how long the answer may be reused. None of this sits in the body, and all of it changes how the request gets handled." },
               { label: "Server does the work", detail: "The server matches the path to some code, runs it, and decides how it went. Nothing has gone back to the client yet." },
               { label: "Status code", detail: "The response opens with a number in a bucket: 2xx worked, 3xx look elsewhere, 4xx the client sent something wrong, 5xx the server broke. The bucket tells you whose problem it is before you open a single log file." },
@@ -498,7 +498,7 @@ export const topicGroups: TopicGroup[] = [
               summary: "The caller waits, doing nothing, until the answer arrives.",
               points: [
                 "Lines run in the order you wrote them, so the code reads the way it runs.",
-                "Easier to reason about and to debug - one thing is happening at a time.",
+                "Easier to reason about and to debug: one thing is happening at a time.",
                 "The thread sits idle for the entire wait, using no CPU and doing no work.",
                 "One slow database call holds up everything queued behind it.",
               ],
@@ -570,7 +570,7 @@ export const topicGroups: TopicGroup[] = [
             title: "A retry that doesn't charge twice",
             description: "Step through a payment whose response gets lost on the way back.",
             steps: [
-              { label: "Client sends payment", detail: "The client sends POST /payments with an Idempotency-Key header it generated - a unique value identifying this particular attempt." },
+              { label: "Client sends payment", detail: "The client sends POST /payments with an Idempotency-Key header it generated, a unique value identifying this particular attempt." },
               { label: "Server charges the card", detail: "The server processes the payment for real and stores the result next to that key before responding." },
               { label: "Response is lost", detail: "The connection drops on the way back. The client sees a timeout and has no way to tell whether the charge happened or not." },
               { label: "Client retries", detail: "Retrying is the only safe move, and the retry carries the exact same idempotency key as the first attempt." },
@@ -678,9 +678,9 @@ export const topicGroups: TopicGroup[] = [
             title: "One request through the chain",
             description: "Step through what runs before your route handler ever sees the request.",
             steps: [
-              { label: "Request arrives", detail: "A POST /orders request reaches the server. None of your route code has run yet - the request is at the front of the middleware chain." },
+              { label: "Request arrives", detail: "A POST /orders request reaches the server. None of your route code has run yet. The request is at the front of the middleware chain." },
               { label: "logRequest", detail: "Records that the request happened, then calls next() to hand control down the chain. It changes nothing about the request itself." },
-              { label: "requireAuth", detail: "Checks for an authorization header. If it's missing, it responds 401 and never calls next() - the chain stops here and your handler is never reached." },
+              { label: "requireAuth", detail: "Checks for an authorization header. If it's missing, it responds 401 and never calls next(). The chain stops here and your handler is never reached." },
               { label: "parseBody", detail: "Reads the raw request stream and attaches a usable req.body. Your handler can rely on that existing precisely because this ran first." },
               { label: "rateLimit", detail: "Checks whether this client has exceeded its quota. Same power as requireAuth: it can end the request early by responding instead of calling next()." },
               { label: "Your route handler", detail: "Finally runs, with a logged, authenticated, parsed, rate-limited request. Every guarantee it depends on was established by something upstream." },
@@ -900,7 +900,7 @@ export const topicGroups: TopicGroup[] = [
           description: "See how each module system loads and what breaks when they mix.",
           left: {
             label: "CommonJS",
-            summary: "require() and module.exports - synchronous, cached, resolved at runtime.",
+            summary: "require() and module.exports: synchronous, cached, resolved at runtime.",
             points: [
               "require() runs synchronously, right where it's called.",
               "Modules are cached by resolved file path after the first load.",
@@ -910,7 +910,7 @@ export const topicGroups: TopicGroup[] = [
           },
           right: {
             label: "ES modules",
-            summary: "import/export - statically analyzed, resolved before any code runs.",
+            summary: "import/export: statically analyzed, resolved before any code runs.",
             points: [
               "Import/export statements are parsed into a dependency graph up front.",
               "Loading is asynchronous, which is what makes top-level await legal.",
@@ -975,7 +975,7 @@ export const topicGroups: TopicGroup[] = [
             { label: "TCP connection accepted", detail: "libuv accepts the incoming connection and hands Node a raw socket, wrapped as a net.Socket." },
             { label: "Request line and headers parsed", detail: "Bytes arriving on the socket are fed into Node's HTTP parser (llhttp) as they arrive, incrementally, off the wire." },
             { label: "req and res constructed", detail: "Once headers are fully parsed, Node builds an IncomingMessage (req) and ServerResponse (res) and calls your handler." },
-            { label: "Your handler runs", detail: "req is a readable stream for the body; res is a writable stream for the response - your code reads from one and writes to the other." },
+            { label: "Your handler runs", detail: "req is a readable stream for the body; res is a writable stream for the response. Your code reads from one and writes to the other." },
             { label: "Response written", detail: "res.write() and res.end() send bytes back over the same socket, respecting backpressure if the client reads slowly." },
             { label: "Connection kept alive or closed", detail: "With keep-alive, the socket stays open for the next request from the same client instead of closing and reconnecting." },
           ],
@@ -1074,7 +1074,7 @@ export const topicGroups: TopicGroup[] = [
             { label: "SYN-ACK", detail: "The server acknowledges the client's sequence number and sends its own." },
             { label: "ACK", detail: "The client acknowledges the server's sequence number. TCP connection is now established." },
             { label: "ClientHello + key share", detail: "TLS 1.3 starts immediately: the client sends its supported parameters and guesses a key share in the same flight." },
-            { label: "ServerHello + certificate", detail: "The server responds with its own key share, certificate, and encrypted data - all in one round trip." },
+            { label: "ServerHello + certificate", detail: "The server responds with its own key share, certificate, and encrypted data, all in one round trip." },
             { label: "Application data", detail: "Both sides now share a session key. HTTP requests and responses travel encrypted from here on." },
           ],
         },
@@ -1112,7 +1112,7 @@ export const topicGroups: TopicGroup[] = [
               "Requests on one connection are handled strictly in order.",
               "Browsers open up to 6 connections per origin to fake parallelism.",
               "Domain sharding split assets across subdomains just to unlock more connections.",
-              "Headers repeat in full on every request - no shared compression.",
+              "Headers repeat in full on every request, no shared compression.",
             ],
           },
           right: {
@@ -1122,7 +1122,7 @@ export const topicGroups: TopicGroup[] = [
               "Requests and responses interleave as independent streams on one connection.",
               "One slow response no longer blocks others behind it.",
               "HPACK compresses repeated headers using a shared table.",
-              "A single lost TCP packet still stalls every stream - fixed later by HTTP/3 over QUIC.",
+              "A single lost TCP packet still stalls every stream. Fixed later by HTTP/3 over QUIC.",
             ],
           },
         },
@@ -1159,7 +1159,7 @@ export const topicGroups: TopicGroup[] = [
               label: "Resource-oriented",
               summary: "The URL names a thing; the verb says what to do with it.",
               points: [
-                "GET /users/42 reads it, DELETE /users/42 removes it - same URL, different verb.",
+                "GET /users/42 reads it, DELETE /users/42 removes it: same URL, different verb.",
                 "The meaning lives in the method, so the path stays a noun.",
                 "The status code reports the outcome: 200, 201, 404, 409.",
                 "Caches and retry logic can rely on GET and PUT behaving as documented.",
@@ -1235,7 +1235,7 @@ export const topicGroups: TopicGroup[] = [
               points: [
                 "The strings \"id\", \"name\" and \"email\" get re-sent with each message.",
                 "You can curl the endpoint and read the response as-is.",
-                "No schema needed to decode it - the keys describe themselves.",
+                "No schema needed to decode it. The keys describe themselves.",
                 "Parsing means scanning text and looking up keys by name.",
               ],
             },
@@ -1282,7 +1282,7 @@ export const topicGroups: TopicGroup[] = [
             label: "Server-Sent Events",
             summary: "A long-lived HTTP response the server keeps writing to.",
             points: [
-              "Just HTTP with Content-Type: text/event-stream - no special protocol.",
+              "Just HTTP with Content-Type: text/event-stream, no special protocol.",
               "Strictly one-directional: server to client only.",
               "Browsers auto-reconnect and resume via Last-Event-ID for free.",
               "Works through existing proxies and load balancers unmodified.",
@@ -1381,7 +1381,7 @@ export const topicGroups: TopicGroup[] = [
             defaultPath: ["client", "gateway", "orders"],
             activePath: ["client", "gateway", "rejected"],
             hint: "hover to fail the check",
-            detail: "The gateway verifies the token and checks the rate limit before deciding anything else, then routes by path - /orders to the order service, /users to the user service. A request without a valid token gets a 401 from the gateway itself, and no backend service ever hears about it.",
+            detail: "The gateway verifies the token and checks the rate limit before deciding anything else, then routes by path: /orders to the order service, /users to the user service. A request without a valid token gets a 401 from the gateway itself, and no backend service ever hears about it.",
           },
         ],
       },
@@ -1415,7 +1415,7 @@ export const topicGroups: TopicGroup[] = [
             { label: "Redirect to Google", detail: "Your app redirects the user to Google's authorization endpoint with a client_id and redirect_uri." },
             { label: "User approves access", detail: "The user logs into Google (if needed) and approves the permissions your app is requesting." },
             { label: "Authorization code returned", detail: "Google redirects back to your redirect_uri with a short-lived authorization code." },
-            { label: "Code exchanged server-to-server", detail: "Your backend exchanges the code plus a client_secret for an access token - this never touches the browser." },
+            { label: "Code exchanged server-to-server", detail: "Your backend exchanges the code plus a client_secret for an access token. This never touches the browser." },
             { label: "ID token identifies the user", detail: "OIDC's ID token, a JWT with identity claims like sub and email, tells your app who actually logged in." },
             { label: "Access token calls the API", detail: "Your backend uses the access token to fetch the user's profile from Google's API on their behalf." },
           ],
@@ -1459,7 +1459,7 @@ export const topicGroups: TopicGroup[] = [
         slug: "hash-tables",
         title: "Hash tables, and why \"O(1) lookup\" has an asterisk",
         description:
-          "The data structure behind almost every cache, dictionary, and index - and what actually happens during a collision or a resize.",
+          "The data structure behind almost every cache, dictionary, and index, and what actually happens during a collision or a resize.",
         keywords: ["hash table", "hash table explained", "hash collision", "how hash tables work", "open addressing vs chaining", "hash table resize"],
         phase: "Phase 3",
       },
@@ -1491,7 +1491,7 @@ export const topicGroups: TopicGroup[] = [
         slug: "lsm-trees",
         title: "LSM trees: why write-heavy databases don't update in place",
         description:
-          "The data structure trick behind Cassandra, RocksDB, and every \"append-only, merge later\" database - trading read speed for write speed on purpose.",
+          "The data structure trick behind Cassandra, RocksDB, and every \"append-only, merge later\" database, trading read speed for write speed on purpose.",
         keywords: ["LSM tree", "log structured merge tree", "LSM tree explained", "cassandra write path", "append-only database", "compaction"],
         phase: "Phase 3",
       },
@@ -1499,7 +1499,7 @@ export const topicGroups: TopicGroup[] = [
         slug: "bloom-filters",
         title: "Bloom filters: how to check \"definitely not here\" without checking",
         description:
-          "A probabilistic data structure that can say no with certainty and maybe with a small, tunable error rate - exactly what you want before an expensive disk or network lookup.",
+          "A probabilistic data structure that can say no with certainty and maybe with a small, tunable error rate, exactly what you want before an expensive disk or network lookup.",
         keywords: ["bloom filter", "bloom filter explained", "probabilistic data structure", "bloom filter use cases", "false positive rate"],
         phase: "Phase 3",
       },
@@ -1515,7 +1515,7 @@ export const topicGroups: TopicGroup[] = [
         slug: "tries",
         title: "Tries: the data structure behind autocomplete and IP routing",
         description:
-          "A tree shaped around shared prefixes - why it's the natural fit for typeahead search, autocomplete, and matching the longest routing prefix.",
+          "A tree shaped around shared prefixes, and why it's the natural fit for typeahead search, autocomplete, and matching the longest routing prefix.",
         keywords: ["trie data structure", "prefix tree", "trie explained", "autocomplete data structure", "longest prefix match"],
         phase: "Phase 3",
       },

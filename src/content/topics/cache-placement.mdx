@@ -43,7 +43,7 @@ A CDN is a company with servers all over the world that keep copies of your page
 Cache-Control: public, max-age=60, s-maxage=600, stale-while-revalidate=30
 ```
 
-Here `max-age` is for browsers and `s-maxage` is for the CDN - so browsers keep the page for a minute, and the CDN keeps it for ten. That's a useful split, because if something is wrong you can tell the CDN to throw its copy away, which you can't do with a browser. The last part lets the CDN hand out a slightly old copy while it fetches a new one, if your CDN supports it.
+Here `max-age` is for browsers and `s-maxage` is for the CDN, so browsers keep the page for a minute, and the CDN keeps it for ten. That's a useful split, because if something is wrong you can tell the CDN to throw its copy away, which you can't do with a browser. The last part lets the CDN hand out a slightly old copy while it fetches a new one, if your CDN supports it.
 
 <Callout>
 The worst caching bug there is happens right here. Mark someone's account page as `public`, and the CDN may save it and show it to the next person who asks. Anything personal should go out with `Cache-Control: private, no-store`, and it's safest to make that the default for every page behind a login.
@@ -80,7 +80,7 @@ You do pay for a short trip over the network each time. It's usually under a mil
 
 Before you add any of it, remember that your database keeps recently used data in memory too. A simple lookup with a good index is probably coming straight from there, and putting Redis in front of it may gain you almost nothing.
 
-Caching helps the most with things that are hard work to *produce* - big reports, totals, whole pages, slow answers from somebody else's API. If a query is slow because it's missing [an index](/topics/database-indexing), add the index first.
+Caching helps the most with things that are hard work to *produce*: big reports, totals, whole pages, slow answers from somebody else's API. If a query is slow because it's missing [an index](/topics/database-indexing), add the index first.
 
 ## How much does it really help?
 

@@ -18,7 +18,7 @@ export type CaseStudy = {
   moreTools: number;
 };
 
-const STEP_MS = 5000;
+const STEP_MS = 2500;
 
 // These two files have blank space around the mark, so they are drawn larger
 // and pulled back until the visible part lines up with the other logos.
@@ -71,11 +71,11 @@ function Wires({ count, active, moving }: { count: number; active: number; movin
               strokeWidth="2.5"
               strokeDasharray="1 1"
               style={{ strokeDashoffset: lit ? 0 : 1, opacity: lit ? 1 : 0 }}
-              className="transition-[stroke-dashoffset,opacity] duration-500 ease-out motion-reduce:transition-none"
+              className="transition-[stroke-dashoffset,opacity] duration-300 ease-out motion-reduce:transition-none"
             />
             {lit && moving && (
               <circle r="5" fill="#ff4d00">
-                <animateMotion dur="1.8s" repeatCount="indefinite" path={path} />
+                <animateMotion dur="1s" repeatCount="indefinite" path={path} />
               </circle>
             )}
           </g>

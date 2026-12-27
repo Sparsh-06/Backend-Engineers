@@ -17,7 +17,7 @@ if (rows[0].sold < rows[0].capacity) {
 }
 ```
 
-Both requests read the same number - 99 sold out of 100. Both decide there's room for one more. Both write 100. Now two people are holding a ticket for the same seat, and the counter in your database looks completely normal.
+Both requests read the same number: 99 sold out of 100. Both decide there's room for one more. Both write 100. Now two people are holding a ticket for the same seat, and the counter in your database looks completely normal.
 
 Neither request did anything wrong on its own. The bug only exists because they overlapped, which is why you'll never see it while testing alone on your laptop.
 
@@ -25,13 +25,13 @@ Neither request did anything wrong on its own. The bug only exists because they 
 
 ## The ways overlapping can go wrong
 
-What happened above is called a **lost update** - the second write covered up the first one as if it never happened. There are a few other classic ones, and they're easier to remember as little stories than as definitions.
+What happened above is called a **lost update**. The second write covered up the first one as if it never happened. There are a few other classic ones, and they're easier to remember as little stories than as definitions.
 
 A **dirty read** is reading something another transaction hasn't finished saving. If that transaction then cancels, you just made a decision based on something that never really happened.
 
 A **non-repeatable read** is when you read the same row twice and get two different answers, because somebody changed it in between. A **phantom read** is the same surprise, but with a search: you look for all orders over 1,000, look again a moment later, and a new one has appeared.
 
-**Write skew** is the sneaky one. Say a team must always have at least one admin, and right now it has two. Both of them decide to step down at the same moment. Each request checks, sees two admins, and thinks "fine, there's still one left." A second later there are none. Nobody overwrote anybody here - they each changed their own row - so the database sees nothing suspicious.
+**Write skew** is the sneaky one. Say a team must always have at least one admin, and right now it has two. Both of them decide to step down at the same moment. Each request checks, sees two admins, and thinks "fine, there's still one left." A second later there are none. Nobody overwrote anybody here (they each changed their own row), so the database sees nothing suspicious.
 
 ## Four levels of protection
 
@@ -56,7 +56,7 @@ PostgreSQL starts you on Read Committed. Each query sees whatever was saved at t
 ERROR:  could not serialize access due to concurrent update
 ```
 
-MySQL starts you on Repeatable Read, which sounds safer. It also reads from a frozen picture, but it doesn't raise that error - so the ticket code above still sells the seat twice.
+MySQL starts you on Repeatable Read, which sounds safer. It also reads from a frozen picture, but it doesn't raise that error, so the ticket code above still sells the seat twice.
 
 <Callout>
 "We use Repeatable Read" doesn't tell you much until you also know which database. The same name can let through different bugs.
@@ -90,13 +90,13 @@ UPDATE documents SET body = 'new text', version = version + 1
 WHERE id = 12 AND version = 5;
 ```
 
-If zero rows were updated, somebody else saved first, and you can tell the user. This is called optimistic locking - you assume nobody will get in the way, and check at the end.
+If zero rows were updated, somebody else saved first, and you can tell the user. This is called optimistic locking: you assume nobody will get in the way, and check at the end.
 
 The two admins from earlier need a bit more care, since each of them changes a different row. There you lock something they both share, like the team's own row, before you count. Or you use Serializable.
 
 ## If you use Serializable, be ready to try again
 
-In Postgres, Serializable doesn't make everybody queue up. It lets transactions run side by side, watches for trouble, and cancels one of them if they clash. The cancelled one did nothing wrong, it just has to go again - and running it again is your code's job:
+In Postgres, Serializable doesn't make everybody queue up. It lets transactions run side by side, watches for trouble, and cancels one of them if they clash. The cancelled one did nothing wrong, it just has to go again, and running it again is your code's job:
 
 ```js
 async function withRetry(runTransaction, maxAttempts = 5) {
@@ -115,6 +115,6 @@ The important part is that `runTransaction` starts over from `BEGIN` and reads e
 
 ## So which one should you pick?
 
-Stay on your database's default, and fix the specific places where two people can collide - one careful `UPDATE` or a row lock is usually all it takes. Move to Repeatable Read for something like a long report, where every number needs to come from the same moment.
+Stay on your database's default, and fix the specific places where two people can collide. One careful `UPDATE` or a row lock is usually all it takes. Move to Repeatable Read for something like a long report, where every number needs to come from the same moment.
 
 Keep Serializable for rules that stretch across several rows, when there's no single row you can lock. It's the safest level, as long as you've written the retry.

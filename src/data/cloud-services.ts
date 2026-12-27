@@ -17,7 +17,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "compute",
     category: "Virtual machines (general-purpose compute)",
     whatItMeans:
-      "A rentable virtual server - you pick the CPU, memory, and OS, and you're responsible for everything running on top of it, same as a physical machine you'd rack yourself.",
+      "A rentable virtual server. You pick the CPU, memory, and OS, and you're responsible for everything running on top of it, same as a physical machine you'd rack yourself.",
     services: [
       { provider: "AWS", name: "EC2 (Elastic Compute Cloud)" },
       { provider: "GCP", name: "Compute Engine" },
@@ -28,7 +28,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "serverless-functions",
     category: "Serverless functions",
     whatItMeans:
-      "You upload a single function; the platform runs it on demand and bills per invocation, not per hour a server sits running. No server to patch, size, or leave idle - but also less control over the exact runtime environment.",
+      "You upload a single function; the platform runs it on demand and bills per invocation, not per hour a server sits running. No server to patch, size, or leave idle, but also less control over the exact runtime environment.",
     services: [
       { provider: "AWS", name: "Lambda" },
       { provider: "GCP", name: "Cloud Functions" },
@@ -40,7 +40,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "containers",
     category: "Managed container orchestration",
     whatItMeans:
-      "Runs your containers (Docker images) across a cluster of machines the provider manages for you - scheduling, restarting failed containers, and scaling out, without you having to run the underlying Kubernetes control plane yourself.",
+      "Runs your containers (Docker images) across a cluster of machines the provider manages for you: scheduling, restarting failed containers, and scaling out, without you having to run the underlying Kubernetes control plane yourself.",
     services: [
       { provider: "AWS", name: "EKS (Elastic Kubernetes Service)" },
       { provider: "GCP", name: "GKE (Google Kubernetes Engine)" },
@@ -51,7 +51,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "object-storage",
     category: "Object storage",
     whatItMeans:
-      "Stores files - images, videos, backups, logs - as whole objects you fetch by key, not as a filesystem you mount. Built for durability and near-infinite scale, not for a database's fast structured queries.",
+      "Stores files (images, videos, backups, logs) as whole objects you fetch by key, not as a filesystem you mount. Built for durability and near-infinite scale, not for a database's fast structured queries.",
     services: [
       { provider: "AWS", name: "S3 (Simple Storage Service)" },
       { provider: "GCP", name: "Cloud Storage" },
@@ -63,7 +63,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "block-storage",
     category: "Block storage",
     whatItMeans:
-      "A virtual hard disk attached to a single virtual machine - the same kind of raw, low-level storage a real server's local disk would give you, used for a database's data files or anything needing normal filesystem behavior.",
+      "A virtual hard disk attached to a single virtual machine, the same kind of raw, low-level storage a real server's local disk would give you, used for a database's data files or anything needing normal filesystem behavior.",
     services: [
       { provider: "AWS", name: "EBS (Elastic Block Store)" },
       { provider: "GCP", name: "Persistent Disk" },
@@ -96,7 +96,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "caching",
     category: "In-memory caching",
     whatItMeans:
-      "A managed, in-memory data store - almost always Redis or Memcached under the hood - used to avoid hitting a slower database for data that's read far more often than it changes.",
+      "A managed, in-memory data store (almost always Redis or Memcached under the hood) used to avoid hitting a slower database for data that's read far more often than it changes.",
     services: [
       { provider: "AWS", name: "ElastiCache" },
       { provider: "GCP", name: "Memorystore" },
@@ -108,7 +108,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "event-streaming",
     category: "Event streaming & message queues",
     whatItMeans:
-      "A managed pipe for moving events or messages between services asynchronously, so a producer and consumer don't need to be online or fast at the same time - the backbone of most event-driven architectures.",
+      "A managed pipe for moving events or messages between services asynchronously, so a producer and consumer don't need to be online or fast at the same time, the backbone of most event-driven architectures.",
     services: [
       { provider: "AWS", name: "SQS / Kinesis" },
       { provider: "GCP", name: "Pub/Sub" },
@@ -144,7 +144,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "api-gateway",
     category: "API gateway",
     whatItMeans:
-      "The managed front door every request passes through before reaching your actual backend - handling routing, rate limiting, and auth checks in one place instead of every service repeating that logic.",
+      "The managed front door every request passes through before reaching your actual backend, handling routing, rate limiting, and auth checks in one place instead of every service repeating that logic.",
     services: [
       { provider: "AWS", name: "API Gateway" },
       { provider: "GCP", name: "Apigee" },
@@ -156,7 +156,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "iam",
     category: "Identity & access management",
     whatItMeans:
-      "The system controlling exactly who and what (a person, a service, a script) can do exactly what to your cloud resources - the layer that decides whether a given request is even allowed to happen, before it touches anything else.",
+      "The system controlling exactly who and what (a person, a service, a script) can do exactly what to your cloud resources, the layer that decides whether a given request is even allowed to happen, before it touches anything else.",
     services: [
       { provider: "AWS", name: "IAM (Identity and Access Management)" },
       { provider: "GCP", name: "Cloud IAM" },
@@ -167,7 +167,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "secrets-management",
     category: "Secrets management",
     whatItMeans:
-      "A locked-down store for API keys, database passwords, and certificates, so they never end up hardcoded in source or plaintext config - services fetch them at runtime instead, and rotation happens in one place.",
+      "A locked-down store for API keys, database passwords, and certificates, so they never end up hardcoded in source or plaintext config. Services fetch them at runtime instead, and rotation happens in one place.",
     services: [
       { provider: "AWS", name: "Secrets Manager" },
       { provider: "GCP", name: "Secret Manager" },
@@ -213,7 +213,7 @@ export const cloudServiceCategories: CloudServiceCategory[] = [
     slug: "workflow-orchestration",
     category: "Workflow orchestration",
     whatItMeans:
-      "A managed service for coordinating a sequence of steps across multiple functions or services - retries, waits, branching - without hand-rolling that state machine yourself.",
+      "A managed service for coordinating a sequence of steps across multiple functions or services (retries, waits, branching) without hand-rolling that state machine yourself.",
     services: [
       { provider: "AWS", name: "Step Functions" },
       { provider: "GCP", name: "Workflows" },

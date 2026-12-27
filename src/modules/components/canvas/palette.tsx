@@ -44,7 +44,7 @@ export default function CanvasPalette({ onAdd }: Props) {
                 <span className="mt-0.5 block truncate text-[10px] leading-snug text-black/40">
                   {def.validTargets.length > 0
                     ? `→ ${def.validTargets.map((t) => getComponentTypeDef(t).shortLabel).join(", ")}`
-                    : "Terminal - no outgoing connections"}
+                    : "Terminal, no outgoing connections"}
                 </span>
               </span>
             </button>

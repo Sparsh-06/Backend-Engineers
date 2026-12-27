@@ -6,7 +6,7 @@ import ShelfCover from "@/modules/components/shelf/shelf-cover";
 import ShelfActions from "@/modules/components/shelf/shelf-actions";
 import { catalogNumber, downloadName, shelf } from "@/data/shelf";
 
-const title = "The Shelf - Backend Engineering Handbooks and Cheat Sheets (PDF)";
+const title = "The Shelf: Backend Engineering Handbooks and Cheat Sheets (PDF)";
 const description =
   "Backend engineering references worth keeping: an illustrated handbook, cheat sheets and roadmaps you can download, print and keep open next to your editor. No sign-up.";
 

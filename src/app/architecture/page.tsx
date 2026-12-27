@@ -6,9 +6,9 @@ import SiteFooter from "@/modules/components/common/site-footer";
 import { architectureProfiles } from "@/data/architecture-profiles";
 
 export const metadata: Metadata = {
-  title: "How They Scaled It - Real Tech Stacks Explained",
+  title: "How They Scaled It: Real Tech Stacks Explained",
   description:
-    "Pick a company to see how it actually architected its systems to scale - real tech stacks, microservices, and the specific engineering decisions behind them, based on their own public engineering writing.",
+    "Pick a company to see how it actually architected its systems to scale: real tech stacks, microservices, and the specific engineering decisions behind them, based on their own public engineering writing.",
   keywords: [
     "how big tech companies scale",
     "real world system architecture",
@@ -39,15 +39,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "How They Scaled It - Real Tech Stacks Explained",
+    title: "How They Scaled It: Real Tech Stacks Explained",
     description:
-      "Pick a company to see how it actually architected its systems to scale - real tech stacks and the engineering decisions behind them.",
+      "Pick a company to see how it actually architected its systems to scale: real tech stacks and the engineering decisions behind them.",
     url: "/architecture",
     siteName: "Backend Engineer",
   },
   twitter: {
     card: "summary_large_image",
-    title: "How They Scaled It - Real Tech Stacks Explained",
+    title: "How They Scaled It: Real Tech Stacks Explained",
     description: "Pick a company to see how it actually architected its systems to scale.",
   },
 };
@@ -67,7 +67,7 @@ export default function ArchitecturePage() {
           <p className="mt-7 max-w-2xl text-lg leading-relaxed text-black/60">
             Real tech stacks and architecture decisions from well-known
             platforms, based on what their own engineering teams have
-            published - not speculation about what they &ldquo;probably&rdquo;
+            published, not speculation about what they &ldquo;probably&rdquo;
             do.
           </p>
         </div>

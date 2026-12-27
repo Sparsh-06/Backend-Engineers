@@ -17,7 +17,7 @@ export const buildProjects: BuildProject[] = [
     title: "Build a rate limiter",
     tagline: "Stop one client from taking down your API for everyone else",
     description:
-      "A token-bucket rate limiter from scratch in Node.js - the same core idea behind every 'too many requests' response you've ever hit, built so you actually understand the trade-offs instead of just importing a library.",
+      "A token-bucket rate limiter from scratch in Node.js, the same core idea behind every 'too many requests' response you've ever hit, built so you actually understand the trade-offs instead of just importing a library.",
     difficulty: "Beginner",
     timeEstimate: "45-60 min",
     stack: ["Node.js", "Redis"],
@@ -45,7 +45,7 @@ export const buildProjects: BuildProject[] = [
     title: "Build a URL shortener",
     tagline: "The 'simple' system design interview question that isn't simple once you scale it",
     description:
-      "A working URL shortener - short code generation, redirects, and the collision and race-condition problems that only show up once more than one request hits the system at the same time.",
+      "A working URL shortener: short code generation, redirects, and the collision and race-condition problems that only show up once more than one request hits the system at the same time.",
     difficulty: "Beginner",
     timeEstimate: "45-60 min",
     stack: ["Node.js", "PostgreSQL"],
@@ -73,7 +73,7 @@ export const buildProjects: BuildProject[] = [
     title: "Build a real-time chat server",
     tagline: "What actually happens underneath every WebSocket-powered app",
     description:
-      "A minimal real-time chat server over WebSockets - connection state, broadcasting to a room, and what changes the moment you need more than one server process handling connections.",
+      "A minimal real-time chat server over WebSockets: connection state, broadcasting to a room, and what changes the moment you need more than one server process handling connections.",
     difficulty: "Intermediate",
     timeEstimate: "60-90 min",
     stack: ["Node.js", "WebSockets", "Redis Pub/Sub"],

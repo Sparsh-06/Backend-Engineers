@@ -5,9 +5,9 @@ import SiteFooter from "@/modules/components/common/site-footer";
 import { buildProjects } from "@/data/build-projects";
 
 export const metadata: Metadata = {
-  title: "Build It - Backend Projects You Actually Build",
+  title: "Build It: Backend Projects You Actually Build",
   description:
-    "Guided, from-scratch backend projects - a rate limiter, a URL shortener, a real-time chat server - with real code, real trade-offs, and the exact problems that only show up once you build the thing yourself.",
+    "Guided, from-scratch backend projects (a rate limiter, a URL shortener, a real-time chat server) with real code, real trade-offs, and the exact problems that only show up once you build the thing yourself.",
   keywords: [
     "backend projects to build",
     "backend engineering practice projects",
@@ -37,15 +37,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    title: "Build It - Backend Projects You Actually Build",
+    title: "Build It: Backend Projects You Actually Build",
     description:
-      "Guided, from-scratch backend projects with real code and real trade-offs - not just theory.",
+      "Guided, from-scratch backend projects with real code and real trade-offs, not just theory.",
     url: "/build",
     siteName: "Backend Engineer",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Build It - Backend Projects You Actually Build",
+    title: "Build It: Backend Projects You Actually Build",
     description: "Guided, from-scratch backend projects with real code and real trade-offs.",
   },
 };
@@ -59,7 +59,7 @@ const DIFFICULTY_STYLES: Record<string, string> = {
 const buildHubSchema = {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
-  name: "Build It - Backend Projects You Actually Build",
+  name: "Build It: Backend Projects You Actually Build",
   description:
     "Guided, from-scratch backend projects with real code and real trade-offs, not just theory.",
   url: "https://www.backendengineer.in/build",
@@ -97,7 +97,7 @@ export default function BuildPage() {
           </h1>
           <p className="mt-7 max-w-2xl text-lg leading-relaxed text-black/60">
             Every project here is a real, working system you build from
-            scratch - with the actual code, the decisions behind it, and the
+            scratch, with the actual code, the decisions behind it, and the
             specific problems that only show up once you build it yourself
             instead of reading someone else&rsquo;s summary.
           </p>

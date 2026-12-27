@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { getDeepDive } from "@/data/architecture-deep-dives";
 import { getArchitectureProfile } from "@/data/architecture-profiles";
 
-export const alt = "Backend Engineer - How they scaled it";
+export const alt = "Backend Engineer: How they scaled it";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

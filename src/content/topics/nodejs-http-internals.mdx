@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 server.listen(3000);
 ```
 
-`http.createServer()` returns an `http.Server`, which under the hood is a `net.Server` - a raw TCP listener - with an HTTP parser wired into every socket it accepts. `.listen(3000)` asks libuv to bind that port and start accepting connections, exactly the same libuv machinery covered in the event loop and async I/O topics. Nothing here is HTTP-specific at the socket level; the parsing is what makes it HTTP.
+`http.createServer()` returns an `http.Server`, which under the hood is a `net.Server` (a raw TCP listener) with an HTTP parser wired into every socket it accepts. `.listen(3000)` asks libuv to bind that port and start accepting connections, exactly the same libuv machinery covered in the event loop and async I/O topics. Nothing here is HTTP-specific at the socket level; the parsing is what makes it HTTP.
 
 ## From accepted socket to your callback
 
@@ -31,11 +31,11 @@ When a TCP connection comes in, libuv hands Node's C++ layer a new socket. From 
 4. Once the headers are fully parsed, Node constructs an `http.IncomingMessage` (this is your `req`) and an `http.ServerResponse` (`res`)
 5. Your callback runs, with `req` and `res` handed to it
 
-Nothing about this waits for the full request body to arrive before your callback fires - only the request line and headers need to be parsed. `req` is itself a readable stream; the body arrives as `data` events (or via `await` on an async iterator) exactly like any other readable stream, which is why a large file upload doesn't need to sit fully in memory before your handler starts.
+Nothing about this waits for the full request body to arrive before your callback fires. Only the request line and headers need to be parsed. `req` is itself a readable stream; the body arrives as `data` events (or via `await` on an async iterator) exactly like any other readable stream, which is why a large file upload doesn't need to sit fully in memory before your handler starts.
 
 ## Keep-alive: one socket, many requests
 
-HTTP/1.1 connections default to keep-alive - the TCP socket stays open after a response finishes, so the next request from the same client reuses it instead of paying for a new TCP handshake (and TLS handshake, if HTTPS) every time.
+HTTP/1.1 connections default to keep-alive. The TCP socket stays open after a response finishes, so the next request from the same client reuses it instead of paying for a new TCP handshake (and TLS handshake, if HTTPS) every time.
 
 ```js
 const server = http.createServer((req, res) => {
@@ -50,7 +50,7 @@ server.headersTimeout = 60000;  // max time allowed to receive headers on a sock
 
 ## Backpressure applies to res the same way it applies to any writable stream
 
-`res` is a writable stream, so everything from the streams topic applies directly. `res.write(chunk)` returns `false` when the underlying socket's buffer is full - meaning the client (or the network path to it) is consuming data more slowly than your server is producing it.
+`res` is a writable stream, so everything from the streams topic applies directly. `res.write(chunk)` returns `false` when the underlying socket's buffer is full, meaning the client (or the network path to it) is consuming data more slowly than your server is producing it.
 
 ```js
 const readStream = fs.createReadStream("./large-report.csv");
@@ -70,19 +70,19 @@ function sendChunks(res, chunks, i = 0) {
 }
 ```
 
-Ignore the return value of `res.write()` in a loop and you can buffer an unbounded amount of data in memory waiting for a slow client - the same failure mode as ignoring backpressure on any other stream, just triggered by a slow network peer instead of a slow disk.
+Ignore the return value of `res.write()` in a loop and you can buffer an unbounded amount of data in memory waiting for a slow client, the same failure mode as ignoring backpressure on any other stream, just triggered by a slow network peer instead of a slow disk.
 
 <Callout>
-A slow client can hold a socket, and whatever memory is queued behind it, open for a long time on a connection that never technically errors - it's just slow. This is one of the reasons `res.write()`'s return value isn't optional to check under real load, and why request timeouts and `maxHeaderSize` limits exist as protection against clients that are slow either by accident or on purpose.
+A slow client can hold a socket, and whatever memory is queued behind it, open for a long time on a connection that never technically errors. It's just slow. This is one of the reasons `res.write()`'s return value isn't optional to check under real load, and why request timeouts and `maxHeaderSize` limits exist as protection against clients that are slow either by accident or on purpose.
 </Callout>
 
 ## What Express actually adds
 
-The raw `http` module gives you exactly one callback per request, a stream to read from, and a stream to write to - no routing, no parsed body, no concept of middleware. Express (and frameworks like it) sits on top of that same `http.createServer()`, adding:
+The raw `http` module gives you exactly one callback per request, a stream to read from, and a stream to write to, with no routing, no parsed body, no concept of middleware. Express (and frameworks like it) sits on top of that same `http.createServer()`, adding:
 
-- **Routing** - matching `req.method` and `req.url` against registered paths, instead of every request funneling into one callback and being dispatched by hand
-- **Middleware chaining** - a `next()`-based pipeline so multiple functions can run in sequence per request, each able to short-circuit or pass control forward
-- **Body parsing** - `express.json()` reads and buffers the `req` stream and gives you a parsed `req.body`, work you'd otherwise write yourself against the raw stream
-- **Response helpers** - `res.json()`, `res.status()`, `res.send()` wrap the same underlying `res.writeHead()`/`res.end()` calls in something more convenient
+- **Routing**: matching `req.method` and `req.url` against registered paths, instead of every request funneling into one callback and being dispatched by hand
+- **Middleware chaining**: a `next()`-based pipeline so multiple functions can run in sequence per request, each able to short-circuit or pass control forward
+- **Body parsing**: `express.json()` reads and buffers the `req` stream and gives you a parsed `req.body`, work you'd otherwise write yourself against the raw stream
+- **Response helpers**: `res.json()`, `res.status()`, `res.send()` wrap the same underlying `res.writeHead()`/`res.end()` calls in something more convenient
 
-None of this replaces the `http` module - `req` and `res` inside an Express handler are still, at their core, the same `IncomingMessage` and `ServerResponse` objects `http.createServer` would have handed you directly, just with extra properties and methods attached. Express is a layer of ergonomics over the same request lifecycle, not a different mechanism underneath it.
+None of this replaces the `http` module. `req` and `res` inside an Express handler are still, at their core, the same `IncomingMessage` and `ServerResponse` objects `http.createServer` would have handed you directly, just with extra properties and methods attached. Express is a layer of ergonomics over the same request lifecycle, not a different mechanism underneath it.

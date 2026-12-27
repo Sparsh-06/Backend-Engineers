@@ -1,0 +1,143 @@
+/* Plain styles are the finished pictures, shown for reduced motion. */
+.dark {
+  border: 1px solid rgb(255 255 255 / 0.6);
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.88), rgb(255 255 255 / 0.66));
+  box-shadow: 0 24px 48px rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.bar {
+  transform: scaleX(var(--load));
+  transform-origin: left;
+}
+.packet {
+  offset-path: none;
+  opacity: 0;
+}
+.term:not(:first-child) {
+  opacity: 0;
+}
+.row:first-child .mark {
+  opacity: 1;
+}
+.mark {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .float {
+    animation: float 5s ease-in-out infinite alternate;
+  }
+  .mark,
+  .row:first-child .mark {
+    opacity: 0;
+    animation: mark 7.5s ease-in-out infinite;
+    animation-delay: calc(var(--step) * 2.5s);
+  }
+  .term,
+  .term:not(:first-child) {
+    opacity: 0;
+    animation: term 9s ease-in-out infinite;
+    animation-delay: calc(var(--step) * 3s);
+  }
+  .bar {
+    animation: ramp 6s ease-in-out infinite;
+  }
+  .alert {
+    animation: alert 6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+  .short {
+    animation: short 6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+  .packet {
+    animation: packet 4.5s ease-in-out infinite;
+  }
+}
+
+@keyframes float {
+  to {
+    transform: translateY(-8px);
+  }
+}
+@keyframes mark {
+  0%,
+  37%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  32% {
+    opacity: 1;
+  }
+}
+@keyframes term {
+  0%,
+  35%,
+  100% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  5%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ramp {
+  0%,
+  100% {
+    transform: scaleX(0.12);
+  }
+  45%,
+  88% {
+    transform: scaleX(var(--load));
+  }
+}
+@keyframes alert {
+  0%,
+  44%,
+  100% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  52%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes short {
+  0%,
+  22%,
+  100% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  32%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Travels down the line, pausing behind the VPN server in the middle. */
+@keyframes packet {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  10% {
+    opacity: 1;
+  }
+  45%,
+  55% {
+    transform: translateY(102px);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(204px);
+  }
+}
